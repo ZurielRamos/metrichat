@@ -20,8 +20,8 @@ class Strategee_Admin {
 
     public function add_menu() {
         add_menu_page(
-            'Smarter Control',
-            'Smarter Control',
+            'Metri.chat Control',
+            'Metri.chat Control',
             'manage_options',
             'smarter-control',
             [$this, 'render_page'],

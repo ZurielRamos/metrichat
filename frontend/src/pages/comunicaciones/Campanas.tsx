@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams, Outlet } from "react-router-dom";
-import { Plus, Megaphone, MessageSquare, Phone, Send, Mail, X, Trash2 } from "lucide-react";
+import { Plus, Megaphone, Phone, Send, Mail, X, Trash2, Smartphone } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ChannelIcons";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
@@ -35,7 +35,7 @@ interface InboxOption {
 }
 
 const channelMeta: Record<string, { label: string; icon: React.ComponentType<{ className?: string }>; color: string; activeColor: string }> = {
-  sms: { label: "SMS", icon: MessageSquare, color: "border-blue-200 bg-blue-50 text-blue-700", activeColor: "border-blue-500 bg-blue-50 ring-2 ring-blue-200" },
+  sms: { label: "SMS", icon: Smartphone, color: "border-blue-200 bg-blue-50 text-blue-700", activeColor: "border-blue-500 bg-blue-50 ring-2 ring-blue-200" },
   whatsapp: { label: "WhatsApp", icon: WhatsAppIcon, color: "border-green-200 bg-green-50 text-green-700", activeColor: "border-green-500 bg-green-50 ring-2 ring-green-200" },
   email: { label: "Email", icon: Mail, color: "border-purple-200 bg-purple-50 text-purple-700", activeColor: "border-purple-500 bg-purple-50 ring-2 ring-purple-200" },
   email_transaccional: { label: "Email", icon: Mail, color: "border-purple-200 bg-purple-50 text-purple-700", activeColor: "border-purple-500 bg-purple-50 ring-2 ring-purple-200" },
@@ -143,7 +143,7 @@ export function Campanas() {
 
   const channelIcon = (ch: string | null) => {
     switch (ch) {
-      case "sms": return <MessageSquare className="h-4 w-4 text-blue-500" />;
+      case "sms": return <Smartphone className="h-4 w-4 text-blue-500" />;
       case "whatsapp": return <WhatsAppIcon className="h-4 w-4 text-green-500" />;
       case "email": return <Mail className="h-4 w-4 text-purple-500" />;
       case "email_transaccional": return <Mail className="h-4 w-4 text-purple-500" />;
@@ -230,11 +230,11 @@ export function Campanas() {
       <AnimatePresence>
         {showModal && (
           <>
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/40 z-50" onClick={() => { setShowModal(false); resetForm(); }} />
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-brand-900/50 z-50" onClick={() => { setShowModal(false); resetForm(); }} />
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              initial={{ opacity: 0, scale: 0.96, y: 16 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.15, ease: "easeIn" } }}
               transition={{ duration: 0.2, ease: "easeOut" }}
               className="fixed inset-0 z-50 flex items-center justify-center p-4"
               onClick={(e) => e.stopPropagation()}
@@ -253,14 +253,14 @@ export function Campanas() {
                 </div>
                 <div className="px-6 py-5 space-y-5">
                   <div>
-                    <label className="block text-sm font-medium text-foreground mb-2">Bandeja</label>
+                    <label className="block text-sm font-medium text-foreground mb-2">Canal</label>
                     {loadingInboxes ? (
                       <div className="flex items-center justify-center py-6">
                         <div className="h-5 w-5 border-2 border-brand-200 border-t-brand-600 rounded-full animate-spin" />
                       </div>
                     ) : inboxes.filter((i) => i.connected).length === 0 ? (
                       <div className="text-center py-4 text-sm text-muted-foreground border border-dashed border-border rounded-lg">
-                        No hay bandejas conectadas para campañas
+                        No hay canales conectados para campañas
                       </div>
                     ) : (
                       <div className="grid grid-cols-1 gap-2 max-h-48 overflow-y-auto">

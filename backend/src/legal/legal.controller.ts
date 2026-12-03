@@ -38,7 +38,7 @@ export class LegalController {
     if (name.length < 2) throw new BadRequestException('Ingresa tu nombre completo');
     if (!EMAIL_RE.test(email)) throw new BadRequestException('Ingresa un correo válido');
 
-    const to = this.config.get<string>('DATA_DELETION_EMAIL', 'notificaciones@strategee.us');
+    const to = this.config.get<string>('DATA_DELETION_EMAIL', 'legal@metri.chat');
     const requestedAt = new Date().toISOString();
 
     try {
@@ -62,7 +62,7 @@ export class LegalController {
     } catch (err) {
       this.logger.error(`No se pudo notificar la solicitud de eliminación (${email}): ${(err as Error)?.message}`);
       throw new BadRequestException(
-        'No pudimos registrar tu solicitud. Escríbenos a notificaciones@strategee.us.',
+        'No pudimos registrar tu solicitud. Escríbenos a legal@metri.chat.',
       );
     }
 

@@ -154,7 +154,7 @@ export function Empresas() {
               : "Registra tus clientes y los establecimientos que vas a visitar, o importa un archivo CSV o Excel."}
           </p>
           {!filtered && canWrite && (
-            <Button onClick={() => navigate(`/${slug}/empresas/importar`)} size="sm" className="mt-4 bg-accent-500 hover:bg-accent-600 text-white">
+            <Button onClick={() => navigate(`/${slug}/empresas/importar`)} size="sm" className="mt-4 bg-accent-600 hover:bg-accent-700 text-white">
               Importar datos
             </Button>
           )}

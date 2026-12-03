@@ -6,7 +6,7 @@
  *   TEST_DATABASE_URL=postgres://postgres:test@127.0.0.1:55432/smarter_test npx jest companies.integration
  *
  * Borra y recrea el esquema: se niega a correr si el nombre de la base no
- * contiene «test» (ver reclutamiento/testing/test-db.ts).
+ * contiene «test» (ver testing/test-db.ts).
  */
 import 'reflect-metadata';
 // El ETL usa `uuid` (solo ESM, que Jest no carga); aquí no se ejecuta.
@@ -16,7 +16,7 @@ import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { DataSource } from 'typeorm';
-import { openTestDb, testDbEnabled, TestDb } from '../reclutamiento/testing/test-db';
+import { openTestDb, testDbEnabled, TestDb } from '../testing/test-db';
 import { Tenant } from '../tenants/tenant.entity';
 import { ClientRecord } from '../records/record.entity';
 import { TenantAuditLog } from '../audit/tenant-audit-log.entity';

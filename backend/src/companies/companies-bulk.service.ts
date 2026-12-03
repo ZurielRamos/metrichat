@@ -2,7 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
 import { TenantAuditService } from '../audit/tenant-audit.service';
-import { Actor } from '../reclutamiento/validation';
+import { Actor } from '../common/validation';
 import { Organization } from './entities/organization.entity';
 
 const MAX_MIGRATE_NAMES = 5000;

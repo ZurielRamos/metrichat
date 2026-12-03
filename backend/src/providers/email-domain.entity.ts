@@ -34,8 +34,8 @@ export class EmailDomainConfig {
   @Column({ name: 'inbox_id', type: 'uuid', unique: true })
   inboxId: string;
 
-  /** Provider: mandrill | mailgun */
-  @Column({ type: 'varchar', length: 30, default: 'mandrill' })
+  /** Provider de email (actualmente solo mailgun) */
+  @Column({ type: 'varchar', length: 30, default: 'mailgun' })
   provider: string;
 
   @Column({ name: 'from_email', type: 'varchar', length: 255 })

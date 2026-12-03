@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { Bot as BotIcon, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { NumberField } from "@/components/ui/number-field";
 import { FlowSelect, type SelectOption } from "./FlowSelect";
@@ -9,7 +8,7 @@ import { AiModePicker } from "./AiModePicker";
 import { VariableTextarea } from "./VariableField";
 import { VARIABLE_GROUP_LABELS, type VariableOption } from "./variables";
 import { AGENT_DEFAULT_TURNS, AGENT_MAX_COLLECT, AGENT_MAX_OUTCOMES, AGENT_MAX_TURNS } from "./agent";
-import { flowsApi, shortId, type FlowAgentConfig, type FlowAgentOutcome, type FlowNodeData } from "./types";
+import { shortId, type FlowAgentConfig, type FlowAgentOutcome, type FlowNodeData } from "./types";
 
 const inputClass =
   "w-full px-3 py-2 rounded-lg border border-border bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand-300 focus:ring-1 focus:ring-brand-200";
@@ -29,26 +28,17 @@ const CLOSING_HINTS: Record<NonNullable<FlowAgentConfig["closing"]>, string> = {
   none: "No se responde nada: el flujo pasa directo al siguiente nodo del resultado elegido.",
 };
 
-interface BotSummary {
-  id: string;
-  name: string;
-  type: string;
-  status: string;
-}
-
 interface Props {
   nodeId: string;
   data: FlowNodeData;
   set: (patch: Partial<FlowNodeData>) => void;
   options: VariableOption[];
-  tenantId?: string;
 }
 
 /** Editor del nodo «Conversación con IA». */
-export function AgentEditor({ nodeId, data, set, options, tenantId }: Props) {
-  const agent: FlowAgentConfig = data.agent ?? { source: "custom", outcomes: [] };
+export function AgentEditor({ nodeId, data, set, options }: Props) {
+  const agent: FlowAgentConfig = data.agent ?? { outcomes: [] };
   const setAgent = (patch: Partial<FlowAgentConfig>) => set({ agent: { ...agent, ...patch } });
-  const bots = useBots(tenantId);
   const crmOptions: SelectOption[] = [
     { value: "", label: "No guardar en el CRM" },
     ...options
@@ -63,7 +53,6 @@ export function AgentEditor({ nodeId, data, set, options, tenantId }: Props) {
   const setCollect = (i: number, patch: Partial<(typeof collect)[number]>) =>
     setAgent({ collect: collect.map((c, j) => (j === i ? { ...c, ...patch } : c)) });
 
-  const selectedBot = bots?.find((b) => b.id === agent.botId);
 
   return (
     <div className="space-y-5">
@@ -72,67 +61,10 @@ export function AgentEditor({ nodeId, data, set, options, tenantId }: Props) {
         la salida de ese resultado.
       </p>
 
-      <Section title="Quién conversa">
-        <div role="radiogroup" aria-label="Quién conversa" className="grid grid-cols-2 gap-1.5">
-          {(
-            [
-              { value: "custom", label: "Instrucciones propias", description: "Escribes el objetivo aquí" },
-              { value: "bot", label: "Un bot existente", description: "Usa su conocimiento y herramientas" },
-            ] as const
-          ).map((o) => {
-            const active = agent.source === o.value;
-            return (
-              <button
-                key={o.value}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() => setAgent({ source: o.value })}
-                className={cn(
-                  "rounded-lg border px-2 py-1.5 text-left transition-colors",
-                  active ? "border-brand-400 bg-brand-100 dark:bg-brand-900/40" : "border-border bg-card hover:bg-muted",
-                )}
-              >
-                <span className={cn("block text-xs font-medium", active ? "text-brand-800 dark:text-brand-100" : "text-foreground")}>
-                  {o.label}
-                </span>
-                <span className="block text-[10px] text-muted-foreground">{o.description}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {agent.source === "bot" && (
-          <div>
-            <label className={labelClass} htmlFor={`${nodeId}-bot`}>
-              Bot
-            </label>
-            <FlowSelect
-              id={`${nodeId}-bot`}
-              searchable={(bots?.length ?? 0) > 8}
-              value={agent.botId || ""}
-              onChange={(v) => setAgent({ botId: v || undefined })}
-              placeholder={bots === null ? "Cargando bots…" : "Elige un bot…"}
-              options={[
-                ...(agent.botId && bots && !selectedBot ? [{ value: agent.botId, label: "(bot no disponible)" }] : []),
-                ...(bots ?? []).map((b) => ({
-                  value: b.id,
-                  label: b.name,
-                  hint: b.status === "active" ? undefined : b.status === "draft" ? "borrador" : "inactivo",
-                })),
-              ]}
-            />
-            <p className={hintClass}>
-              {bots && bots.length === 0
-                ? "No hay bots conversacionales. Créalos en Comunicaciones → Bots."
-                : "Se usan su prompt, su base de conocimiento y sus herramientas. Los bots de pasos (secuenciales) no aparecen."}
-            </p>
-          </div>
-        )}
-
+      <Section title="Qué hace la IA">
         <div>
           <label className={labelClass} htmlFor={`${nodeId}-instr`}>
-            {agent.source === "bot" ? "Instrucciones para este tramo (opcional)" : "Objetivo e instrucciones"}
+            Objetivo e instrucciones
           </label>
           <textarea
             id={`${nodeId}-instr`}
@@ -140,16 +72,10 @@ export function AgentEditor({ nodeId, data, set, options, tenantId }: Props) {
             maxLength={4000}
             value={agent.instructions || ""}
             onChange={(e) => setAgent({ instructions: e.target.value || undefined })}
-            placeholder={
-              agent.source === "bot"
-                ? "En este punto enfócate en resolver dudas sobre los planes."
-                : "Eres el asistente de la tienda. Resuelve dudas sobre los planes Básico ($50.000) y Premium ($90.000) y averigua cuál le interesa. No ofrezcas descuentos."
-            }
+            placeholder="Eres el asistente de la tienda. Resuelve dudas sobre los planes Básico ($50.000) y Premium ($90.000) y averigua cuál le interesa. No ofrezcas descuentos."
             className={cn(inputClass, "resize-y")}
           />
-          {agent.source === "custom" && (
-            <p className={hintClass}>Incluye la información que necesita (precios, horarios, políticas): no la inventará.</p>
-          )}
+          <p className={hintClass}>Incluye la información que necesita (precios, horarios, políticas): no la inventará.</p>
         </div>
 
         <div>
@@ -331,14 +257,8 @@ export function AgentEditor({ nodeId, data, set, options, tenantId }: Props) {
         />
         <AiModePicker value={agent.mode} onChange={(mode) => setAgent({ mode })} />
         <p className="text-[11px] text-muted-foreground">
-          {agent.source === "bot" && selectedBot ? (
-            <>
-              <BotIcon className="mr-1 inline h-3 w-3" aria-hidden />
-              Sin modo elegido se usa el del bot.{" "}
-            </>
-          ) : null}
           Usa el modelo de IA predeterminado de tu cuenta y consume créditos por cada mensaje según los tokens. Si la IA
-          falla, sigue por <strong>Si la IA falla</strong>; sin esa salida, la conversación pasa al bot o a un agente.
+          falla, sigue por <strong>Si la IA falla</strong>; sin esa salida, la conversación pasa a un agente.
         </p>
       </Section>
     </div>
@@ -352,21 +272,4 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       {children}
     </section>
   );
-}
-
-/** Bots conversacionales del tenant (null mientras carga). */
-function useBots(tenantId?: string): BotSummary[] | null {
-  const [bots, setBots] = useState<BotSummary[] | null>(null);
-  useEffect(() => {
-    if (!tenantId) return;
-    let cancelled = false;
-    flowsApi
-      .get<BotSummary[]>("/bots", { params: { tenantId } })
-      .then(({ data }) => !cancelled && setBots(data.filter((b) => b.type !== "sequential")))
-      .catch(() => !cancelled && setBots([]));
-    return () => {
-      cancelled = true;
-    };
-  }, [tenantId]);
-  return bots;
 }

@@ -15,7 +15,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { TenantAccessGuard } from '../auth/tenant-access.guard';
 import { ModuleFeatureGuard } from '../auth/module-feature.guard';
 import { RequiresFeature } from '../auth/requires-feature.decorator';
-import { Actor } from '../reclutamiento/validation';
+import { Actor } from '../common/validation';
 import { CompaniesAccessGuard, CompaniesAdminOnly } from './companies-access.guard';
 import { CompaniesBulkService } from './companies-bulk.service';
 import { CompaniesService } from './companies.service';

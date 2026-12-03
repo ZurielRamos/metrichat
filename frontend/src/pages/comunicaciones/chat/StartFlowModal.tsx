@@ -122,7 +122,7 @@ export function StartFlowModal({ open, tenantId, conversationId, inboxId, channe
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="start-flow-title">
-      <div className="absolute inset-0 bg-black/40" onClick={() => !submitting && onClose()} />
+      <div className="absolute inset-0 bg-brand-900/50" onClick={() => !submitting && onClose()} />
       <div className="relative bg-card text-card-foreground rounded-2xl shadow-xl w-full max-w-md mx-4 max-h-[85vh] flex flex-col overflow-hidden">
         <div className="px-5 py-4 border-b border-border flex items-center justify-between">
           <div className="flex items-center gap-2">

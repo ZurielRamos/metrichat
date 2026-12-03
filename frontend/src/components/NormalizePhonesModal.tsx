@@ -98,9 +98,9 @@ export function NormalizePhonesModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4" onClick={onClose}>
       <div
-        className="w-full max-w-2xl rounded-2xl shadow-2xl border border-white/30 flex flex-col max-h-[85vh] overflow-hidden bg-card"
+        className="w-full max-w-2xl rounded-2xl shadow-xl border border-white/30 flex flex-col max-h-[85vh] overflow-hidden bg-card"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -297,7 +297,7 @@ export function NormalizePhonesModal({
               <button
                 onClick={() => setShowConfirm(true)}
                 disabled={preview.willChange === 0}
-                className="px-5 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors disabled:opacity-50 shadow-sm"
+                className="px-5 py-2 text-sm font-medium text-white bg-brand-800 hover:bg-brand-700 rounded-lg transition-colors disabled:opacity-50 shadow-sm"
               >
                 Aplicar a {preview.willChange} contacto{preview.willChange === 1 ? "" : "s"}
               </button>

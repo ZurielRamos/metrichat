@@ -339,7 +339,7 @@ const result = await response.json();`,
             path: "/api/v1/{cuenta}/conversations",
             description: "Lista todas las conversaciones de la cuenta con paginación. Incluye información del inbox, contacto vinculado y etiquetas asignadas.",
             params: [
-              { name: "inboxId", type: "uuid", description: "Filtrar por bandeja específica" },
+              { name: "inboxId", type: "uuid", description: "Filtrar por canal específico" },
               { name: "limit", type: "integer", description: "Registros por página, máximo 100 (default: 15)" },
               { name: "offset", type: "integer", description: "Desplazamiento para paginación (default: 0)" },
             ],
@@ -752,7 +752,7 @@ const note = await response.json();`,
   "languageCode": "es",
   "code": "123456"
 }`,
-            bodyDescription: "inboxId: bandeja de WhatsApp desde la que se envía. to: teléfono del destinatario con código de país. templateName: nombre de la plantilla en Meta. languageCode es opcional (default: 'es') y debe coincidir con el idioma de la plantilla. code: alfanumérico, máximo 15 caracteres.",
+            bodyDescription: "inboxId: canal de WhatsApp desde la que se envía. to: teléfono del destinatario con código de país. templateName: nombre de la plantilla en Meta. languageCode es opcional (default: 'es') y debe coincidir con el idioma de la plantilla. code: alfanumérico, máximo 15 caracteres.",
             curl: `const response = await fetch(
   "https://smarter.strategee.us/api/v1/supergiros/whatsapp/auth-template",
   {
@@ -782,13 +782,13 @@ const result = await response.json();`,
         ],
       },
       {
-        id: "inboxes", label: "Bandejas", endpoints: [
+        id: "inboxes", label: "Canales", endpoints: [
           {
             id: "list-inboxes",
             method: "GET",
-            label: "Listar bandejas",
+            label: "Listar canales",
             path: "/api/v1/{cuenta}/inboxes",
-            description: "Lista todas las bandejas (canales) configuradas en la cuenta. Incluye nombre, tipo de canal y estado de conexión.",
+            description: "Lista todos los canales configurados en la cuenta. Incluye nombre, tipo de canal y estado de conexión.",
             curl: `const response = await fetch(
   "https://smarter.strategee.us/api/v1/supergiros/inboxes",
   {
@@ -826,11 +826,11 @@ const data = await response.json();`,
           {
             id: "get-inbox",
             method: "GET",
-            label: "Obtener bandeja",
+            label: "Obtener canal",
             path: "/api/v1/{cuenta}/inboxes/{id}",
-            description: "Obtiene el detalle completo de una bandeja específica incluyendo metadata del canal.",
+            description: "Obtiene el detalle completo de un canal específico incluyendo metadata del canal.",
             params: [
-              { name: "id", type: "uuid", required: true, description: "ID de la bandeja" },
+              { name: "id", type: "uuid", required: true, description: "ID de el canal" },
             ],
             curl: `const response = await fetch(
   "https://smarter.strategee.us/api/v1/supergiros/inboxes/i1j2k3l4-m5n6-7890-opqr-stuvwxyz1234",
@@ -1278,7 +1278,7 @@ export function ApiReference() {
             <div>
               <p className="text-xs text-brand-600 font-medium mb-1">Primeros pasos</p>
               <h1 className="text-2xl font-bold text-foreground">Introducción a la API</h1>
-              <p className="text-sm text-muted-foreground mt-3 leading-relaxed">La API de Smarter te permite interactuar programáticamente con contactos, conversaciones, mensajes, campañas y más. Usa una arquitectura REST con respuestas JSON.</p>
+              <p className="text-sm text-muted-foreground mt-3 leading-relaxed">La API de Metri.chat te permite interactuar programáticamente con contactos, conversaciones, mensajes, campañas y más. Usa una arquitectura REST con respuestas JSON.</p>
             </div>
 
             <div className="bg-muted rounded-xl border border-border p-5">
@@ -1553,14 +1553,14 @@ function TryItModal({ endpoint, onClose }: { endpoint: EndpointDef; onClose: () 
         onClick={onClose}
       />
       <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 20 }}
+        initial={{ opacity: 0, scale: 0.96, y: 16 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: 20 }}
+        exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.15, ease: "easeIn" } }}
         transition={{ duration: 0.2, ease: "easeOut" }}
         className="fixed inset-4 z-50 flex items-start justify-center pt-8"
       >
         <div
-          className="bg-card rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] overflow-hidden flex flex-col"
+          className="bg-card rounded-2xl shadow-xl w-full max-w-5xl max-h-[90vh] overflow-hidden flex flex-col"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}

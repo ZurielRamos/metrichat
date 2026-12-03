@@ -91,6 +91,11 @@ export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisco
     this.server.to(`user:${userId}`).emit('notification:new', notification);
   }
 
+  /** Avisa al usuario que sus invitaciones a cuentas cambiaron (nueva, revocada...). */
+  emitInvitesChanged(userId: string) {
+    this.server.to(`user:${userId}`).emit('invites:changed', {});
+  }
+
   /** Emit updated unread count to a specific user */
   emitUnreadCount(userId: string, count: number) {
     this.server.to(`user:${userId}`).emit('notification:unread_count', { count });

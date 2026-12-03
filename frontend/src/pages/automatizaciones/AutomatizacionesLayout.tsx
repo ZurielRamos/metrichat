@@ -1,7 +1,7 @@
 import { Navigate, Outlet, useLocation, useNavigate, useParams } from "react-router-dom";
 import { KeyRound, ListChecks, Workflow } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import headerBg from "@/assets/header-background.jpg";
+import { HEADER_BG } from "@/lib/backgrounds";
 
 const navItems = [
   { key: "flujos", path: "", icon: <Workflow className="h-4.5 w-4.5" />, label: "Automatizaciones" },
@@ -33,7 +33,7 @@ export function AutomatizacionesLayout() {
     <div className="h-full flex flex-col overflow-hidden">
       <div
         className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl"
-        style={{ backgroundImage: `url(${headerBg})`, backgroundSize: "cover", backgroundPosition: "center" }}
+        style={{ backgroundImage: HEADER_BG, backgroundSize: "cover", backgroundPosition: "center" }}
       >
         <h1 className="text-xl font-bold text-white">Automatizaciones</h1>
         <p className="text-brand-300 mt-0.5 text-sm">Diseña flujos que conectan tus herramientas y trabajan por ti</p>

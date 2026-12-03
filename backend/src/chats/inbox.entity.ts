@@ -61,7 +61,7 @@ export class Inbox {
   @Column({ name: 'channel_name', type: 'varchar', nullable: true })
   channelName: string | null;
 
-  // Bot assigned to this inbox (auto-reply)
+  /** @deprecated Módulo de bots eliminado. Se conserva la columna para no perder datos; ya no se usa. */
   @Column({ name: 'bot_id', type: 'uuid', nullable: true })
   botId: string | null;
 

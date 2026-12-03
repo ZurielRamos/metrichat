@@ -132,7 +132,7 @@ function IconStyleSelector({ value, onChange }: { value: IconStyle; onChange: (v
       {open && createPortal(
         <div
           ref={popoverRef}
-          className="fixed z-[9999] bg-card rounded-xl shadow-2xl border border-border overflow-hidden"
+          className="fixed z-[9999] bg-card rounded-xl shadow-xl border border-border overflow-hidden"
           style={{ top: coords.top, left: coords.left, width: coords.width }}
         >
           <div className="max-h-[320px] overflow-y-auto py-1">
@@ -224,7 +224,7 @@ function AddNetworkDropdown({ onSelect, existingNetworks }: { onSelect: (network
       {open && createPortal(
         <div
           ref={popoverRef}
-          className="fixed z-[9999] bg-card rounded-xl shadow-2xl border border-border w-[230px] overflow-hidden"
+          className="fixed z-[9999] bg-card rounded-xl shadow-xl border border-border w-[230px] overflow-hidden"
           style={{ top: coords.top, left: coords.left }}
         >
           <p className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wide px-3 pt-2 pb-1">Seleccionar red social</p>

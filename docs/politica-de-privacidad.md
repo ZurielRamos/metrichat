@@ -144,7 +144,7 @@ Al integrar nuestros servicios con WhatsApp, Facebook Messenger o Instagram, los
 
 Para preguntas sobre esta Política de Privacidad:
 
-- **Email:** smarter@strategee.us
+- **Email:** legal@metri.chat
 - **Sitio web:** [SITIO_WEB]
 
 ---

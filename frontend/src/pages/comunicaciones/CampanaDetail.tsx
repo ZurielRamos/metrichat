@@ -1083,7 +1083,7 @@ export function CampanaDetail() {
                       <Button
                         onClick={handleSendCampaign}
                         disabled={sending || !canSend}
-                        className="w-full py-3 text-base bg-accent-500 hover:bg-accent-600 text-white gap-2"
+                        className="w-full py-3 text-base bg-accent-600 hover:bg-accent-700 text-white gap-2"
                       >
                         <Send className="h-5 w-5" />
                         {sending ? "Enviando..." : "Enviar ahora"}
@@ -1420,7 +1420,7 @@ export function CampanaDetail() {
       {showSegmentEditor && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div
-            className="absolute inset-0 bg-black/40"
+            className="absolute inset-0 bg-brand-900/50"
             onClick={() => setShowSegmentEditor(false)}
           />
           <div className="relative bg-card rounded-xl shadow-xl w-full max-w-4xl max-h-[80vh] flex flex-col overflow-hidden">
@@ -1462,7 +1462,7 @@ export function CampanaDetail() {
       {showRenameModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div
-            className="absolute inset-0 bg-black/40"
+            className="absolute inset-0 bg-brand-900/50"
             onClick={() => setShowRenameModal(false)}
           />
           <div className="relative bg-card rounded-xl shadow-xl p-6 w-full max-w-md">

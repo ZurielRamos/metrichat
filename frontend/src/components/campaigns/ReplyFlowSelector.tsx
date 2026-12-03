@@ -68,7 +68,7 @@ export function ReplyFlowSelector({ campaignId, tenantId, value, onSaved }: Prop
           onChange={(e) => change(e.target.value)}
           className="w-full max-w-md px-3 py-2 rounded-lg border border-border bg-background text-sm text-foreground focus:outline-none focus:border-brand-300 focus:ring-1 focus:ring-brand-200"
         >
-          <option value="">{flows === null ? "Cargando flujos…" : "Ninguno (el bot o los disparadores atienden la respuesta)"}</option>
+          <option value="">{flows === null ? "Cargando flujos…" : "Ninguno (los disparadores atienden la respuesta)"}</option>
           {(flows ?? []).map((f) => (
             <option key={f.id} value={f.id}>
               {f.name}

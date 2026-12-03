@@ -1,25 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import headerBg from "@/assets/header-background.jpg";
-import {
-  ArrowLeft,
-  Users,
-  Coins,
-  Calendar,
-  Activity,
-  Loader2,
-  MoreVertical,
-  Settings2,
-  Wrench,
-  X,
-  Save,
-  MessageSquare,
-  Phone,
-  Mail,
-  Bot,
-  ArrowUpCircle,
-  ArrowDownCircle,
-} from "lucide-react";
+import { HEADER_BG } from "@/lib/backgrounds";
+import { ArrowLeft, Users, Coins, Calendar, Activity, Loader2, MoreVertical, Settings2, Wrench, X, Save, Phone, Mail, Bot, ArrowUpCircle, ArrowDownCircle, Smartphone } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import { api } from "@/services/api";
@@ -34,7 +16,7 @@ const WhatsAppIcon = ({ className }: { className?: string }) => (
 );
 
 const ACTIONS = [
-  { action: "sms", label: "Envío SMS", icon: MessageSquare, color: "text-blue-600", bg: "bg-blue-50" },
+  { action: "sms", label: "Envío SMS", icon: Smartphone, color: "text-blue-600", bg: "bg-blue-50" },
   { action: "whatsapp_utility", label: "WhatsApp - Utilidad", icon: WhatsAppIcon, color: "text-green-600", bg: "bg-green-50" },
   { action: "whatsapp_marketing", label: "WhatsApp - Marketing", icon: WhatsAppIcon, color: "text-green-600", bg: "bg-green-50" },
   { action: "whatsapp_authentication", label: "WhatsApp - Autenticación", icon: WhatsAppIcon, color: "text-green-600", bg: "bg-green-50" },
@@ -47,7 +29,6 @@ const ACTIONS = [
 interface TenantFeatures {
   companies?: boolean;
   projects?: boolean;
-  cursos?: boolean;
   [key: string]: unknown;
 }
 
@@ -374,7 +355,7 @@ export function AdminAccountDetail() {
       {/* Header */}
       <div
         className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl"
-        style={{ backgroundImage: `url(${headerBg})`, backgroundSize: "cover", backgroundPosition: "center" }}
+        style={{ backgroundImage: HEADER_BG, backgroundSize: "cover", backgroundPosition: "center" }}
       >
         <div className="flex items-center gap-4">
           <button
@@ -698,19 +679,17 @@ export function AdminAccountDetail() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4"
             onClick={() => setShowConfigModal(false)}
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              initial={{ opacity: 0, scale: 0.96, y: 16 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              transition={{ type: "spring", stiffness: 400, damping: 30 }}
+              exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.15, ease: "easeIn" } }}
+              transition={{ type: "spring", stiffness: 380, damping: 30, mass: 0.8 }}
               className="rounded-2xl w-full max-w-md border border-white/15 shadow-[0_0_15px_rgba(255,255,255,0.05)]"
               style={{
-                background: 'linear-gradient(135deg, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0.6) 100%)',
-                backdropFilter: 'blur(20px)',
-                WebkitBackdropFilter: 'blur(20px)',
+                background: 'hsl(var(--popover))',
               }}
               onClick={(e) => e.stopPropagation()}
             >
@@ -839,16 +818,16 @@ export function AdminAccountDetail() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4"
             onClick={() => setShowCostModal(false)}
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              exit={{ opacity: 0, scale: 0.97, y: 6, transition: { duration: 0.15, ease: "easeIn" } }}
               transition={{ duration: 0.2 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-lg rounded-2xl shadow-2xl border border-border bg-popover backdrop-blur-xl p-6 max-h-[90vh] overflow-y-auto"
+              className="w-full max-w-lg rounded-2xl shadow-xl border border-border bg-popover p-6 max-h-[90vh] overflow-y-auto"
             >
               {/* Header */}
               <div className="flex items-center justify-between mb-6">

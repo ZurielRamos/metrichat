@@ -296,7 +296,7 @@ export function TemplateConfigModal({ template, conversationId, senderId, contac
 
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
+      <div className="absolute inset-0 bg-brand-900/50" onClick={onClose} />
       <div className={`relative bg-card rounded-xl shadow-xl mx-4 max-h-[85vh] flex flex-col ${hasVariables ? "w-full max-w-3xl" : "w-full max-w-md"}`}>
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">

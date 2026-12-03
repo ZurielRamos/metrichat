@@ -7,7 +7,7 @@ import { FileStoreService } from '../etl/file-store.service';
 import { TransformProcessor } from '../etl/processors/transform.processor';
 import { ImportJob, ImportJobStatus } from '../etl/entities/import-job.entity';
 import { ImportError, ImportErrorPhase } from '../etl/entities/import-error.entity';
-import { Actor } from '../reclutamiento/validation';
+import { Actor } from '../common/validation';
 import { Organization } from './entities/organization.entity';
 import { OrganizationInput } from './organization-input';
 import {

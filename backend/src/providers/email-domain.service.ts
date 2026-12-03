@@ -1,9 +1,9 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { promises as dns } from 'dns';
 import { EmailDomainConfig, DomainStatus } from './email-domain.entity';
 import { MailgunService } from './mailgun.service';
+import { Inbox } from '../chats/inbox.entity';
 
 @Injectable()
 export class EmailDomainService {
@@ -11,7 +11,17 @@ export class EmailDomainService {
     @InjectRepository(EmailDomainConfig)
     private readonly repo: Repository<EmailDomainConfig>,
     private readonly mailgunService: MailgunService,
+    @InjectRepository(Inbox)
+    private readonly inboxRepo: Repository<Inbox>,
   ) {}
+
+  /**
+   * El canal de email está activo solo mientras su dominio esté verificado:
+   * se activa al verificar y se desactiva si el dominio cambia o deja de verificar.
+   */
+  private async setInboxActive(inboxId: string, active: boolean): Promise<void> {
+    await this.inboxRepo.update({ id: inboxId }, { status: active ? 'connected' : 'disconnected' });
+  }
 
   async findByTenant(tenantId: string): Promise<EmailDomainConfig[]> {
     return this.repo.find({ where: { tenantId } });
@@ -31,7 +41,7 @@ export class EmailDomainService {
       throw new BadRequestException('Email inválido');
     }
 
-    const provider = data.provider || 'mandrill';
+    const provider = data.provider || 'mailgun';
 
     // If Mailgun, validate/create domain BEFORE saving to DB
     if (provider === 'mailgun' && this.mailgunService.isConfigured()) {
@@ -67,6 +77,7 @@ export class EmailDomainService {
         config.domain = domain;
         config.domainStatus = DomainStatus.PENDING;
         config.verifiedAt = null;
+        await this.setInboxActive(inboxId, false);
       }
     } else {
       config = this.repo.create({
@@ -87,39 +98,13 @@ export class EmailDomainService {
 
   /**
    * Retorna los registros DNS que el tenant debe configurar.
-   * Adapta los registros según el proveedor (mandrill o mailgun).
+   * Los registros son los de Mailgun, el único proveedor de email.
    */
   async getDnsRecords(
     domain: string,
     provider?: string,
   ): Promise<{ type: string; name: string; value: string; purpose: string; valid?: boolean }[]> {
-    if (provider === 'mailgun') {
-      return this.getMailgunDnsRecords(domain);
-    }
-    return this.getMandrillDnsRecords(domain);
-  }
-
-  private getMandrillDnsRecords(domain: string): { type: string; name: string; value: string; purpose: string }[] {
-    return [
-      {
-        type: 'TXT',
-        name: domain,
-        value: 'v=spf1 include:spf.mandrillapp.com ~all',
-        purpose: 'SPF — Autoriza al servidor de email a enviar en nombre del dominio',
-      },
-      {
-        type: 'CNAME',
-        name: `mandrill._domainkey.${domain}`,
-        value: 'dkim.mandrillapp.com',
-        purpose: 'DKIM — Firma digital para verificar autenticidad del email',
-      },
-      {
-        type: 'TXT',
-        name: `_dmarc.${domain}`,
-        value: 'v=DMARC1; p=none; sp=none',
-        purpose: 'DMARC — Política de validación y reportes',
-      },
-    ];
+    return this.getMailgunDnsRecords(domain);
   }
 
   private async getMailgunDnsRecords(
@@ -162,7 +147,7 @@ export class EmailDomainService {
 
   /**
    * Verifica los registros DNS del dominio del tenant.
-   * Usa la API de Mailgun si el proveedor es mailgun, DNS directo para mandrill.
+   * Usa la API de Mailgun.
    */
   async verifyDomain(inboxId: string): Promise<{
     verified: boolean;
@@ -171,10 +156,7 @@ export class EmailDomainService {
     const config = await this.repo.findOne({ where: { inboxId } });
     if (!config) throw new NotFoundException('No hay configuración de email para esta bandeja');
 
-    if (config.provider === 'mailgun') {
-      return this.verifyMailgunDomain(config);
-    }
-    return this.verifyMandrillDomain(config);
+    return this.verifyMailgunDomain(config);
   }
 
   private async verifyMailgunDomain(config: EmailDomainConfig): Promise<{
@@ -202,60 +184,7 @@ export class EmailDomainService {
     if (verified) config.verifiedAt = new Date();
     await this.repo.save(config);
 
+    await this.setInboxActive(config.inboxId, verified);
     return { verified, results };
-  }
-
-  private async verifyMandrillDomain(config: EmailDomainConfig): Promise<{
-    verified: boolean;
-    results: { record: string; status: 'ok' | 'missing' | 'error'; detail?: string }[];
-  }> {
-    const domain = config.domain;
-    const results: { record: string; status: 'ok' | 'missing' | 'error'; detail?: string }[] = [];
-
-    // Verificar SPF
-    try {
-      const txtRecords = await dns.resolveTxt(domain);
-      const flat = txtRecords.map((r) => r.join('')).join(' ');
-      if (flat.includes('spf.mandrillapp.com')) {
-        results.push({ record: 'SPF', status: 'ok' });
-      } else {
-        results.push({ record: 'SPF', status: 'missing', detail: 'No se encontró include:spf.mandrillapp.com en los registros TXT' });
-      }
-    } catch {
-      results.push({ record: 'SPF', status: 'error', detail: 'No se pudieron resolver registros TXT del dominio' });
-    }
-
-    // Verificar DKIM
-    try {
-      const cnames = await dns.resolveCname(`mandrill._domainkey.${domain}`);
-      if (cnames.some((c) => c.includes('dkim.mandrillapp.com'))) {
-        results.push({ record: 'DKIM', status: 'ok' });
-      } else {
-        results.push({ record: 'DKIM', status: 'missing', detail: 'CNAME no apunta a dkim.mandrillapp.com' });
-      }
-    } catch {
-      results.push({ record: 'DKIM', status: 'missing', detail: 'No se encontró registro CNAME mandrill._domainkey' });
-    }
-
-    // Verificar DMARC
-    try {
-      const txtRecords = await dns.resolveTxt(`_dmarc.${domain}`);
-      const flat = txtRecords.map((r) => r.join('')).join(' ');
-      if (flat.includes('v=DMARC1')) {
-        results.push({ record: 'DMARC', status: 'ok' });
-      } else {
-        results.push({ record: 'DMARC', status: 'missing', detail: 'No se encontró v=DMARC1 en _dmarc' });
-      }
-    } catch {
-      results.push({ record: 'DMARC', status: 'missing', detail: 'No se encontró registro TXT _dmarc' });
-    }
-
-    const allOk = results.every((r) => r.status === 'ok');
-
-    config.domainStatus = allOk ? DomainStatus.VERIFIED : DomainStatus.FAILED;
-    if (allOk) config.verifiedAt = new Date();
-    await this.repo.save(config);
-
-    return { verified: allOk, results };
   }
 }

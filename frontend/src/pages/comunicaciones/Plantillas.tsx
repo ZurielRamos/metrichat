@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, Outlet } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
-import { Plus, Mail, Globe, Loader2, FileText, MessageSquare, Phone, X } from "lucide-react";
+import { Plus, Mail, Globe, Loader2, FileText, Phone, X, Smartphone } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ChannelIcons";
 import { toast } from "sonner";
 import { api } from "@/services/api";
@@ -25,7 +25,7 @@ interface Template {
 
 const CHANNEL_CONFIG: Record<string, { icon: any; color: string; bg: string; label: string; border: string; description: string }> = {
   email: { icon: Mail, color: "text-orange-600", bg: "bg-orange-50 dark:bg-orange-500/15", border: "border-orange-200 dark:border-orange-500/30", label: "Email", description: "Plantilla HTML con editor visual" },
-  sms: { icon: MessageSquare, color: "text-sky-600", bg: "bg-sky-50 dark:bg-sky-500/15", border: "border-sky-200 dark:border-sky-500/30", label: "SMS", description: "Mensaje de texto corto" },
+  sms: { icon: Smartphone, color: "text-sky-600", bg: "bg-sky-50 dark:bg-sky-500/15", border: "border-sky-200 dark:border-sky-500/30", label: "SMS", description: "Mensaje de texto corto" },
   whatsapp: { icon: WhatsAppIcon, color: "text-green-600", bg: "bg-green-50 dark:bg-green-500/15", border: "border-green-200 dark:border-green-500/30", label: "WhatsApp", description: "Plantilla de Meta Business" },
   llamada: { icon: Phone, color: "text-purple-600", bg: "bg-purple-50 dark:bg-purple-500/15", border: "border-purple-200 dark:border-purple-500/30", label: "Llamada", description: "Texto a voz o audio pre-grabado" },
 };
@@ -231,7 +231,7 @@ function CreateTemplateModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
+      <div className="absolute inset-0 bg-brand-900/50" onClick={onClose} />
 
       {/* Modal */}
       <div className="relative bg-card text-card-foreground rounded-2xl shadow-xl w-full max-w-md mx-4 overflow-hidden animate-in fade-in zoom-in-95 duration-200">

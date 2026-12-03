@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { Pencil, Trash2, Globe, Loader2, Plus, Mail, Eye, Copy, MessageSquare, Phone } from "lucide-react";
+import { Pencil, Trash2, Globe, Loader2, Plus, Mail, Eye, Copy, Phone, Smartphone } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ChannelIcons";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { SmsTemplateModal } from "@/components/SmsTemplateModal";
@@ -49,7 +49,7 @@ const ALL_LANGUAGES = Object.keys(LANGUAGE_LABELS);
 
 const CHANNEL_CONFIG: Record<string, { icon: any; color: string; bg: string; label: string }> = {
   email: { icon: Mail, color: "text-orange-600", bg: "bg-orange-50 dark:bg-orange-500/15", label: "Email" },
-  sms: { icon: MessageSquare, color: "text-sky-600", bg: "bg-sky-50 dark:bg-sky-500/15", label: "SMS" },
+  sms: { icon: Smartphone, color: "text-sky-600", bg: "bg-sky-50 dark:bg-sky-500/15", label: "SMS" },
   whatsapp: { icon: WhatsAppIcon, color: "text-green-600", bg: "bg-green-50 dark:bg-green-500/15", label: "WhatsApp" },
   llamada: { icon: Phone, color: "text-purple-600", bg: "bg-purple-50 dark:bg-purple-500/15", label: "Llamada" },
 };

@@ -1,5 +1,3 @@
-import { reclutamientoApi } from "@/services/reclutamiento";
-import type { FlowEditorContextValue } from "./editorContext";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useOutletContext, useParams } from "react-router-dom";
 import {
@@ -237,12 +235,6 @@ function FlujoEditorInner() {
   const [saving, setSaving] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [labels, setLabels] = useState<LabelOption[]>([]);
-  const [recruitment, setRecruitment] = useState<FlowEditorContextValue["recruitment"]>(null);
-  const tenantRole = user?.tenantRoles.find((tr) => tr.tenant.slug === slug);
-  // Las acciones de proyecto usan la API de Reclutamiento: módulo activo y owner/admin.
-  // El módulo debe estar activo en la cuenta, también para un superadmin (si no, la API responde 403).
-  const canUseRecruitment =
-    !!user && !!tenantRole?.tenant.features?.reclutamiento && (user.isSuperAdmin || tenantRole.role === "owner" || tenantRole.role === "admin");
   const [inboxes, setInboxes] = useState<InboxOption[]>([]);
   const [linkTracking, setLinkTracking] = useState<boolean | null>(null);
   const [showTriggers, setShowTriggers] = useState(false);
@@ -290,17 +282,7 @@ function FlujoEditorInner() {
       .get<InboxOption[]>("/chats/inboxes", { params: { tenantId } })
       .then(({ data }) => setInboxes(data))
       .catch(() => {});
-    if (canUseRecruitment) {
-      Promise.all([reclutamientoApi.projects(tenantId, { limit: 100 }), reclutamientoApi.prospectCatalog(tenantId)])
-        .then(([projects, catalog]) =>
-          setRecruitment({
-            projects: projects.data.map((p) => ({ id: p.id, name: p.name, status: p.status, roles: p.roles, defaultRole: p.defaultRole })),
-            states: catalog.states.map((s) => ({ key: s.key, label: s.label, help: s.help })),
-          }),
-        )
-        .catch(() => setRecruitment(null));
-    }
-  }, [tenantId, canUseRecruitment]);
+  }, [tenantId]);
 
   // ¿El servidor puede generar enlaces cortos públicos para rastrear clics?
   useEffect(() => {
@@ -614,7 +596,7 @@ function FlujoEditorInner() {
   const status = flow.status;
 
   return (
-    <FlowEditorContext.Provider value={{ flows, labels, inboxes, currentFlowId: flow.id, recruitment }}>
+    <FlowEditorContext.Provider value={{ flows, labels, inboxes, currentFlowId: flow.id }}>
      <FlowVariablesContext.Provider value={variableOptions}>
       <div className={cn("flex flex-col bg-background", fullscreen ? "fixed inset-0 z-40" : "flex-1 min-w-0")}>
         {/* Header */}

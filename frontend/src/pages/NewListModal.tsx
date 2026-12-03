@@ -317,16 +317,16 @@ export function NewListModal({ tenantId, onClose, onCreated, editData }: Props) 
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/20 backdrop-blur-sm py-8 px-4 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-brand-900/50 py-8 px-4 overflow-y-auto"
       onClick={onClose}
     >
       <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 10 }}
+        initial={{ opacity: 0, scale: 0.96, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: 10 }}
+        exit={{ opacity: 0, scale: 0.97, y: 6, transition: { duration: 0.15, ease: "easeIn" } }}
         transition={{ duration: 0.2 }}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl rounded-2xl shadow-2xl border border-border bg-popover backdrop-blur-xl p-6"
+        className="w-full max-w-2xl rounded-2xl shadow-xl border border-border bg-popover p-6"
       >
         {/* Header */}
         <div className="flex items-center justify-between mb-5">

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, Loader2, X } from "lucide-react";
 
 export interface ConfirmModalProps {
@@ -41,7 +42,6 @@ export function ConfirmModal({
     }
   }, [open]);
 
-  if (!open) return null;
 
   const needsVerification = !!verificationText;
   const isVerified = !needsVerification || inputValue === verificationText;
@@ -68,22 +68,35 @@ export function ConfirmModal({
     },
     default: {
       icon: "bg-brand-50 text-brand-600 dark:bg-brand-700 dark:text-brand-100",
-      button: "bg-brand-700 hover:bg-brand-600 text-white",
+      button: "bg-brand-800 hover:bg-brand-700 text-white",
     },
   };
 
   const styles = variantStyles[variant];
 
   return (
+    <AnimatePresence>
+      {open && (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/40 animate-in fade-in duration-150"
+      <motion.div
+        className="absolute inset-0 bg-brand-900/50"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.18 }}
         onClick={busy ? undefined : onClose}
       />
-
       {/* Modal */}
-      <div className="relative bg-card text-card-foreground rounded-2xl shadow-xl w-full max-w-sm mx-4 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <motion.div
+        role="dialog"
+        aria-modal="true"
+        className="relative bg-card text-card-foreground rounded-2xl border border-border shadow-xl w-full max-w-sm mx-4 overflow-hidden"
+        initial={{ opacity: 0, scale: 0.96, y: 16 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.15, ease: "easeIn" } }}
+        transition={{ type: "spring", stiffness: 380, damping: 30, mass: 0.8 }}
+      >
         {/* Close button */}
         <button
           onClick={onClose}
@@ -146,7 +159,9 @@ export function ConfirmModal({
             {confirmLabel}
           </button>
         </div>
-      </div>
+      </motion.div>
     </div>
+      )}
+    </AnimatePresence>
   );
 }

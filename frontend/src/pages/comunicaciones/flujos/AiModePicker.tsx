@@ -5,7 +5,7 @@ import type { FlowAiMode } from "./types";
 
 const labelClass = "block text-xs font-medium text-foreground mb-1";
 
-/** Modo de la IA en botones, como la «Velocidad de respuesta» de los bots. */
+/** Selector del modo de la IA (velocidad y precisión de la respuesta). */
 export function AiModePicker({ value, onChange }: { value?: FlowAiMode; onChange: (v: FlowAiMode | undefined) => void }) {
   const current = value ?? "";
   const labelId = useId();

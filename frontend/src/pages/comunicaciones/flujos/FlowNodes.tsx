@@ -332,9 +332,7 @@ export function UserInputNode({ data, selected }: NodeProps<FlowNode>) {
 }
 
 export function ActionNode({ data, selected }: NodeProps<FlowNode>) {
-  const { labels, recruitment } = useContext(FlowEditorContext);
-  const projectName = (id?: string) => recruitment?.projects.find((p) => p.id === id)?.name || (id ? "(proyecto)" : "?");
-  const stateName = (key?: string) => recruitment?.states.find((s) => s.key === key)?.label || key || "";
+  const { labels } = useContext(FlowEditorContext);
   const actions = data.actions || [];
   const terminal = actions.some((a) => a.type === "handoff" || a.type === "resolve");
   const options = useContext(FlowVariablesContext);
@@ -350,13 +348,7 @@ export function ActionNode({ data, selected }: NodeProps<FlowNode>) {
       warning={
         actions.length === 0
           ? "Sin acciones"
-          : actions.some(
-                (a) =>
-                  ((a.type === "add_to_project" || a.type === "set_project_status") && (!a.projectId || (a.type === "set_project_status" && !a.status))) ||
-                  (a.type === "set_project_answers" && (!a.projectId || !(a.answers ?? []).some((x) => x.item && x.value.trim()))),
-              )
-            ? "Acción de proyecto incompleta"
-            : actions.some((a) => a.type === "send_template" && sendTemplateIssue(a))
+          : actions.some((a) => a.type === "send_template" && sendTemplateIssue(a))
               ? "Plantilla incompleta"
               : null
       }
@@ -376,24 +368,6 @@ export function ActionNode({ data, selected }: NodeProps<FlowNode>) {
                 <>
                   Contacto: <span className="rounded bg-muted px-1">{fieldName(a.field)}</span> ={" "}
                   <span className="rounded bg-muted px-1 font-mono">{a.value || "∅"}</span>
-                </>
-              ) : a.type === "add_to_project" ? (
-                <>
-                  Agregar a <span className="rounded bg-muted px-1">{projectName(a.projectId)}</span>
-                  {a.status ? <> en <span className="rounded bg-muted px-1">{stateName(a.status)}</span></> : null}
-                </>
-              ) : a.type === "set_project_answers" ? (
-                <>
-                  Respuestas en <span className="rounded bg-muted px-1">{projectName(a.projectId)}</span>
-                  {(() => {
-                    const n = (a.answers ?? []).filter((x) => x.item).length;
-                    return n ? ` (${n} ${n === 1 ? "campo" : "campos"})` : "";
-                  })()}
-                </>
-              ) : a.type === "set_project_status" ? (
-                <>
-                  <span className="rounded bg-muted px-1">{projectName(a.projectId)}</span> →{" "}
-                  <span className="rounded bg-muted px-1">{a.status ? stateName(a.status) : "?"}</span>
                 </>
               ) : a.type === "send_template" ? (
                 <>
@@ -426,11 +400,11 @@ export function ActionNode({ data, selected }: NodeProps<FlowNode>) {
 }
 
 export function ConditionNode({ data, selected }: NodeProps<FlowNode>) {
-  const { labels, inboxes, recruitment } = useContext(FlowEditorContext);
+  const { labels, inboxes } = useContext(FlowEditorContext);
   const options = useContext(FlowVariablesContext);
   const branches = data.branches ?? [];
   const issues = conditionIssues(data.branches);
-  const lookups = { options, labels, inboxes, projects: recruitment?.projects, states: recruitment?.states };
+  const lookups = { options, labels, inboxes };
   return (
     <NodeShell
       selected={selected}
@@ -474,14 +448,14 @@ export function AgentNode({ data, selected }: NodeProps<FlowNode>) {
     >
       <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
         <Sparkles className="h-3 w-3 shrink-0 text-fuchsia-600" aria-hidden />
-        {agent?.source === "bot" ? "Con un bot existente" : "Instrucciones propias"}
+        Instrucciones propias
         {agent?.maxTurns ? ` · hasta ${agent.maxTurns} mensajes` : ""}
       </p>
       {agent?.instructions?.trim() ? (
         <p className="line-clamp-3 whitespace-pre-wrap break-words rounded-lg bg-muted/60 px-2.5 py-2">{agent.instructions}</p>
-      ) : agent?.source !== "bot" ? (
+      ) : (
         <Placeholder>Objetivo de la conversación…</Placeholder>
-      ) : null}
+      )}
       <div className="space-y-1.5">
         {outcomes.map((o) => (
           <OutputRow

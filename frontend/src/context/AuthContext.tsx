@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
 import axios from 'axios';
+import { lastAccountPath } from '@/lib/lastAccount';
 
 export interface TenantFeatures {
   dashboard?: boolean;
@@ -7,10 +8,7 @@ export interface TenantFeatures {
   companies?: boolean;
   projects?: boolean;
   comunicaciones?: boolean;
-  encuestas?: boolean;
-  cursos?: boolean;
   automatizaciones?: boolean;
-  reclutamiento?: boolean;
   [key: string]: unknown;
 }
 
@@ -59,6 +57,8 @@ interface AuthContextType {
   acceptInvite: (tenantId: string) => Promise<void>;
   declineInvite: (tenantId: string) => void;
   refreshUser: () => Promise<void>;
+  /** Re-sincroniza cuentas e invitaciones en segundo plano (nunca cierra la sesión). */
+  syncAccess: () => Promise<void>;
   isAuthenticated: boolean;
 }
 
@@ -125,6 +125,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  async function syncAccess() {
+    const current = token ?? localStorage.getItem('token');
+    if (!current) return;
+    try {
+      const { data } = await axios.get(`${API_BASE}/auth/me`, {
+        headers: { Authorization: `Bearer ${current}` },
+      });
+      const mapTenant = (tr: any) => ({
+        tenantId: tr.tenantId,
+        role: tr.role,
+        tenant: {
+          id: tr.tenant.id,
+          name: tr.tenant.name,
+          slug: tr.tenant.slug,
+          iconPath: tr.tenant.iconPath,
+          features: tr.tenant.features ?? null,
+        },
+      });
+      setUser((prev) =>
+        prev
+          ? {
+              ...prev,
+              tenantRoles: data.tenantRoles?.map(mapTenant) ?? [],
+              pendingInvites: data.pendingInvites?.map(mapTenant) ?? [],
+            }
+          : prev,
+      );
+    } catch {
+      // Error de red o token vencido: se ignora, el interceptor de la app decide si cerrar sesión.
+    }
+  }
+
   async function login(email: string, password: string): Promise<string> {
     const { data } = await axios.post(`${API_BASE}/auth/login`, {
       email,
@@ -135,7 +167,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setToken(data.access_token);
     setUser(data.user);
 
-    return data.redirectTo;
+    return lastAccountPath(data.user, data.redirectTo);
   }
 
   async function loginWithGoogle(credential: string): Promise<string> {
@@ -145,7 +177,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setToken(data.access_token);
     setUser(data.user);
 
-    return data.redirectTo;
+    return lastAccountPath(data.user, data.redirectTo);
   }
 
   function logout() {
@@ -158,29 +190,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await axios.post(`${API_BASE}/auth/accept-invite`, { tenantId }, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    // Move from pendingInvites to tenantRoles
-    if (user) {
-      const invite = user.pendingInvites.find((i) => i.tenantId === tenantId);
-      if (invite) {
-        setUser({
-          ...user,
-          tenantRoles: [...user.tenantRoles, invite],
-          pendingInvites: user.pendingInvites.filter((i) => i.tenantId !== tenantId),
-        });
-      }
-    }
+    // Actualización inmediata: la cuenta pasa de invitación a acceso y aparece en el selector.
+    setUser((prev) => {
+      if (!prev) return prev;
+      const invite = prev.pendingInvites.find((i) => i.tenantId === tenantId);
+      return {
+        ...prev,
+        tenantRoles:
+          invite && !prev.tenantRoles.some((tr) => tr.tenantId === tenantId)
+            ? [...prev.tenantRoles, invite]
+            : prev.tenantRoles,
+        pendingInvites: prev.pendingInvites.filter((i) => i.tenantId !== tenantId),
+      };
+    });
+    // Y se re-sincroniza con el servidor para traer datos completos (módulos habilitados, ícono...).
+    await syncAccess();
   }
 
   async function declineInvite(tenantId: string) {
     await axios.post(`${API_BASE}/auth/decline-invite`, { tenantId }, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    if (user) {
-      setUser({
-        ...user,
-        pendingInvites: user.pendingInvites.filter((i) => i.tenantId !== tenantId),
-      });
-    }
+    setUser((prev) =>
+      prev
+        ? { ...prev, pendingInvites: prev.pendingInvites.filter((i) => i.tenantId !== tenantId) }
+        : prev,
+    );
+    await syncAccess();
   }
 
   return (
@@ -195,6 +231,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         acceptInvite,
         declineInvite,
         refreshUser: fetchProfile,
+        syncAccess,
         isAuthenticated: !!user,
       }}
     >

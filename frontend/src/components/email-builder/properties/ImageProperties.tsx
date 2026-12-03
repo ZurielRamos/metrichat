@@ -50,7 +50,7 @@ export function ImageProperties({ props: p, onChange }: Props) {
           className="w-full object-contain"
           style={isAutoHeight ? undefined : { maxHeight: `${maxHeight}px` }}
         />
-        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100">
+        <div className="absolute inset-0 bg-black/0 group-hover:bg-brand-900/50 transition-colors flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100">
           <button
             onClick={() => {
               const input = document.createElement("input");
@@ -63,14 +63,14 @@ export function ImageProperties({ props: p, onChange }: Props) {
               };
               input.click();
             }}
-            className="p-2 rounded-lg bg-card/90 text-foreground hover:bg-card shadow-sm transition-colors"
+            className="p-2 rounded-lg bg-card text-foreground hover:bg-card shadow-sm transition-colors"
             title="Cambiar"
           >
             <Upload className="h-4 w-4" />
           </button>
           <button
             onClick={() => update("src", "")}
-            className="p-2 rounded-lg bg-card/90 text-red-600 hover:bg-card shadow-sm transition-colors"
+            className="p-2 rounded-lg bg-card text-red-600 hover:bg-card shadow-sm transition-colors"
             title="Eliminar"
           >
             <Trash2 className="h-4 w-4" />

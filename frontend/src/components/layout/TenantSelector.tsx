@@ -4,6 +4,18 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, Check, Search } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useBranding } from "@/context/BrandingContext";
+import iconWhite from "@/assets/icono-metrichat-white.svg";
+
+/** Isotipo de la marca: morado en modo claro, blanco en modo oscuro. */
+function BrandIcon() {
+  const branding = useBranding();
+  return (
+    <>
+      <img src={branding.iconUrl} alt={branding.name} className="h-8 w-8 object-contain dark:hidden" />
+      <img src={iconWhite} alt={branding.name} className="hidden h-8 w-8 object-contain dark:block" />
+    </>
+  );
+}
 
 export function TenantSelector({ compact = false }: { compact?: boolean } = {}) {
   const [open, setOpen] = useState(false);
@@ -78,9 +90,9 @@ export function TenantSelector({ compact = false }: { compact?: boolean } = {}) 
         {currentIcon ? (
           <img src={currentIcon} alt={currentLabel} className="h-8 w-8 rounded-lg object-cover" />
         ) : (
-          <img src={iconSvg} alt={branding.name} className="h-8 w-8 object-contain invert brightness-0" style={{ filter: 'invert(1)' }} />
+          <BrandIcon />
         )}
-        {!compact && <span className="text-sm font-medium text-white">{currentLabel}</span>}
+        {!compact && <span className="text-sm font-medium text-foreground">{currentLabel}</span>}
       </div>
     );
   }
@@ -94,13 +106,13 @@ export function TenantSelector({ compact = false }: { compact?: boolean } = {}) 
         className="flex items-center gap-2.5 hover:opacity-80 transition-opacity cursor-pointer"
       >
         {isOnAdmin ? (
-          <img src={iconSvg} alt={branding.name} className="h-8 w-8 object-contain" style={{ filter: 'invert(1)' }} />
+          <BrandIcon />
         ) : currentIcon ? (
           <img src={currentIcon} alt={currentLabel} className="h-8 w-8 rounded-lg object-cover" />
         ) : (
-          <img src={iconSvg} alt={branding.name} className="h-8 w-8 object-contain" style={{ filter: 'invert(1)' }} />
+          <BrandIcon />
         )}
-        {!compact && <span className="text-sm font-medium text-white">{currentLabel}</span>}
+        {!compact && <span className="text-sm font-medium text-foreground">{currentLabel}</span>}
         {!compact && (
           <ChevronDown
             className={`h-4 w-4 text-brand-300 transition-transform duration-200 ${open ? "rotate-180" : ""}`}

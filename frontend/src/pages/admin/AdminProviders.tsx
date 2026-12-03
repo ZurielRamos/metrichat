@@ -1,13 +1,6 @@
 import { useEffect, useState } from "react";
-import headerBg from "@/assets/header-background.jpg";
-import {
-  MessageSquare,
-  Phone,
-  Mail,
-  CheckCircle2,
-  XCircle,
-  Loader2,
-} from "lucide-react";
+import { HEADER_BG } from "@/lib/backgrounds";
+import { MessageSquare, Phone, Mail, CheckCircle2, XCircle, Loader2, Smartphone } from "lucide-react";
 import { motion } from "framer-motion";
 import { api } from "@/services/api";
 
@@ -38,11 +31,12 @@ interface ProviderStatus {
 }
 
 const CHANNEL_ICONS: Record<string, { icon: any; color: string; bg: string; description?: string }> = {
-  sms: { icon: MessageSquare, color: "text-blue-600", bg: "bg-blue-50", description: "Envío de SMS masivo y transaccional" },
-  llamada: { icon: Phone, color: "text-purple-600", bg: "bg-purple-50", description: "Llamadas automáticas e IVR" },
-  email: { icon: Mail, color: "text-orange-600", bg: "bg-orange-50", description: "Email transaccional" },
-  whatsapp: { icon: MetaIcon, color: "text-blue-600", bg: "bg-blue-50", description: "WhatsApp, Messenger e Instagram" },
-  ai: { icon: OpenRouterIcon, color: "text-foreground", bg: "bg-muted", description: "Modelos de lenguaje (LLM) para bots e IA" },
+  sms: { icon: Smartphone, color: "text-blue-600 dark:text-blue-400", bg: "bg-blue-50 dark:bg-blue-500/15", description: "Envío de SMS masivo y transaccional" },
+  llamada: { icon: Phone, color: "text-purple-600 dark:text-purple-400", bg: "bg-purple-50 dark:bg-purple-500/15", description: "Llamadas automáticas e IVR" },
+  email_transaccional: { icon: Mail, color: "text-orange-600 dark:text-orange-400", bg: "bg-orange-50 dark:bg-orange-500/15", description: "Email transaccional y de campañas" },
+  whatsapp: { icon: MetaIcon, color: "text-blue-600 dark:text-blue-400", bg: "bg-blue-50 dark:bg-blue-500/15", description: "WhatsApp, Messenger e Instagram" },
+  ai: { icon: OpenRouterIcon, color: "text-foreground", bg: "bg-muted", description: "Modelos de lenguaje (LLM) para la IA de los flujos" },
+  evolution: { icon: WhatsAppIcon, color: "text-green-600 dark:text-green-400", bg: "bg-green-50 dark:bg-green-500/15", description: "WhatsApp mediante QR (Evolution API)" },
 };
 
 export function AdminProviders() {
@@ -61,7 +55,7 @@ export function AdminProviders() {
       {/* Header */}
       <div
         className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl"
-        style={{ backgroundImage: `url(${headerBg})`, backgroundSize: "cover", backgroundPosition: "center" }}
+        style={{ backgroundImage: HEADER_BG, backgroundSize: "cover", backgroundPosition: "center" }}
       >
         <h1 className="text-2xl font-bold text-white">Proveedores</h1>
         <p className="text-brand-300 text-sm mt-1">
@@ -89,7 +83,7 @@ export function AdminProviders() {
               return (
                 <div
                   key={p.channel}
-                  className={`bg-card rounded-xl border overflow-hidden ${p.configured ? "border-green-200" : "border-red-200"}`}
+                  className={`bg-card rounded-xl border overflow-hidden ${p.configured ? "border-green-200 dark:border-green-500/30" : "border-red-200 dark:border-red-500/30"}`}
                 >
                   <div className="px-5 py-4 flex items-center gap-4">
                     <div className={`h-10 w-10 rounded-lg ${channelInfo.bg} flex items-center justify-center shrink-0`}>
@@ -99,11 +93,11 @@ export function AdminProviders() {
                       <div className="flex items-center gap-2">
                         <h3 className="text-sm font-semibold text-foreground">{p.name}</h3>
                         {p.configured ? (
-                          <span className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full bg-green-50 text-green-700 font-medium">
+                          <span className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-400 font-medium">
                             <CheckCircle2 className="h-2.5 w-2.5" /> Configurado
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full bg-red-50 text-red-700 font-medium">
+                          <span className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-400 font-medium">
                             <XCircle className="h-2.5 w-2.5" /> Sin configurar
                           </span>
                         )}
@@ -122,8 +116,8 @@ export function AdminProviders() {
                           key={k.key}
                           className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg border ${
                             k.set
-                              ? "bg-green-50/50 border-green-200 text-green-700"
-                              : "bg-red-50/50 border-red-200 text-red-600"
+                              ? "bg-green-50 border-green-200 text-green-700 dark:bg-green-500/10 dark:border-green-500/25 dark:text-green-400"
+                              : "bg-red-50 border-red-200 text-red-600 dark:bg-red-500/10 dark:border-red-500/25 dark:text-red-400"
                           }`}
                         >
                           {k.set ? (
@@ -146,7 +140,7 @@ export function AdminProviders() {
                 ¿Cómo configurar?
               </h4>
               <p className="text-xs text-muted-foreground">
-                Las credenciales de los proveedores se configuran en las variables de entorno del servidor (<code className="bg-gray-200 px-1 rounded">.env</code>). 
+                Las credenciales de los proveedores se configuran en las variables de entorno del servidor (<code className="bg-card border border-border px-1 rounded">.env</code>). 
                 Esto garantiza que no se expongan en la base de datos y se gestionen de forma segura por entorno (desarrollo, staging, producción).
               </p>
             </div>

@@ -251,4 +251,9 @@ export class NotificationsService {
     );
     return results.map((r: { id: string }) => r.id);
   }
+
+  /** Notifica en tiempo real que las invitaciones pendientes del usuario cambiaron. */
+  notifyInvitesChanged(userId: string): void {
+    this.gateway.emitInvitesChanged(userId);
+  }
 }

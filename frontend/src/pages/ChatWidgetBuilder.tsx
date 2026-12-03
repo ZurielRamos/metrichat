@@ -1,10 +1,11 @@
 import { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Save, Copy, Check, Eye, Code, Palette, MessageCircle, Settings2, Upload, Trash2 } from "lucide-react";
+import { ArrowLeft, Loader2, Save, Copy, Check, Eye, Code, Palette, MessageCircle, Settings2, Upload, Trash2 } from "lucide-react";
 import { AnimatePresence } from "framer-motion";
 import { useAuth } from "@/context/AuthContext";
 import { ImageCropper } from "@/components/ImageCropper";
-import headerBg from "@/assets/header-background.jpg";
+import { HEADER_BG } from "@/lib/backgrounds";
+import { WidgetColorPicker } from "@/components/chat-widget/WidgetColorPicker";
 import axios from "axios";
 
 const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || "/api" });
@@ -134,7 +135,7 @@ export function ChatWidgetBuilder() {
   return (
     <div className="h-full flex flex-col overflow-hidden">
       {/* Hero */}
-      <div className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl" style={{ backgroundImage: `url(${headerBg})`, backgroundSize: "cover", backgroundPosition: "center" }}>
+      <div className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl" style={{ backgroundImage: HEADER_BG, backgroundSize: "cover", backgroundPosition: "center" }}>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button onClick={() => navigate(`/${slug}/comunicaciones/canales`)} className="p-1.5 rounded-lg hover:bg-white/10 text-white transition-colors">
@@ -148,9 +149,10 @@ export function ChatWidgetBuilder() {
           <button
             onClick={handleSave}
             disabled={saving}
+            aria-busy={saving}
             className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium bg-white/15 hover:bg-white/25 text-white transition-colors disabled:opacity-50"
           >
-            {saved ? <Check className="h-4 w-4" /> : <Save className="h-4 w-4" />}
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : saved ? <Check className="h-4 w-4" /> : <Save className="h-4 w-4" />}
             {saving ? "Guardando..." : saved ? "Guardado" : "Guardar"}
           </button>
         </div>
@@ -189,34 +191,7 @@ export function ChatWidgetBuilder() {
             {activeTab === "design" && (
               <>
                 {/* Color */}
-                <div>
-                  <label className="block text-xs font-medium text-foreground mb-2">Color principal</label>
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="color"
-                      value={config.primaryColor}
-                      onChange={(e) => setConfig({ ...config, primaryColor: e.target.value })}
-                      className="h-9 w-9 rounded-lg border border-border cursor-pointer"
-                    />
-                    <input
-                      type="text"
-                      value={config.primaryColor}
-                      onChange={(e) => setConfig({ ...config, primaryColor: e.target.value })}
-                      className="flex-1 px-3 py-2 border border-border rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-500"
-                    />
-                  </div>
-                  <div className="flex gap-2 mt-2">
-                    {["#1e3a5f", "#2563eb", "#7c3aed", "#059669", "#dc2626", "#ea580c", "#0891b2", "#000000"].map((c) => (
-                      <button
-                        key={c}
-                        onClick={() => setConfig({ ...config, primaryColor: c })}
-                        className={`h-6 w-6 rounded-full border-2 transition-transform hover:scale-110 ${config.primaryColor === c ? "border-foreground scale-110" : "border-border"}`}
-                        style={{ backgroundColor: c }}
-                      />
-                    ))}
-                  </div>
-                </div>
-
+                <WidgetColorPicker value={config.primaryColor} onChange={(primaryColor) => setConfig({ ...config, primaryColor })} />
                 {/* Position */}
                 <div>
                   <label className="block text-xs font-medium text-foreground mb-2">Posición del widget</label>
@@ -353,13 +328,13 @@ export function ChatWidgetBuilder() {
 
                 <div className="p-3 rounded-lg bg-amber-50 border border-amber-200">
                   <p className="text-xs text-amber-800">
-                    <strong>Nota:</strong> El widget se conecta en tiempo real vía WebSocket. Los mensajes de los visitantes aparecerán automáticamente en tu bandeja de comunicaciones.
+                    <strong>Nota:</strong> El widget se conecta en tiempo real vía WebSocket. Los mensajes de los visitantes aparecerán automáticamente en tu canal de comunicaciones.
                   </p>
                 </div>
 
                 <div className="p-3 rounded-lg bg-blue-50 border border-blue-200">
                   <p className="text-xs text-blue-800">
-                    <strong>Consejo:</strong> Si tienes un bot asignado a esta bandeja, responderá automáticamente a los visitantes del chat.
+                    <strong>Consejo:</strong> Si tienes un flujo activo en este canal, atenderá automáticamente a los visitantes del chat.
                   </p>
                 </div>
               </>
@@ -379,7 +354,7 @@ export function ChatWidgetBuilder() {
           {/* Preview mockup */}
           <div className="relative w-full max-w-sm">
             {/* Chat window preview */}
-            <div className="w-[360px] mx-auto rounded-2xl overflow-hidden shadow-2xl border border-border bg-white">
+            <div className="w-[360px] mx-auto rounded-2xl overflow-hidden shadow-xl border border-border bg-white">
               {/* Header */}
               <div className="px-5 py-4 flex items-center gap-3 relative" style={{ backgroundColor: config.primaryColor }}>
                 {/* Avatar */}

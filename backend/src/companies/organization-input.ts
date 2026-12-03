@@ -5,7 +5,7 @@ import {
   requireObject,
   requireString,
   requireUuid,
-} from '../reclutamiento/validation';
+} from '../common/validation';
 import {
   CONTACT_ORG_ROLES,
   ContactOrgRole,

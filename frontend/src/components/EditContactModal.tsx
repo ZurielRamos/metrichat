@@ -80,15 +80,15 @@ export function EditContactModal({ client, onClose, onSaved }: { client: ClientR
   const fullName = [client.firstName, client.lastName].filter(Boolean).join(" ") || "Sin nombre";
 
   if (loadingFields) return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50">
       <div className="bg-card rounded-xl shadow-xl p-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
     </div>
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4" onClick={onClose}>
       <div
-        className="w-full max-w-2xl rounded-2xl shadow-2xl border border-border bg-popover backdrop-blur-xl flex flex-col max-h-[85vh] overflow-hidden"
+        className="w-full max-w-2xl rounded-2xl shadow-xl border border-border bg-popover flex flex-col max-h-[85vh] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -141,7 +141,7 @@ export function EditContactModal({ client, onClose, onSaved }: { client: ClientR
           <button
             onClick={handleSave}
             disabled={saving}
-            className="px-5 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors disabled:opacity-50 shadow-sm flex items-center gap-2"
+            className="px-5 py-2 text-sm font-medium text-white bg-brand-800 hover:bg-brand-700 rounded-lg transition-colors disabled:opacity-50 shadow-sm flex items-center gap-2"
           >
             {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             {saving ? "Guardando..." : "Guardar cambios"}

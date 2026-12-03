@@ -131,7 +131,7 @@ export function SendPulseBridgeTab({ inboxId, tenantId }: { inboxId: string; ten
             <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
               Mientras esté activo, las conversaciones se sincronizan desde SendPulse y los
               mensajes entrantes y salientes pasan por SendPulse en tiempo real. Al
-              desactivarlo, la bandeja vuelve a su canal normal.
+              desactivarlo, el canal vuelve a su canal normal.
             </p>
           </div>
           <span

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { Plus, Settings2, Trash2, MessageCircle, Phone, Camera, MessageSquare, Mail, Wifi, WifiOff, ArrowLeft, Smartphone } from "lucide-react";
+import { Plus, Settings2, Trash2, MessageCircle, Phone, Camera, MessageSquare, Mail, Wifi, WifiOff, ArrowLeft, Smartphone, QrCode } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import headerBg from "@/assets/header-background.jpg";
+import { HEADER_BG } from "@/lib/backgrounds";
 import axios from "axios";
 
 const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || "/api" });
@@ -27,11 +27,11 @@ const CHANNEL_META: Record<string, { label: string; icon: typeof MessageSquare; 
   whatsapp: { label: "WhatsApp", icon: Phone, color: "text-green-600", bg: "bg-green-50" },
   messenger: { label: "Messenger", icon: MessageCircle, color: "text-blue-600", bg: "bg-blue-50" },
   instagram: { label: "Instagram", icon: Camera, color: "text-pink-600", bg: "bg-pink-50" },
-  sms: { label: "SMS", icon: MessageSquare, color: "text-sky-600", bg: "bg-sky-50" },
+  sms: { label: "SMS", icon: Smartphone, color: "text-sky-600", bg: "bg-sky-50" },
   llamada: { label: "Llamada", icon: Phone, color: "text-purple-600", bg: "bg-purple-50" },
   email: { label: "Email", icon: Mail, color: "text-orange-600", bg: "bg-orange-50" },
-  chat: { label: "Chat", icon: MessageCircle, color: "text-teal-600", bg: "bg-teal-50" },
-  evolution: { label: "Chat Genérico", icon: Smartphone, color: "text-emerald-600", bg: "bg-emerald-50" },
+  chat: { label: "Chat", icon: MessageCircle, color: "text-accent-600", bg: "bg-accent-50" },
+  evolution: { label: "Chat Genérico", icon: QrCode, color: "text-emerald-600", bg: "bg-emerald-50" },
 };
 
 export function Inboxes() {
@@ -71,25 +71,25 @@ export function Inboxes() {
   return (
     <div className="h-full flex flex-col overflow-hidden">
       {/* Hero */}
-      <div className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl" style={{ backgroundImage: `url(${headerBg})`, backgroundSize: "cover", backgroundPosition: "center" }}>
+      <div className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl" style={{ backgroundImage: HEADER_BG, backgroundSize: "cover", backgroundPosition: "center" }}>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <button onClick={() => navigate(`/${slug}/comunicaciones`)} className="p-1.5 rounded-lg hover:bg-white/10 text-white transition-colors">
+            <button onClick={() => navigate(`/${slug}/comunicaciones/canales`)} className="p-1.5 rounded-lg hover:bg-white/10 text-white transition-colors">
               <ArrowLeft className="h-5 w-5" />
             </button>
             <div>
-              <h1 className="text-xl font-bold text-white">Bandejas de entrada</h1>
+              <h1 className="text-xl font-bold text-white">Canales</h1>
               <p className="text-brand-300 mt-0.5 text-sm">
                 Gestiona los canales de comunicación conectados
               </p>
             </div>
           </div>
           <button
-            onClick={() => navigate(`/${slug}/inboxes/new`)}
+            onClick={() => navigate(`/${slug}/comunicaciones/canales/nuevo`)}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-sm font-medium transition-colors"
           >
             <Plus className="h-4 w-4" />
-            Añadir bandeja
+            Añadir canal
           </button>
         </div>
       </div>
@@ -99,7 +99,7 @@ export function Inboxes() {
         <div className="max-w-3xl mx-auto">
           <div className="bg-card rounded-xl border border-border p-6">
             <p className="text-sm text-muted-foreground mb-6">
-              Una bandeja de entrada es donde administras las conversaciones de un canal específico.
+              Un canal es donde administras las conversaciones de un medio de comunicación específico.
               Puede incluir comunicaciones de WhatsApp, Messenger o Instagram.
             </p>
 
@@ -108,15 +108,15 @@ export function Inboxes() {
             ) : inboxes.length === 0 ? (
               <div className="py-12 text-center">
                 <MessageSquare className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
-                <p className="text-sm text-muted-foreground font-medium">Sin bandejas creadas</p>
+                <p className="text-sm text-muted-foreground font-medium">Sin canales creados</p>
                 <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-                  Crea tu primera bandeja de entrada para empezar a recibir y gestionar conversaciones de tus clientes.
+                  Crea tu primer canal para empezar a recibir y gestionar conversaciones de tus clientes.
                 </p>
                 <button
-                  onClick={() => navigate(`/${slug}/inboxes/new`)}
+                  onClick={() => navigate(`/${slug}/comunicaciones/canales/nuevo`)}
                   className="mt-4 px-4 py-2 text-sm rounded-lg bg-brand-800 hover:bg-brand-700 text-white font-medium"
                 >
-                  Crear primera bandeja
+                  Crear primer canal
                 </button>
               </div>
             ) : (
@@ -159,7 +159,7 @@ export function Inboxes() {
                           </button>
                         )}
                         <button
-                          onClick={() => navigate(`/${slug}/inboxes/${inbox.id}/settings`)}
+                          onClick={() => navigate(`/${slug}/comunicaciones/canales/${inbox.id}/ajustes`)}
                           className="p-1.5 rounded-lg text-muted-foreground hover:text-muted-foreground hover:bg-muted transition-colors"
                         >
                           <Settings2 className="h-4 w-4" />

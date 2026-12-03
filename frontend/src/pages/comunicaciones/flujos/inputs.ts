@@ -4,7 +4,7 @@ import type { FlowAiMode, FlowNodeData } from "./types";
 
 export const REGEX_MAX = 200;
 
-/** Modos de la IA: mismas opciones que la «Velocidad de respuesta» de los bots. */
+/** Modos de la IA: velocidad y precisión de la respuesta. */
 export const AI_MODE_OPTIONS: { value: "" | FlowAiMode; label: string; description: string }[] = [
   { value: "", label: "Balanceado", description: "Buen equilibrio" },
   { value: "nitro", label: "Rápido", description: "Responde más rápido" },

@@ -19,8 +19,14 @@ export class MailService {
     });
   }
 
+  /** Logo (blanco) servido por el frontend desde /logo-dark.png. */
+  private get logoUrl(): string {
+    const base = String(this.configService.get('FRONTEND_URL', 'http://localhost:5173')).replace(/\/+$/, '');
+    return `${base}/logo-dark.png`;
+  }
+
   private get from(): string {
-    const name = this.configService.get('SMTP_FROM_NAME', 'Smarter');
+    const name = this.configService.get('SMTP_FROM_NAME', 'Metri.chat');
     const email = this.configService.get('SMTP_FROM_EMAIL', 'notificaciones@strategee.us');
     return `"${name}" <${email}>`;
   }
@@ -59,8 +65,8 @@ export class MailService {
     const html = `
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 0;">
         <!-- Header -->
-        <div style="background: #1a1a1a; padding: 24px 32px; border-radius: 12px 12px 0 0;">
-          <img src="https://crm.strategee.us/logo-dark.png" alt="Smarter" style="height: 28px;" />
+        <div style="background: #454898; padding: 24px 32px; border-radius: 12px 12px 0 0;">
+          <img src="${this.logoUrl}" alt="Metri.chat" style="height: 28px;" />
         </div>
         
         <!-- Body -->
@@ -71,14 +77,14 @@ export class MailService {
           </p>
           <p style="color: #4b5563; font-size: 14px; line-height: 1.6; margin: 0 0 24px 0;">
             Has sido invitado como <strong>${role === 'owner' ? 'Propietario' : role === 'admin' ? 'Administrador' : role === 'viewer' ? 'Visualizador' : 'Agente'}</strong> 
-            a la cuenta <strong>${tenantName}</strong> en Smarter.
+            a la cuenta <strong>${tenantName}</strong> en Metri.chat.
           </p>
           
           <p style="color: #4b5563; font-size: 14px; line-height: 1.6; margin: 0 0 16px 0;">
             Para completar tu registro, establece tu contraseña haciendo clic en el siguiente botón:
           </p>
           
-          <a href="${setupUrl}" style="display: inline-block; background: #1a1a1a; color: white; text-decoration: none; padding: 14px 28px; border-radius: 8px; font-size: 14px; font-weight: 600; margin: 8px 0 24px 0;">
+          <a href="${setupUrl}" style="display: inline-block; background: #454898; color: white; text-decoration: none; padding: 14px 28px; border-radius: 8px; font-size: 14px; font-weight: 600; margin: 8px 0 24px 0;">
             Establecer contraseña
           </a>
           
@@ -93,7 +99,7 @@ export class MailService {
       await this.transporter.sendMail({
         from: this.from,
         to,
-        subject: `Te han invitado a ${tenantName} en Smarter`,
+        subject: `Te han invitado a ${tenantName} en Metri.chat`,
         html,
       });
       this.logger.log(`Invitation email sent to ${to}`);
@@ -115,8 +121,8 @@ export class MailService {
     const html = `
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 0;">
         <!-- Header -->
-        <div style="background: #1a1a1a; padding: 24px 32px; border-radius: 12px 12px 0 0;">
-          <img src="https://crm.strategee.us/logo-dark.png" alt="Smarter" style="height: 28px;" />
+        <div style="background: #454898; padding: 24px 32px; border-radius: 12px 12px 0 0;">
+          <img src="${this.logoUrl}" alt="Metri.chat" style="height: 28px;" />
         </div>
         
         <!-- Body -->
@@ -127,7 +133,7 @@ export class MailService {
           </p>
           <p style="color: #4b5563; font-size: 14px; line-height: 1.6; margin: 0 0 24px 0;">
             Se te ha otorgado acceso como <strong>${role === 'owner' ? 'Propietario' : role === 'admin' ? 'Administrador' : role === 'viewer' ? 'Visualizador' : 'Agente'}</strong> 
-            a la cuenta <strong>${tenantName}</strong> en Smarter.
+            a la cuenta <strong>${tenantName}</strong> en Metri.chat.
           </p>
           
           <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; margin: 0 0 24px 0;">
@@ -147,8 +153,8 @@ export class MailService {
             Inicia sesión para aceptar la invitación y acceder a la cuenta:
           </p>
           
-          <a href="${loginUrl}" style="display: inline-block; background: #1a1a1a; color: white; text-decoration: none; padding: 14px 28px; border-radius: 8px; font-size: 14px; font-weight: 600; margin: 8px 0 24px 0;">
-            Ir a Smarter
+          <a href="${loginUrl}" style="display: inline-block; background: #454898; color: white; text-decoration: none; padding: 14px 28px; border-radius: 8px; font-size: 14px; font-weight: 600; margin: 8px 0 24px 0;">
+            Ir a Metri.chat
           </a>
           
           <p style="color: #9ca3af; font-size: 12px; margin: 24px 0 0 0; padding-top: 16px; border-top: 1px solid #f3f4f6;">
@@ -162,7 +168,7 @@ export class MailService {
       await this.transporter.sendMail({
         from: this.from,
         to,
-        subject: `Tienes acceso a ${tenantName} en Smarter`,
+        subject: `Tienes acceso a ${tenantName} en Metri.chat`,
         html,
       });
       this.logger.log(`Access notification sent to ${to}`);
@@ -184,8 +190,8 @@ export class MailService {
 
     const html = `
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 0;">
-        <div style="background: #1a1a1a; padding: 24px 32px; border-radius: 12px 12px 0 0;">
-          <img src="https://crm.strategee.us/logo-dark.png" alt="Smarter" style="height: 28px;" />
+        <div style="background: #454898; padding: 24px 32px; border-radius: 12px 12px 0 0;">
+          <img src="${this.logoUrl}" alt="Metri.chat" style="height: 28px;" />
         </div>
         <div style="background: #ffffff; padding: 32px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 12px 12px;">
           <h2 style="color: #1a1a1a; margin: 0 0 16px 0; font-size: 20px;">Tu código de verificación</h2>
@@ -193,7 +199,7 @@ export class MailService {
             Hola <strong>${escape(name)}</strong>,
           </p>
           <p style="color: #4b5563; font-size: 14px; line-height: 1.6; margin: 0 0 24px 0;">
-            Usa este código en la app de Smarter para restablecer tu contraseña:
+            Usa este código en la app de Metri.chat para restablecer tu contraseña:
           </p>
           <div style="background: #f3f4f6; border-radius: 8px; padding: 18px; text-align: center; margin: 0 0 24px 0;">
             <span style="font-family: 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 32px; font-weight: 700; letter-spacing: 8px; color: #1a1a1a;">${code}</span>
@@ -209,8 +215,8 @@ export class MailService {
       await this.transporter.sendMail({
         from: this.from,
         to,
-        subject: `${code} es tu código para restablecer la contraseña — Smarter`,
-        text: `Tu código para restablecer la contraseña de Smarter es ${code}. Expira en ${expiresInMinutes} minutos. Si no lo solicitaste, ignora este correo.`,
+        subject: `${code} es tu código para restablecer la contraseña — Metri.chat`,
+        text: `Tu código para restablecer la contraseña de Metri.chat es ${code}. Expira en ${expiresInMinutes} minutos. Si no lo solicitaste, ignora este correo.`,
         html,
       });
       this.logger.log(`Password reset code sent to ${to}`);
@@ -228,8 +234,8 @@ export class MailService {
 
     const html = `
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 0;">
-        <div style="background: #1a1a1a; padding: 24px 32px; border-radius: 12px 12px 0 0;">
-          <img src="https://crm.strategee.us/logo-dark.png" alt="Smarter" style="height: 28px;" />
+        <div style="background: #454898; padding: 24px 32px; border-radius: 12px 12px 0 0;">
+          <img src="${this.logoUrl}" alt="Metri.chat" style="height: 28px;" />
         </div>
         <div style="background: #ffffff; padding: 32px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 12px 12px;">
           <h2 style="color: #1a1a1a; margin: 0 0 16px 0; font-size: 20px;">Restablecer contraseña</h2>
@@ -237,10 +243,10 @@ export class MailService {
             Hola <strong>${name}</strong>,
           </p>
           <p style="color: #4b5563; font-size: 14px; line-height: 1.6; margin: 0 0 24px 0;">
-            Recibimos una solicitud para restablecer la contraseña de tu cuenta en Smarter.
+            Recibimos una solicitud para restablecer la contraseña de tu cuenta en Metri.chat.
             Haz clic en el siguiente botón para crear una nueva contraseña:
           </p>
-          <a href="${resetUrl}" style="display: inline-block; background: #1a1a1a; color: white; text-decoration: none; padding: 14px 28px; border-radius: 8px; font-size: 14px; font-weight: 600; margin: 8px 0 24px 0;">
+          <a href="${resetUrl}" style="display: inline-block; background: #454898; color: white; text-decoration: none; padding: 14px 28px; border-radius: 8px; font-size: 14px; font-weight: 600; margin: 8px 0 24px 0;">
             Restablecer contraseña
           </a>
           <p style="color: #9ca3af; font-size: 12px; margin: 24px 0 0 0; padding-top: 16px; border-top: 1px solid #f3f4f6;">
@@ -254,7 +260,7 @@ export class MailService {
       await this.transporter.sendMail({
         from: this.from,
         to,
-        subject: 'Restablecer contraseña — Smarter',
+        subject: 'Restablecer contraseña — Metri.chat',
         html,
       });
       this.logger.log(`Password reset email sent to ${to}`);

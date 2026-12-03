@@ -11,9 +11,10 @@ import { EmailDomainController } from './email-domain.controller';
 import { EmailUnsubscribeService } from './email-unsubscribe.service';
 import { EmailUnsubscribeController } from './email-unsubscribe.controller';
 import { MailgunService } from './mailgun.service';
+import { Inbox } from '../chats/inbox.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([ChannelProvider, EmailDomainConfig, EmailUnsubscribe, ClientRecord])],
+  imports: [TypeOrmModule.forFeature([ChannelProvider, EmailDomainConfig, EmailUnsubscribe, ClientRecord, Inbox])],
   controllers: [ProvidersController, EmailDomainController, EmailUnsubscribeController],
   providers: [ProvidersService, EmailDomainService, EmailUnsubscribeService, MailgunService],
   exports: [ProvidersService, EmailDomainService, EmailUnsubscribeService, MailgunService],

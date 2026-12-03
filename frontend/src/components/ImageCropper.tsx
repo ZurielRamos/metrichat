@@ -159,7 +159,7 @@ export function ImageCropper({ imageSrc, fileName, aspect, title, onCropComplete
         <Button
           type="button"
           onClick={handleConfirm}
-          className="gap-2 bg-accent-500 hover:bg-accent-600 text-white"
+          className="gap-2 bg-accent-600 hover:bg-accent-700 text-white"
         >
           <Check className="h-4 w-4" />
           Confirmar

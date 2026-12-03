@@ -36,17 +36,17 @@ export function ImageUploader({ value, onChange, compact }: ImageUploaderProps) 
       <div className="space-y-2">
         <div className="relative rounded-lg border border-border overflow-hidden bg-muted group">
           <div className="h-20 bg-center bg-cover" style={{ backgroundImage: `url(${value})` }} />
-          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100">
+          <div className="absolute inset-0 bg-black/0 group-hover:bg-brand-900/50 transition-colors flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100">
             <button
               onClick={() => fileInputRef.current?.click()}
-              className="p-1.5 rounded-md bg-card/90 text-foreground hover:bg-card shadow-sm"
+              className="p-1.5 rounded-md bg-card text-foreground hover:bg-card shadow-sm"
               title="Cambiar"
             >
               <Upload className="h-3.5 w-3.5" />
             </button>
             <button
               onClick={() => onChange("")}
-              className="p-1.5 rounded-md bg-card/90 text-red-600 hover:bg-card shadow-sm"
+              className="p-1.5 rounded-md bg-card text-red-600 hover:bg-card shadow-sm"
               title="Eliminar"
             >
               <Trash2 className="h-3.5 w-3.5" />

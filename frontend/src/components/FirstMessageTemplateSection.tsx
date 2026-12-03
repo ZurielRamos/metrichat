@@ -220,8 +220,8 @@ function TemplateVarsEditor({
 /**
  * Configura la plantilla de WhatsApp que se envía automáticamente cuando un
  * contacto escribe por PRIMERA vez al canal (conversación nueva). Mientras esté
- * activa, el bot NO responde en ese primer turno (responde del 2º mensaje en
- * adelante). La bienvenida ignora el opt-in del contacto.
+ * activa, los flujos NO responden en ese primer turno (responden del 2º
+ * mensaje en adelante). La bienvenida ignora el opt-in del contacto.
  *
  * Solo se renderiza para canales de WhatsApp.
  */
@@ -302,7 +302,7 @@ export function FirstMessageTemplateSection({ inboxId }: { inboxId: string }) {
             <MessageSquarePlus className="h-3.5 w-3.5 text-brand-600 dark:text-brand-300" /> Plantilla de bienvenida
           </h2>
           <p className="text-[11px] text-muted-foreground mt-0.5 max-w-md">
-            Al primer mensaje de un contacto nuevo se envía automáticamente esta plantilla de WhatsApp. Mientras esté activa, el bot no responde en ese primer turno.
+            Al primer mensaje de un contacto nuevo se envía automáticamente esta plantilla de WhatsApp. Mientras esté activa, los flujos no responden en ese primer turno.
           </p>
         </div>
         <button onClick={handleSave} disabled={saving} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-700 hover:bg-brand-600 text-white text-xs font-medium disabled:opacity-50 shrink-0">

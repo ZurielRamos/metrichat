@@ -15,6 +15,7 @@ import { CustomField } from '../records/custom-field.entity';
 import { BillingModule } from '../billing/billing.module';
 import { MailModule } from '../mail/mail.module';
 import { AuthModule } from '../auth/auth.module';
+import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { AuthModule } from '../auth/auth.module';
     BillingModule,
     MailModule,
     AuthModule,
+    NotificationsModule,
   ],
   controllers: [InviteAgentController, AccountController, TenantsController, ChannelConfigsController],
   providers: [TenantsService, ChannelConfigsService],

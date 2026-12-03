@@ -57,15 +57,15 @@ export function AddNoteModal({ client, onClose, onSaved }: AddNoteModalProps) {
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.2 }}
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 backdrop-blur-sm p-4"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4"
         onClick={onClose}
       >
         <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 20 }}
+          initial={{ opacity: 0, scale: 0.96, y: 16 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 20 }}
+          exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.15, ease: "easeIn" } }}
           transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-          className="w-full max-w-lg rounded-2xl shadow-2xl border border-border bg-popover backdrop-blur-xl overflow-hidden"
+          className="w-full max-w-lg rounded-2xl shadow-xl border border-border bg-popover overflow-hidden"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
@@ -150,7 +150,7 @@ export function AddNoteModal({ client, onClose, onSaved }: AddNoteModalProps) {
               <button
                 onClick={handleSave}
                 disabled={saving}
-                className="px-5 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors disabled:opacity-50 shadow-sm"
+                className="px-5 py-2 text-sm font-medium text-white bg-brand-800 hover:bg-brand-700 rounded-lg transition-colors disabled:opacity-50 shadow-sm"
               >
                 {saving ? "Guardando..." : "Guardar nota"}
               </button>

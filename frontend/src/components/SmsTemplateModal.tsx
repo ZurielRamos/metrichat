@@ -148,7 +148,7 @@ export function SmsTemplateModal({ open, onClose, onSave, translations, defaultL
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/40 animate-in fade-in duration-150" onClick={saving ? undefined : onClose} />
+      <div className="absolute inset-0 bg-brand-900/50 animate-in fade-in duration-150" onClick={saving ? undefined : onClose} />
 
       <div className="relative bg-card rounded-2xl shadow-xl w-full max-w-md mx-4 overflow-visible animate-in fade-in zoom-in-95 duration-200">
         {/* Header */}

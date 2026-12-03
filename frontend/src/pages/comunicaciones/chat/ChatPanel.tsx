@@ -100,7 +100,7 @@ export const ChatPanel = memo(function ChatPanel({
         if (cancelled) return;
         const options = fields.find((f) => f.fieldKey === "status")?.options;
         if (!options || options.length === 0) return;
-        const FALLBACK_COLORS = ["bg-blue-500", "bg-sky-500", "bg-indigo-500", "bg-amber-500", "bg-green-500", "bg-purple-500", "bg-emerald-500", "bg-teal-500", "bg-pink-500", "bg-orange-500", "bg-cyan-500", "bg-gray-400"];
+        const FALLBACK_COLORS = ["bg-blue-500", "bg-sky-500", "bg-indigo-500", "bg-amber-500", "bg-green-500", "bg-purple-500", "bg-emerald-500", "bg-accent-500", "bg-pink-500", "bg-orange-500", "bg-accent-500", "bg-gray-400"];
         setStatusOptions(options.map((value, i) => {
           const known = STATUS_OPTIONS.find((s) => s.value === value);
           return {
@@ -385,15 +385,15 @@ export const ChatPanel = memo(function ChatPanel({
       if (isActive) {
         await chatApi.post(`/chats/conversations/${activeConversation.id}/bot-pause`);
         setConversations((prev) => prev.map((c) => c.id === activeConversation.id ? { ...c, botStatus: "handed_off" } : c));
-        toast.success("Bot pausado");
+        toast.success("Automatización pausada");
       } else {
         await chatApi.post(`/chats/conversations/${activeConversation.id}/bot-reactivate`);
         setConversations((prev) => prev.map((c) => c.id === activeConversation.id ? { ...c, botStatus: "active" } : c));
-        toast.success("Bot activado");
+        toast.success("Automatización activada");
       }
       setChatHeaderMenuOpen(false);
     } catch {
-      toast.error("Error al cambiar estado del bot");
+      toast.error("Error al cambiar el estado de la automatización");
     }
   };
 
@@ -662,7 +662,7 @@ export const ChatPanel = memo(function ChatPanel({
               </button>
               <button onClick={handleToggleBot} className="flex items-center gap-2 w-full px-3 py-2 text-sm text-left text-foreground hover:bg-muted transition-colors">
                 <Bot className={`h-4 w-4 shrink-0 ${activeConversation.botStatus === "active" ? "text-green-500" : "text-muted-foreground"}`} />
-                <span className="flex-1">{activeConversation.botStatus === "active" ? "Pausar bot" : "Activar bot"}</span>
+                <span className="flex-1">{activeConversation.botStatus === "active" ? "Pausar automatización" : "Activar automatización"}</span>
               </button>
               <button onClick={() => { setChatHeaderMenuOpen(false); setShowClearChatConfirm(true); }} className="flex items-center gap-2 w-full px-3 py-2 text-sm text-left text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors">
                 <Trash2 className="h-4 w-4 shrink-0 text-red-400" /> <span className="flex-1">Vaciar chat</span>
@@ -804,14 +804,14 @@ function EventFormModal({
     { value: "demo", label: "Demo", desc: "Demostración realizada", icon: Presentation, color: "text-purple-600" },
     { value: "qualified", label: "Calificado", desc: "Lead cualificado", icon: Star, color: "text-amber-600" },
     { value: "proposal", label: "Propuesta", desc: "Cotización enviada", icon: FileText, color: "text-indigo-600" },
-    { value: "registration", label: "Registro", desc: "Se registró", icon: UserPlusIcon, color: "text-cyan-600" },
+    { value: "registration", label: "Registro", desc: "Se registró", icon: UserPlusIcon, color: "text-accent-600" },
     { value: "subscription", label: "Suscripción", desc: "Plan activado", icon: ArrowRightLeft, color: "text-emerald-600" },
     { value: "custom", label: "Otro", desc: "Evento personalizado", icon: Zap, color: "text-gray-600" },
   ] as const;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm" onClick={onClose}>
-      <div className="w-full max-w-md bg-card rounded-2xl shadow-2xl border border-border overflow-hidden" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50" onClick={onClose}>
+      <div className="w-full max-w-md bg-card rounded-2xl shadow-xl border border-border overflow-hidden" onClick={(e) => e.stopPropagation()}>
         <div className="px-6 py-5 border-b border-border bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-500/10 dark:to-orange-500/10">
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 rounded-full bg-amber-100 dark:bg-amber-500/10 flex items-center justify-center">

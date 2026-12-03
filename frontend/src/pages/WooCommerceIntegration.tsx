@@ -27,7 +27,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { api } from "@/services/api";
 import { toast } from "sonner";
-import headerBg from "@/assets/header-background.jpg";
+import { HEADER_BG } from "@/lib/backgrounds";
 
 /** Custom dropdown component — replaces native <select> */
 function Dropdown({ value, options, onChange, placeholder = "Seleccionar...", className = "" }: {
@@ -344,7 +344,7 @@ export function WooCommerceIntegration() {
       {/* Header */}
       <div
         className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl"
-        style={{ backgroundImage: `url(${headerBg})`, backgroundSize: "cover", backgroundPosition: "center" }}
+        style={{ backgroundImage: HEADER_BG, backgroundSize: "cover", backgroundPosition: "center" }}
       >
         <div className="flex items-center gap-3">
           <button onClick={() => navigate(`/${slug}/integraciones`)} className="p-1.5 rounded-lg hover:bg-white/10 text-white transition-colors">
@@ -368,10 +368,10 @@ export function WooCommerceIntegration() {
           {/* Plugin instructions */}
           <div className="bg-purple-50 border border-purple-100 rounded-xl p-5">
             <h3 className="text-sm font-semibold text-purple-900 flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4" /> Plugin Smarter Control
+              <CheckCircle2 className="h-4 w-4" /> Plugin Metri.chat Control
             </h3>
             <p className="text-xs text-purple-700 mt-1">
-              Instala el plugin <strong>Smarter Control</strong> en tu WordPress para enviar eventos automáticamente.
+              Instala el plugin <strong>Metri.chat Control</strong> en tu WordPress para enviar eventos automáticamente.
               Configura aquí qué acciones disparar cuando ocurra cada evento.
             </p>
           </div>
@@ -579,7 +579,7 @@ export function WooCommerceIntegration() {
                                 { value: "demo", label: "Demo", desc: "Demostración realizada", icon: Eye, color: "text-purple-600", bg: "bg-purple-50" },
                                 { value: "qualified", label: "Calificado", desc: "Lead cualificado", icon: CheckCircle2, color: "text-amber-600", bg: "bg-amber-50" },
                                 { value: "proposal", label: "Propuesta", desc: "Cotización enviada", icon: FileText, color: "text-indigo-600", bg: "bg-indigo-50" },
-                                { value: "registration", label: "Registro", desc: "Se registró", icon: UserPlus, color: "text-cyan-600", bg: "bg-cyan-50" },
+                                { value: "registration", label: "Registro", desc: "Se registró", icon: UserPlus, color: "text-accent-600", bg: "bg-accent-50" },
                                 { value: "subscription", label: "Suscripción", desc: "Plan activado", icon: Zap, color: "text-emerald-600", bg: "bg-emerald-50" },
                                 { value: "custom", label: "Otro", desc: "Evento personalizado", icon: Tag, color: "text-muted-foreground", bg: "bg-muted" },
                               ]).map((opt) => {
@@ -699,7 +699,7 @@ export function WooCommerceIntegration() {
                                   loadTemplates(val);
                                 }
                               }}
-                              placeholder="Selecciona una bandeja..."
+                              placeholder="Selecciona un canal..."
                               options={inboxes.map((inbox) => ({
                                 value: inbox.id,
                                 label: `${inbox.name} (${inbox.channel})`,
@@ -718,7 +718,7 @@ export function WooCommerceIntegration() {
                                     <Loader2 className="h-3.5 w-3.5 animate-spin" /> Cargando plantillas...
                                   </div>
                                 ) : whatsappTemplates.length === 0 ? (
-                                  <p className="text-xs text-muted-foreground py-2">No hay plantillas aprobadas en esta bandeja.</p>
+                                  <p className="text-xs text-muted-foreground py-2">No hay plantillas aprobadas en este canal.</p>
                                 ) : (
                                   <Dropdown
                                     value={formConfig.templateName || ""}

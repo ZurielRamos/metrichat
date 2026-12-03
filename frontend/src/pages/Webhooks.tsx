@@ -3,7 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, Plus, Webhook, Trash2, Edit3, X, Loader2, Save, ToggleLeft, ToggleRight } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { api } from "@/services/api";
-import headerBg from "@/assets/header-background.jpg";
+import { HEADER_BG } from "@/lib/backgrounds";
 
 interface WebhookItem {
   id: string;
@@ -111,7 +111,7 @@ export function Webhooks() {
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      <div className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl" style={{ backgroundImage: `url(${headerBg})`, backgroundSize: "cover", backgroundPosition: "center" }}>
+      <div className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl" style={{ backgroundImage: HEADER_BG, backgroundSize: "cover", backgroundPosition: "center" }}>
         <div className="flex items-center gap-3">
           <button onClick={() => navigate(`/${slug}/integraciones`)} className="p-1.5 rounded-lg hover:bg-white/10 text-white transition-colors">
             <ArrowLeft className="h-5 w-5" />
@@ -120,7 +120,7 @@ export function Webhooks() {
             <h1 className="text-xl font-bold text-white flex items-center gap-2"><Webhook className="h-5 w-5" /> Webhooks</h1>
             <p className="text-brand-300 mt-0.5 text-sm">Recibe notificaciones HTTP cuando ocurren eventos en tu cuenta</p>
           </div>
-          <button onClick={() => { setEditing(null); setShowModal(true); }} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-sm font-medium backdrop-blur-sm border border-white/20">
+          <button onClick={() => { setEditing(null); setShowModal(true); }} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-sm font-medium border border-white/20">
             <Plus className="h-4 w-4" /> Añadir webhook
           </button>
         </div>
@@ -201,7 +201,7 @@ function WebhookModal({ tenantId, webhook, onClose, onSaved }: { tenantId: strin
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50">
       <div className="bg-card rounded-xl shadow-xl w-full max-w-lg max-h-[85vh] overflow-hidden flex flex-col mx-4">
         <div className="px-5 py-4 border-b border-border flex items-center justify-between shrink-0">
           <h3 className="text-base font-semibold text-foreground">{webhook ? "Editar webhook" : "Añadir nuevo webhook"}</h3>

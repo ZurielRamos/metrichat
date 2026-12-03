@@ -22,19 +22,15 @@ import { WebhooksModule } from './webhooks/webhooks.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { ConversionsModule } from './conversions/conversions.module';
 import { TemplatesModule } from './templates/templates.module';
-import { BotsModule } from './bots/bots.module';
+import { AiModule } from './ai/ai.module';
 import { AuditModule } from './audit/audit.module';
 import { TenantResourceModule } from './auth/tenant-resource.guard';
 import { EvolutionModule } from './evolution/evolution.module';
 import { SendPulseModule } from './sendpulse/sendpulse.module';
 import { WhatsAppFlowsModule } from './whatsapp-flows/whatsapp-flows.module';
 import { ConversationFlowsModule } from './conversation-flows/conversation-flows.module';
-import { SurveysModule } from './surveys/surveys.module';
-import { BrandingModule } from './branding/branding.module';
-import { CursosModule } from './cursos/cursos.module';
 import { LegalModule } from './legal/legal.module';
 import { AutomatizacionesModule } from './automatizaciones/automatizaciones.module';
-import { ReclutamientoModule } from './reclutamiento/reclutamiento.module';
 import { CompaniesModule } from './companies/companies.module';
 
 @Module({
@@ -90,19 +86,15 @@ import { CompaniesModule } from './companies/companies.module';
     NotificationsModule,
     ConversionsModule,
     TemplatesModule,
-    BotsModule,
+    AiModule,
     AuditModule,
     TenantResourceModule,
     EvolutionModule,
     SendPulseModule,
     WhatsAppFlowsModule,
     ConversationFlowsModule,
-    SurveysModule,
-    BrandingModule,
-    CursosModule,
     LegalModule,
     AutomatizacionesModule,
-    ReclutamientoModule,
     CompaniesModule,
   ],
   providers: [

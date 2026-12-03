@@ -7,14 +7,8 @@ export class UpdateTenantFeaturesDto {
   projectStatuses?: string[];
   /** Activa/desactiva el módulo de Comunicaciones (chat, campañas, canales) */
   comunicaciones?: boolean;
-  /** Activa/desactiva el módulo de Encuestas */
-  encuestas?: boolean;
-  /** Activa/desactiva el módulo de Cursos (academy / campañas con ranking) */
-  cursos?: boolean;
   /** Activa/desactiva el módulo de Automatizaciones (canvas de flujos e integraciones) */
   automatizaciones?: boolean;
-  /** Activa/desactiva el módulo de Reclutamiento (cuenta reclutadora de encuestadores) */
-  reclutamiento?: boolean;
   /** Activa/desactiva el módulo de Estudios (cuenta cliente: socios reclutadores y estudios publicados) */
   estudios?: boolean;
 }

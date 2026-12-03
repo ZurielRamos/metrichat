@@ -1,0 +1,7 @@
+# Tunnel de desarrollo: https://dev.metri.chat -> backend local.
+# Sin secretos: las credenciales se leen de CLOUDFLARE_TUNNEL_CREDENTIALS (.env).
+tunnel: b949cf00-436e-46f7-84b9-20ce8fec042e
+ingress:
+  - hostname: dev.metri.chat
+    service: http://localhost:3055
+  - service: http_status:404

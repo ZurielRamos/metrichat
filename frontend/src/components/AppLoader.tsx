@@ -1,5 +1,7 @@
+import icon from "@/assets/icono-metrichat.svg";
+
 /**
- * Loader de pantalla completa que muestra el isotipo de Smarter "latiendo".
+ * Loader de pantalla completa que muestra el isotipo de Metri.chat "latiendo".
  * Se usa como fallback de <Suspense> mientras se cargan los chunks de ruta.
  */
 export function AppLoader() {
@@ -28,31 +30,24 @@ export function AppLoader() {
           className="smarter-loader-glow absolute h-24 w-24 rounded-full"
           style={{
             background:
-              "radial-gradient(circle, var(--color-brand-500, #2a4d6e) 0%, transparent 70%)",
+              "radial-gradient(circle, var(--color-brand-500, #7479cb) 0%, transparent 70%)",
             animation: "smarter-glow 1.6s ease-in-out infinite",
           }}
           aria-hidden="true"
         />
 
-        {/* Isotipo de Smarter */}
-        <svg
-          className="smarter-loader-icon relative"
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 55.4 55.9"
+        {/* Isotipo de Metri.chat */}
+        <img
+          src={icon}
+          alt="Cargando"
           width={64}
           height={64}
-          role="img"
-          aria-label="Cargando"
+          className="smarter-loader-icon relative"
           style={{
-            fill: "var(--color-brand-900, #0a1520)",
             animation: "smarter-heartbeat 1.6s ease-in-out infinite",
             transformOrigin: "center",
           }}
-        >
-          <path d="M4.6,45.7h19.5c4.2.1,8.4.1,12.3-1.4s7.5-5.7,8.3-9.5-.8-9.2-3.9-12.8l-2.7-3.1h13.7c4.6,7.7,5,16.8.4,25s-11.7,11.8-20.4,11.9H4.6c0,.1,0-10,0-10Z" />
-          <path d="M22.8,10.3c-5.2,0-9.4,4-11,7.4-2.3,5-1.9,10.3,1.4,14.4l3.9,4.8H3.7c-4.7-7.8-5.1-17-.4-25S15.4,0,24.1,0h26.7c0,0,0,10.1,0,10.1l-27.9.2Z" />
-          <path d="M36.1,29.3c2,2,1,5.5-.4,6.8-2.1,1.9-5.2,2-7.2,0l-9-9c-1.9-1.9-1.1-5.6.7-7s5-1.9,7.2.3l8.7,8.9Z" />
-        </svg>
+        />
       </div>
     </div>
   );

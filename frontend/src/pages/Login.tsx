@@ -1,13 +1,12 @@
 import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Mail, Lock, Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, Check, MessageCircle, Sparkles, Zap } from 'lucide-react';
 import { useGoogleLogin } from '@react-oauth/google';
 import { useAuth } from '../context/AuthContext';
 import { useBranding } from '../context/BrandingContext';
-import { Logo } from '../components/Logo';
-import heroBg from '../assets/hero.png';
-import loginBg from '../assets/login-background.jpg';
+import logo from '../assets/logo-metrichat.svg';
+import icon from '../assets/icono-metrichat.svg';
 
 export function Login() {
   const [email, setEmail] = useState(() => localStorage.getItem('rememberedEmail') || '');
@@ -88,85 +87,52 @@ export function Login() {
     }
   }
 
+  const inputClass = `w-full px-4 py-2.5 rounded-lg border text-sm text-gray-900 placeholder:text-gray-400 bg-[#f6f7fb] outline-none transition-all focus:bg-white focus:ring-2 focus:ring-[#454898]/30 focus:border-[#454898] ${error ? 'border-red-400' : 'border-gray-200'}`;
+
   return (
-    <div
-      className="min-h-screen flex"
-      style={{
-        backgroundImage: `url(${loginBg})`,
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-      }}
-    >
+    <div className="min-h-screen flex bg-white">
       {/* Left side - Login form */}
       <div className="flex-1 flex items-center justify-center px-8 py-12">
         <motion.div
-          initial={{ opacity: 0, y: 30, scale: 0.96 }}
-          animate={isExiting ? { opacity: 0, y: -50, scale: 0.9 } : { opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: isExiting ? 1.2 : 0.6, ease: [0.22, 1, 0.36, 1] }}
+          initial={{ opacity: 0, y: 24 }}
+          animate={isExiting ? { opacity: 0, y: -40 } : { opacity: 1, y: 0 }}
+          transition={{ duration: isExiting ? 1 : 0.6, ease: [0.22, 1, 0.36, 1] }}
           onAnimationComplete={() => {
             if (isExiting) {
               navigate(redirectTo === '/' ? '/pending' : redirectTo, { replace: true });
             }
           }}
-          className="w-full max-w-md rounded-2xl shadow-2xl p-10 border border-white/10"
-          style={{
-            background: 'rgba(16, 24, 34, 0.55)',
-            backdropFilter: 'blur(20px)',
-            WebkitBackdropFilter: 'blur(20px)',
-          }}
+          className="w-full max-w-sm"
         >
-          {/* Logo */}
-          <div className="mb-8">
-            <Logo
-              variant="icon"
-              className="h-14 mb-4 brightness-0 invert"
-            />
-            <h1 className="text-2xl font-bold text-white">
-              Bienvenido a {branding.name}
-            </h1>
-          </div>
+          <img src={logo} alt={branding.name} className="h-9 mb-12" />
 
-          {/* Heading */}
-          <div className="mb-6">
-            <h2 className="text-lg font-semibold text-white">
-              Inicia sesión
-            </h2>
-            <p className="mt-1 text-sm text-white/70">
-              Ingresa tus credenciales para acceder a la plataforma
-            </p>
-          </div>
+          <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Iniciar sesión</h1>
+          <p className="mt-1.5 text-sm text-gray-500">
+            Ingresa tus credenciales para acceder a {branding.name}
+          </p>
 
-          {/* Form */}
-          <form onSubmit={handleSubmit} noValidate className="space-y-5">
+          <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
             <div>
-              <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/50 transition-colors peer-focus:text-brand-300">
-                  <Mail size={18} />
-                </span>
-                <input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  autoComplete="email"
-                  placeholder=" "
-                  className={`peer w-full pl-11 pr-4 pt-5 pb-2 border rounded-lg text-sm text-white focus:ring-2 focus:ring-brand-400 focus:border-brand-400 outline-none transition-all bg-white/5 ${error ? 'border-red-400' : 'border-white/20'}`}
-                />
-                <label
-                  htmlFor="email"
-                  className="absolute left-11 top-1/2 -translate-y-1/2 text-sm text-white/60 transition-all duration-200 pointer-events-none peer-focus:top-2 peer-focus:translate-y-0 peer-focus:text-xs peer-focus:text-brand-300 peer-[:not(:placeholder-shown)]:top-2 peer-[:not(:placeholder-shown)]:translate-y-0 peer-[:not(:placeholder-shown)]:text-xs"
-                >
-                  Correo electrónico
-                </label>
-              </div>
+              <label htmlFor="email" className="block text-xs font-medium text-gray-700 mb-1.5">
+                Correo electrónico
+              </label>
+              <input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                autoComplete="email"
+                placeholder="nombre@empresa.com"
+                className={inputClass}
+              />
             </div>
 
             <div>
+              <label htmlFor="password" className="block text-xs font-medium text-gray-700 mb-1.5">
+                Contraseña
+              </label>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/50 transition-colors peer-focus:text-brand-300">
-                  <Lock size={18} />
-                </span>
                 <input
                   id="password"
                   type={showPassword ? 'text' : 'password'}
@@ -174,19 +140,13 @@ export function Login() {
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   autoComplete="current-password"
-                  placeholder=" "
-                  className={`peer w-full pl-11 pr-11 pt-5 pb-2 border rounded-lg text-sm text-white focus:ring-2 focus:ring-brand-400 focus:border-brand-400 outline-none transition-all bg-white/5 ${error ? 'border-red-400' : 'border-white/20'}`}
+                  placeholder="Escribe tu contraseña"
+                  className={`${inputClass} pr-11`}
                 />
-                <label
-                  htmlFor="password"
-                  className="absolute left-11 top-1/2 -translate-y-1/2 text-sm text-white/60 transition-all duration-200 pointer-events-none peer-focus:top-2 peer-focus:translate-y-0 peer-focus:text-xs peer-focus:text-brand-300 peer-[:not(:placeholder-shown)]:top-2 peer-[:not(:placeholder-shown)]:translate-y-0 peer-[:not(:placeholder-shown)]:text-xs"
-                >
-                  Contraseña
-                </label>
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-white/50 hover:text-white/80 transition-colors"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
                   aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -205,15 +165,15 @@ export function Login() {
                   role="checkbox"
                   aria-checked={rememberMe}
                   onClick={() => setRememberMe(!rememberMe)}
-                  className={`h-5 w-5 rounded border-2 flex items-center justify-center transition-all duration-200 cursor-pointer ${
+                  className={`h-[18px] w-[18px] rounded border flex items-center justify-center transition-all duration-200 cursor-pointer ${
                     rememberMe
-                      ? 'bg-brand-500 border-brand-500'
-                      : 'border-white/30 bg-white/5 hover:border-brand-400'
+                      ? 'bg-[#454898] border-[#454898]'
+                      : 'border-gray-300 bg-white hover:border-[#454898]'
                   }`}
                 >
                   <motion.svg
                     viewBox="0 0 12 10"
-                    className="h-3 w-3"
+                    className="h-2.5 w-2.5"
                     fill="none"
                     stroke="white"
                     strokeWidth="2"
@@ -230,15 +190,15 @@ export function Login() {
                 </button>
                 <label
                   onClick={() => setRememberMe(!rememberMe)}
-                  className="text-sm text-white/70 cursor-pointer select-none"
+                  className="text-sm text-gray-600 cursor-pointer select-none"
                 >
                   Recordarme
                 </label>
               </div>
               <button
                 type="button"
-                onClick={() => navigate("/forgot-password")}
-                className="text-sm text-brand-300 hover:text-brand-200 font-medium transition-colors"
+                onClick={() => navigate('/forgot-password')}
+                className="text-sm text-[#454898] hover:text-[#383b7d] font-medium transition-colors"
               >
                 ¿Olvidaste tu contraseña?
               </button>
@@ -249,42 +209,20 @@ export function Login() {
               type="submit"
               disabled={!isFormValid || isSubmitting}
               onClick={handleRipple}
-              className="relative w-full bg-brand-800 hover:bg-brand-700 text-white font-medium py-2.5 px-4 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed text-sm overflow-hidden shadow-lg backdrop-blur-sm border border-white/10"
+              className="relative w-full bg-[#454898] hover:bg-[#383b7d] text-white font-medium py-2.5 px-4 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed text-sm overflow-hidden shadow-md shadow-[#454898]/20"
             >
-              {/* Glass shine effect */}
-              <span className="absolute inset-0 rounded-lg bg-gradient-to-br from-white/20 via-white/5 to-transparent pointer-events-none" />
               {ripples.map((ripple) => (
                 <span
                   key={ripple.id}
                   className="absolute rounded-full bg-white/30 animate-[ripple_0.6s_ease-out]"
-                  style={{
-                    left: ripple.x - 50,
-                    top: ripple.y - 50,
-                    width: 100,
-                    height: 100,
-                  }}
+                  style={{ left: ripple.x - 50, top: ripple.y - 50, width: 100, height: 100 }}
                 />
               ))}
               {isSubmitting ? (
                 <span className="flex items-center justify-center gap-2">
-                  <svg
-                    className="animate-spin h-4 w-4"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                  >
-                    <circle
-                      className="opacity-25"
-                      cx="12"
-                      cy="12"
-                      r="10"
-                      stroke="currentColor"
-                      strokeWidth="4"
-                    />
-                    <path
-                      className="opacity-75"
-                      fill="currentColor"
-                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                    />
+                  <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                   </svg>
                   Ingresando...
                 </span>
@@ -296,10 +234,10 @@ export function Login() {
             {/* Divider */}
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-white/15" />
+                <div className="w-full border-t border-gray-200" />
               </div>
               <div className="relative flex justify-center text-xs">
-                <span className="px-3 text-white/50" style={{ background: 'rgba(16, 24, 34, 0.85)' }}>o continúa con</span>
+                <span className="px-3 bg-white text-gray-400">o continúa con</span>
               </div>
             </div>
 
@@ -307,7 +245,7 @@ export function Login() {
             <button
               type="button"
               onClick={() => googleLogin()}
-              className="w-full flex items-center justify-center gap-3 py-2.5 px-4 rounded-lg border border-white/20 bg-white/5 hover:bg-white/10 transition-colors text-sm font-medium text-white"
+              className="w-full flex items-center justify-center gap-3 py-2.5 px-4 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 transition-colors text-sm font-medium text-gray-700"
             >
               <svg className="h-5 w-5" viewBox="0 0 24 24">
                 <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
@@ -315,46 +253,86 @@ export function Login() {
                 <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
                 <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
               </svg>
-              Iniciar sesión con Google
+              Continuar con Google
             </button>
           </form>
 
-          {/* Footer */}
-          <p className="mt-8 text-center text-xs text-white/50">
+          <p className="mt-10 text-center text-xs text-gray-400">
             © {new Date().getFullYear()} {branding.name}
           </p>
         </motion.div>
       </div>
 
-      {/* Right side - Background image with content overlay */}
+      {/* Right side - Showcase */}
       <motion.div
-        className="hidden lg:flex flex-1 items-center justify-center p-4"
+        className="hidden lg:flex flex-1 items-center justify-center px-12 relative overflow-hidden bg-gradient-to-br from-[#f4f5fb] to-[#e9ebf8]"
         initial={{ opacity: 1, x: 0 }}
-        animate={isExiting ? { opacity: 0, x: 200 } : { opacity: 1, x: 0 }}
-        transition={{ duration: isExiting ? 1.2 : 0.6, ease: [0.22, 1, 0.36, 1] }}
+        animate={isExiting ? { opacity: 0, x: 120 } : { opacity: 1, x: 0 }}
+        transition={{ duration: isExiting ? 1 : 0.6, ease: [0.22, 1, 0.36, 1] }}
       >
-        <div
-          className="w-full h-full rounded-2xl relative overflow-hidden flex items-center justify-center"
-          style={{
-            backgroundImage: `url(${loginBg})`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-          }}
-        >
-          <div className="absolute inset-0 bg-black/40" />
-          <div className="relative z-10 text-center px-12">
-            <img
-              src={heroBg}
-              alt="StrateCast Platform"
-              className="max-w-md mx-auto mb-8 drop-shadow-2xl brightness-150 grayscale invert"
-            />
-            <h2 className="text-2xl font-bold text-white mb-3">
-              Gestiona tus campañas
-            </h2>
-            <p className="text-white/70 text-sm max-w-sm mx-auto">
-              Plataforma integral para la gestión de campañas, clientes y comunicaciones multicanal.
-            </p>
+        {/* Decorative blobs */}
+        <div className="absolute -top-40 -right-40 h-[28rem] w-[28rem]" style={{ background: "radial-gradient(circle, rgba(69,72,152,0.14) 0%, rgba(69,72,152,0) 65%)" }} />
+        <div className="absolute -bottom-48 -left-40 h-[32rem] w-[32rem]" style={{ background: "radial-gradient(circle, rgba(124,131,230,0.22) 0%, rgba(124,131,230,0) 65%)" }} />
+
+        <div className="relative z-10 w-full max-w-lg text-center">
+          <div className="inline-flex items-center gap-2 rounded-lg bg-white/80 px-4 py-2 shadow-sm text-sm font-semibold text-gray-900">
+            <Sparkles size={16} className="text-accent-500" />
+            Todo tu equipo en un solo chat
           </div>
+
+          <h2 className="mt-6 text-3xl font-extrabold leading-tight text-gray-900">
+            Conversa, automatiza
+            <br />
+            <span className="text-[#454898]">y conecta mejor<span className="text-accent-500">.</span></span>
+          </h2>
+
+          {/* Illustration */}
+          <div className="relative mx-auto mt-12 h-72 w-72">
+            <div className="absolute inset-0 rounded-[3rem] bg-gradient-to-br from-white to-[#dfe2f7] shadow-xl shadow-[#454898]/10" />
+            <motion.img
+              src={icon}
+              alt=""
+              className="absolute inset-0 m-auto h-40 w-40 drop-shadow-xl"
+              animate={{ scale: [1, 1.05, 1] }}
+              transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+            />
+
+            <motion.div
+              className="absolute -left-14 top-6 flex items-center gap-2 rounded-2xl rounded-bl-sm bg-white px-4 py-3 shadow-lg"
+              animate={{ y: [0, -8, 0] }}
+              transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+            >
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#454898]/10 text-[#454898]">
+                <MessageCircle size={15} />
+              </span>
+              <span className="text-xs font-medium text-gray-700">Nuevo mensaje</span>
+            </motion.div>
+
+            <motion.div
+              className="absolute -right-12 top-28 flex items-center gap-2 rounded-2xl rounded-br-sm bg-white px-4 py-3 shadow-lg"
+              animate={{ y: [0, 8, 0] }}
+              transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut', delay: 0.6 }}
+            >
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+                <Check size={15} />
+              </span>
+              <span className="text-xs font-medium text-gray-700">Resuelto</span>
+            </motion.div>
+
+            <motion.div
+              className="absolute -bottom-4 -left-6 flex items-center gap-2 rounded-2xl bg-accent-600 px-4 py-3 text-white shadow-lg"
+              animate={{ y: [0, -6, 0] }}
+              transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut', delay: 1.2 }}
+            >
+              <Zap size={15} />
+              <span className="text-xs font-medium">Flujo activo</span>
+            </motion.div>
+          </div>
+
+          <p className="mt-14 text-sm text-gray-500">
+            <span className="font-semibold text-gray-600">Centraliza tus canales</span> y automatiza las
+            respuestas desde una sola plataforma.
+          </p>
         </div>
       </motion.div>
     </div>

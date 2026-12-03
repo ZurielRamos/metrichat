@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { X, MessageSquare, Loader2, Mail, Phone, Camera, ArrowRight } from "lucide-react";
+import { X, MessageSquare, Loader2, Mail, Phone, Camera, ArrowRight, Smartphone } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { WhatsAppIcon, MessengerIcon, FormIcon } from "@/components/ChannelIcons";
 import { getInboxes, findOrCreateConversation } from "@/services/api";
@@ -10,7 +10,7 @@ const CHANNEL_ICONS: Record<string, { icon: React.ComponentType<{ className?: st
   whatsapp: { icon: WhatsAppIcon, color: "text-green-600 dark:text-green-400", bg: "bg-green-50 dark:bg-green-500/10" },
   messenger: { icon: MessengerIcon, color: "text-blue-600 dark:text-blue-400", bg: "bg-blue-50 dark:bg-blue-500/10" },
   instagram: { icon: Camera, color: "text-pink-600 dark:text-pink-400", bg: "bg-pink-50 dark:bg-pink-500/10" },
-  sms: { icon: MessageSquare, color: "text-sky-600 dark:text-sky-400", bg: "bg-sky-50 dark:bg-sky-500/10" },
+  sms: { icon: Smartphone, color: "text-sky-600 dark:text-sky-400", bg: "bg-sky-50 dark:bg-sky-500/10" },
   llamada: { icon: Phone, color: "text-purple-600 dark:text-purple-400", bg: "bg-purple-50 dark:bg-purple-500/10" },
   email: { icon: Mail, color: "text-orange-600 dark:text-orange-400", bg: "bg-orange-50 dark:bg-orange-500/10" },
   form: { icon: FormIcon, color: "text-purple-600 dark:text-purple-400", bg: "bg-purple-50 dark:bg-purple-500/10" },
@@ -70,15 +70,15 @@ export function ChannelPickerModal({ tenantId, recordId, conversations, onClose,
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.2 }}
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 backdrop-blur-sm p-4"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4"
         onClick={onClose}
       >
         <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 20 }}
+          initial={{ opacity: 0, scale: 0.96, y: 16 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 20 }}
+          exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.15, ease: "easeIn" } }}
           transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-          className="w-full max-w-md rounded-2xl shadow-2xl border border-border bg-popover backdrop-blur-xl overflow-hidden"
+          className="w-full max-w-md rounded-2xl shadow-xl border border-border bg-popover overflow-hidden"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}

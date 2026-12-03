@@ -6,7 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
 import axios from "axios";
-import headerBg from "@/assets/header-background.jpg";
+import { HEADER_BG } from "@/lib/backgrounds";
 
 const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || "/api" });
 api.interceptors.request.use((config) => {
@@ -154,7 +154,7 @@ export function Campaigns() {
       <div
         className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl"
         style={{
-          backgroundImage: `url(${headerBg})`,
+          backgroundImage: HEADER_BG,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
         }}
@@ -169,7 +169,7 @@ export function Campaigns() {
           <Button
             onClick={() => setShowModal(true)}
             size="sm"
-            className="gap-1.5 bg-accent-500 hover:bg-accent-600 text-white"
+            className="gap-1.5 bg-accent-600 hover:bg-accent-700 text-white"
           >
             <Plus className="h-4 w-4" />
             Nueva Campaña
@@ -199,7 +199,7 @@ export function Campaigns() {
               <Button
                 onClick={() => setShowModal(true)}
                 size="sm"
-                className="mt-4 bg-accent-500 hover:bg-accent-600 text-white gap-1.5"
+                className="mt-4 bg-accent-600 hover:bg-accent-700 text-white gap-1.5"
               >
                 <Plus className="h-4 w-4" />
                 Crear primera campaña
@@ -251,15 +251,15 @@ export function Campaigns() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/40 z-50"
+              className="fixed inset-0 bg-brand-900/50 z-50"
               onClick={() => { setShowModal(false); resetForm(); }}
             />
 
             {/* Modal */}
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              initial={{ opacity: 0, scale: 0.96, y: 16 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.15, ease: "easeIn" } }}
               transition={{ duration: 0.2, ease: "easeOut" }}
               className="fixed inset-0 z-50 flex items-center justify-center p-4"
               onClick={(e) => e.stopPropagation()}

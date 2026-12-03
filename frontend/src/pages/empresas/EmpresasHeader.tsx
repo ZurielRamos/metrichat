@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import headerBg from "@/assets/header-background.jpg";
+import { HEADER_BG } from "@/lib/backgrounds";
 
 interface Props {
   title: string;
@@ -15,7 +15,7 @@ export function EmpresasHeader({ title, subtitle, leading, children }: Props) {
   return (
     <div
       className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl"
-      style={{ backgroundImage: `url(${headerBg})`, backgroundSize: "cover", backgroundPosition: "center" }}
+      style={{ backgroundImage: HEADER_BG, backgroundSize: "cover", backgroundPosition: "center" }}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">

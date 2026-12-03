@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, In, IsNull, Repository } from 'typeorm';
 import { ClientRecord } from '../records/record.entity';
 import { TenantAuditService } from '../audit/tenant-audit.service';
-import { Actor, clampInt, escapeLike, requireUuid } from '../reclutamiento/validation';
+import { Actor, clampInt, escapeLike, requireUuid } from '../common/validation';
 import {
   ORGANIZATION_STATUSES,
   ORGANIZATION_TYPES,

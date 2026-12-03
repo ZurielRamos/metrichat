@@ -36,7 +36,7 @@ const typeLabels: Record<FieldType, string> = {
 
 const typeColors: Record<FieldType, string> = {
   text: "text-blue-500",
-  number: "text-cyan-500",
+  number: "text-accent-500",
   date: "text-orange-500",
   currency: "text-emerald-500",
   percentage: "text-purple-500",

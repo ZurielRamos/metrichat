@@ -2,8 +2,8 @@
 if (!defined('ABSPATH')) exit;
 ?>
 <div class="wrap strategee-settings">
-    <h1>Smarter Control</h1>
-    <p class="description">Conecta tu tienda WooCommerce y formularios con Smarter CRM para rastreo de conversiones.</p>
+    <h1>Metri.chat Control</h1>
+    <p class="description">Conecta tu tienda WooCommerce y formularios con Metri.chat CRM para rastreo de conversiones.</p>
 
     <form method="post" action="options.php">
         <?php settings_fields('strategee_conv_group'); ?>

@@ -180,7 +180,7 @@ export class AuthController {
       user.password = await bcrypt.hash(body.newPassword, 10);
     }
 
-    // Update avatar — stored in Cloudflare R2 via MediaStorageService
+    // Update avatar — stored in Firebase Storage via MediaStorageService
     if (avatar) {
       const stored = await this.mediaStorageService.uploadBuffer(avatar.buffer, {
         channel: 'user-avatars',

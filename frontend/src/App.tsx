@@ -1,5 +1,6 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
+import { lastAccountPath, rememberAccountFromPath } from "@/lib/lastAccount";
 import { Toaster } from "sonner";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ProtectedRoute } from "./components/ProtectedRoute";
@@ -25,18 +26,10 @@ const Integraciones = lazy(() => import("./pages/Integraciones").then((m) => ({ 
 const Webhooks = lazy(() => import("./pages/Webhooks").then((m) => ({ default: m.Webhooks })));
 const WooCommerceIntegration = lazy(() => import("./pages/WooCommerceIntegration").then((m) => ({ default: m.WooCommerceIntegration })));
 const ApiReference = lazy(() => import("./pages/ApiReference").then((m) => ({ default: m.ApiReference })));
-const Cursos = lazy(() => import("./pages/cursos/Cursos").then((m) => ({ default: m.Cursos })));
-const PortalConfig = lazy(() => import("./pages/cursos/PortalConfig").then((m) => ({ default: m.PortalConfig })));
-const CursoDetail = lazy(() => import("./pages/cursos/CursoDetail").then((m) => ({ default: m.CursoDetail })));
-const PublicCourse = lazy(() => import("./pages/cursos/PublicCourse").then((m) => ({ default: m.PublicCourse })));
-const AcademyPortal = lazy(() => import("./pages/cursos/AcademyPortal").then((m) => ({ default: m.AcademyPortal })));
 const EmpresasLayout = lazy(() => import("./pages/empresas/EmpresasLayout").then((m) => ({ default: m.EmpresasLayout })));
 const Empresas = lazy(() => import("./pages/empresas/Empresas").then((m) => ({ default: m.Empresas })));
 const ImportEmpresas = lazy(() => import("./pages/empresas/ImportEmpresas").then((m) => ({ default: m.ImportEmpresas })));
 const EmpresaDetail = lazy(() => import("./pages/empresas/EmpresaDetail").then((m) => ({ default: m.EmpresaDetail })));
-const Encuestas = lazy(() => import("./pages/encuestas/Encuestas").then((m) => ({ default: m.Encuestas })));
-const EncuestaDetail = lazy(() => import("./pages/encuestas/EncuestaDetail").then((m) => ({ default: m.EncuestaDetail })));
-const PublicSurvey = lazy(() => import("./pages/encuestas/PublicSurvey").then((m) => ({ default: m.PublicSurvey })));
 const ComunicacionesLayout = lazy(() => import("./pages/comunicaciones/ComunicacionesLayout").then((m) => ({ default: m.ComunicacionesLayout })));
 const Conversaciones = lazy(() => import("./pages/comunicaciones/chat").then((m) => ({ default: m.Conversaciones })));
 const Etiquetas = lazy(() => import("./pages/comunicaciones/Etiquetas").then((m) => ({ default: m.Etiquetas })));
@@ -49,37 +42,16 @@ const CanalDetail = lazy(() => import("./pages/comunicaciones/CanalDetail").then
 const Plantillas = lazy(() => import("./pages/comunicaciones/Plantillas").then((m) => ({ default: m.Plantillas })));
 const PlantillaEmpty = lazy(() => import("./pages/comunicaciones/PlantillaEmpty").then((m) => ({ default: m.PlantillaEmpty })));
 const PlantillaDetail = lazy(() => import("./pages/comunicaciones/PlantillaDetail").then((m) => ({ default: m.PlantillaDetail })));
-const Bots = lazy(() => import("./pages/comunicaciones/Bots").then((m) => ({ default: m.Bots })));
-const BotEmpty = lazy(() => import("./pages/comunicaciones/BotEmpty").then((m) => ({ default: m.BotEmpty })));
-const BotDetail = lazy(() => import("./pages/comunicaciones/BotDetail").then((m) => ({ default: m.BotDetail })));
-const BotConfig = lazy(() => import("./pages/comunicaciones/BotConfig").then((m) => ({ default: m.BotConfig })));
 const Flujos = lazy(() => import("./pages/comunicaciones/Flujos").then((m) => ({ default: m.Flujos })));
 const FlujoEmpty = lazy(() => import("./pages/comunicaciones/FlujoEmpty").then((m) => ({ default: m.FlujoEmpty })));
 const AutomatizacionesLayout = lazy(() => import("./pages/automatizaciones/AutomatizacionesLayout").then((m) => ({ default: m.AutomatizacionesLayout })));
 const Automatizaciones = lazy(() => import("./pages/automatizaciones/Automatizaciones").then((m) => ({ default: m.Automatizaciones })));
-const ReclutamientoLayout = lazy(() => import("./pages/reclutamiento/ReclutamientoLayout").then((m) => ({ default: m.ReclutamientoLayout })));
-const Reclutamiento = lazy(() => import("./pages/reclutamiento/Reclutamiento").then((m) => ({ default: m.Reclutamiento })));
-const Pagos = lazy(() => import("./pages/reclutamiento/Pagos").then((m) => ({ default: m.Pagos })));
-const PlantillasContrato = lazy(() => import("./pages/reclutamiento/Plantillas").then((m) => ({ default: m.Plantillas })));
-const PlantillaEditor = lazy(() => import("./pages/reclutamiento/PlantillaEditor").then((m) => ({ default: m.PlantillaEditor })));
-const PortalEncuestador = lazy(() => import("./pages/reclutamiento/PortalConfig").then((m) => ({ default: m.PortalConfig })));
-const LandingEditor = lazy(() => import("./pages/reclutamiento/landing/LandingEditor").then((m) => ({ default: m.LandingEditor })));
-const RecruitPortal = lazy(() => import("./pages/reclutamiento/portal/RecruitPortal").then((m) => ({ default: m.RecruitPortal })));
-/** Lleva la dirección anterior del portal (/encuestador/:slug) a la actual, conservando la invitación (?i=). */
-function LegacyPortalRedirect() {
-  const { tenantSlug } = useParams();
-  const { search } = useLocation();
-  return <Navigate to={`/r/${encodeURIComponent(tenantSlug ?? "")}${search}`} replace />;
-}
-
-const Proyectos = lazy(() => import("./pages/reclutamiento/proyectos/Proyectos").then((m) => ({ default: m.Proyectos })));
-const ProyectoDetalle = lazy(() => import("./pages/reclutamiento/proyectos/ProyectoDetalle").then((m) => ({ default: m.ProyectoDetalle })));
-const ReclutamientoDetail = lazy(() => import("./pages/reclutamiento/ReclutamientoDetail").then((m) => ({ default: m.ReclutamientoDetail })));
 const AutomationEditor = lazy(() => import("./pages/automatizaciones/AutomationEditor").then((m) => ({ default: m.AutomationEditor })));
 const AutomationConnections = lazy(() => import("./pages/automatizaciones/AutomationConnections").then((m) => ({ default: m.AutomationConnections })));
 const AutomationRuns = lazy(() => import("./pages/automatizaciones/AutomationRuns").then((m) => ({ default: m.AutomationRuns })));
 const FlujoEditor = lazy(() => import("./pages/comunicaciones/flujos/FlujoEditor").then((m) => ({ default: m.FlujoEditor })));
-const NewInbox = lazy(() => import("./pages/NewInbox").then((m) => ({ default: m.NewInbox })));
+const NewChannel = lazy(() => import("./pages/comunicaciones/canales/NewChannel").then((m) => ({ default: m.NewChannel })));
+const NewChannelWizard = lazy(() => import("./pages/comunicaciones/canales/NewChannelWizard").then((m) => ({ default: m.NewChannelWizard })));
 const Inboxes = lazy(() => import("./pages/Inboxes").then((m) => ({ default: m.Inboxes })));
 const InboxSettings = lazy(() => import("./pages/InboxSettings").then((m) => ({ default: m.InboxSettings })));
 const FormBuilder = lazy(() => import("./pages/FormBuilder").then((m) => ({ default: m.FormBuilder })));
@@ -100,8 +72,33 @@ const Pending = lazy(() => import("./pages/Pending").then((m) => ({ default: m.P
 const SetupPassword = lazy(() => import("./pages/SetupPassword").then((m) => ({ default: m.SetupPassword })));
 const ForgotPassword = lazy(() => import("./pages/ForgotPassword").then((m) => ({ default: m.ForgotPassword })));
 
+/** Guarda la cuenta que se está usando para volver a ella al iniciar sesión o abrir el sitio. */
+function useRememberAccount() {
+  const { user } = useAuth();
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (user) rememberAccountFromPath(user, pathname);
+  }, [user, pathname]);
+}
+/** Raíz del sitio: con sesión abierta lleva a la última cuenta; sin sesión, al login. */
+function RootRedirect() {
+  const { user, isLoading } = useAuth();
+  if (isLoading) return <AppLoader />;
+  if (!user) return <Navigate to="/login" replace />;
+  const first = user.tenantRoles[0]?.tenant.slug;
+  const fallback = user.isSuperAdmin ? "/admin" : first ? `/${first}` : "/pending";
+  return <Navigate to={lastAccountPath(user, fallback)} replace />;
+}
+/** Redirige una dirección anterior a la actual (`:param` se reemplaza con los parámetros de la ruta). */
+function LegacyRedirect({ to }: { to: string }) {
+  const params = useParams();
+  const { search } = useLocation();
+  const path = to.replace(/:(\w+)/g, (_, k) => encodeURIComponent(params[k] ?? ""));
+  return <Navigate to={`/${encodeURIComponent(params.slug ?? "")}/${path}${search}`} replace />;
+}
 function ProtectedAppLayout() {
   const { user } = useAuth();
+  useRememberAccount();
   const slug = window.location.pathname.split('/')[1];
 
   if (user && slug) {
@@ -109,7 +106,7 @@ function ProtectedAppLayout() {
     if (!hasAccess) {
       // Redirect to first available tenant or /pending
       if (user.tenantRoles.length > 0) {
-        return <Navigate to={`/${user.tenantRoles[0].tenant.slug}`} replace />;
+        return <Navigate to={lastAccountPath(user, `/${user.tenantRoles[0].tenant.slug}`)} replace />;
       }
       return <Navigate to="/pending" replace />;
     }
@@ -124,6 +121,7 @@ function ProtectedAppLayout() {
 
 function ProtectedAdminLayout() {
   const { user } = useAuth();
+  useRememberAccount();
   if (user && !user.isSuperAdmin) {
     return <Navigate to="/login" replace />;
   }
@@ -170,20 +168,13 @@ function App() {
             <Route path="/setup-password" element={<SetupPassword />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/f/:formSlug" element={<PublicForm />} />
-            <Route path="/s/:surveySlug" element={<PublicSurvey />} />
-            <Route path="/c/:slug" element={<PublicCourse />} />
-            <Route path="/academy/:tenantSlug/*" element={<AcademyPortal />} />
-            <Route path="/r/:tenantSlug" element={<RecruitPortal />} />
-            <Route path="/r/:tenantSlug/:projectSlug" element={<RecruitPortal />} />
-            {/* Dirección anterior del portal: se conserva para los enlaces de invitación ya enviados. */}
-            <Route path="/encuestador/:tenantSlug" element={<LegacyPortalRedirect />} />
             <Route path="/privacy" element={<PrivacyPolicy />} />
             <Route path="/terms" element={<TermsOfService />} />
             <Route path="/data-deletion" element={<DataDeletion />} />
             <Route path="/api-reference" element={<ApiReference />} />
 
             {/* Redirect root to login */}
-            <Route path="/" element={<Navigate to="/login" replace />} />
+            <Route path="/" element={<RootRedirect />} />
 
             {/* Admin routes */}
             <Route element={<ProtectedAdminLayout />}>
@@ -213,12 +204,6 @@ function App() {
               </Route>
               <Route path="/:slug/campaigns" element={<Campaigns />} />
               <Route path="/:slug/campaigns/:id" element={<CampaignDetail />} />
-              <Route path="/:slug/encuestas" element={<Encuestas />}>
-                <Route path=":surveyId" element={<EncuestaDetail />} />
-              </Route>
-              <Route path="/:slug/cursos" element={<Cursos />} />
-              <Route path="/:slug/cursos/portal-config" element={<PortalConfig />} />
-              <Route path="/:slug/cursos/:courseId" element={<CursoDetail />} />
               <Route path="/:slug/comunicaciones" element={<ComunicacionesLayout />}>
                 <Route index element={<Navigate to="conversaciones" replace />} />
                 <Route path="conversaciones" element={<Conversaciones />} />
@@ -236,11 +221,6 @@ function App() {
                   <Route index element={<PlantillaEmpty />} />
                   <Route path=":templateId" element={<PlantillaDetail />} />
                 </Route>
-                <Route path="bots" element={<Bots />}>
-                  <Route index element={<BotEmpty />} />
-                  <Route path=":botId" element={<BotDetail />} />
-                  <Route path=":botId/config" element={<BotConfig />} />
-                </Route>
                 <Route path="flujos" element={<Flujos />}>
                   <Route index element={<FlujoEmpty />} />
                   <Route path=":flowId" element={<FlujoEditor />} />
@@ -252,20 +232,14 @@ function App() {
                 <Route path="ejecuciones" element={<AutomationRuns />} />
                 <Route path=":automationId" element={<AutomationEditor />} />
               </Route>
-              <Route path="/:slug/reclutamiento" element={<ReclutamientoLayout />}>
-                <Route index element={<Reclutamiento />} />
-                <Route path="pagos" element={<Pagos />} />
-                <Route path="plantillas" element={<PlantillasContrato />} />
-                <Route path="portal" element={<PortalEncuestador />} />
-                <Route path="landing" element={<LandingEditor />} />
-                <Route path="proyectos" element={<Proyectos />} />
-                <Route path="proyectos/:projectId" element={<ProyectoDetalle />} />
-                <Route path="plantillas/:templateId" element={<PlantillaEditor />} />
-                <Route path=":profileId" element={<ReclutamientoDetail />} />
-              </Route>
-              <Route path="/:slug/inboxes" element={<Inboxes />} />
-              <Route path="/:slug/inboxes/new" element={<NewInbox />} />
-              <Route path="/:slug/inboxes/:id/settings" element={<InboxSettings />} />
+              <Route path="/:slug/comunicaciones/canales/nuevo" element={<NewChannel />} />
+              <Route path="/:slug/comunicaciones/canales/nuevo/:channel" element={<NewChannelWizard />} />
+              <Route path="/:slug/comunicaciones/canales/administrar" element={<Inboxes />} />
+              <Route path="/:slug/comunicaciones/canales/:id/ajustes" element={<InboxSettings />} />
+              {/* Direcciones anteriores (cuando se llamaban bandejas): se conservan los enlaces guardados. */}
+              <Route path="/:slug/inboxes" element={<LegacyRedirect to="comunicaciones/canales/administrar" />} />
+              <Route path="/:slug/inboxes/new" element={<LegacyRedirect to="comunicaciones/canales/nuevo" />} />
+              <Route path="/:slug/inboxes/:id/settings" element={<LegacyRedirect to="comunicaciones/canales/:id/ajustes" />} />
               <Route path="/:slug/forms/:id" element={<FormBuilder />} />
               <Route path="/:slug/chat-widget/:inboxId" element={<ChatWidgetBuilder />} />
               <Route path="/:slug/settings" element={<Settings />} />

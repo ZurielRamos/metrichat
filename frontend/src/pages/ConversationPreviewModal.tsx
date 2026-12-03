@@ -29,15 +29,15 @@ export function ConversationPreviewModal({ conversation, onClose, onGoToConversa
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.2 }}
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 backdrop-blur-sm p-4"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4"
         onClick={onClose}
       >
         <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 20 }}
+          initial={{ opacity: 0, scale: 0.96, y: 16 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 20 }}
+          exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.15, ease: "easeIn" } }}
           transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-          className="w-full max-w-md h-[70vh] flex flex-col rounded-2xl shadow-2xl border border-border bg-popover backdrop-blur-xl overflow-hidden"
+          className="w-full max-w-md h-[70vh] flex flex-col rounded-2xl shadow-xl border border-border bg-popover overflow-hidden"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
@@ -75,7 +75,7 @@ export function ConversationPreviewModal({ conversation, onClose, onGoToConversa
             <p className="text-[11px] text-muted-foreground">Últimos {messages.length} mensajes</p>
             <button
               onClick={onGoToConversation}
-              className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors shadow-sm"
+              className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-brand-800 hover:bg-brand-700 rounded-lg transition-colors shadow-sm"
             >
               Ir a la conversación
               <ExternalLink className="h-3.5 w-3.5" />
@@ -96,7 +96,7 @@ function MessageBubble({ message }: { message: MessageRecord }) {
       <div
         className={`max-w-[80%] rounded-xl px-3.5 py-2 ${
           isOutbound
-            ? "bg-emerald-600 text-white rounded-br-sm"
+            ? "bg-brand-800 text-white rounded-br-sm"
             : "bg-card border border-border text-foreground rounded-bl-sm"
         }`}
       >

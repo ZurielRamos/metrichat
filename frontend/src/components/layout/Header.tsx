@@ -1,5 +1,5 @@
 import { useParams } from "react-router-dom";
-import { LayoutDashboard, MessagesSquare, Users, ClipboardList, GraduationCap, Workflow, UserCheck, Building2, type LucideIcon } from "lucide-react";
+import { LayoutDashboard, MessagesSquare, Users, Workflow, Building2, type LucideIcon } from "lucide-react";
 import { Sidebar, type SidebarItem } from "./Sidebar";
 import { useAuth } from "@/context/AuthContext";
 import { TENANT_MODULES, isModuleEnabled } from "@/config/modules";
@@ -9,10 +9,7 @@ const MODULE_ICONS: Record<string, LucideIcon> = {
   comunicaciones: MessagesSquare,
   contactos: Users,
   companies: Building2,
-  encuestas: ClipboardList,
-  cursos: GraduationCap,
   automatizaciones: Workflow,
-  reclutamiento: UserCheck,
 };
 
 /** Navegación principal del tenant (sidebar izquierdo de iconos). */

@@ -54,7 +54,6 @@ import {
   type GenerateHistoryMessage,
   type GenerateInput,
 } from './flow-generate.util';
-import { ROLE_LABELS, stateOf, type ProspectRole } from '../reclutamiento/prospect-states';
 import {
   AGENT_DEFAULT_TURNS,
   AGENT_MAX_TURNS,
@@ -97,8 +96,6 @@ export interface FlowEffects {
   resolve: boolean;
   addLabelIds: string[];
   removeLabelIds: string[];
-  /** Acciones sobre proyectos de reclutamiento, en orden. Las aplica ChatsService. */
-  projectActions: FlowProjectAction[];
   /** Plantillas de WhatsApp por enviar («Enviar plantilla»), en orden. Las envía ChatsService. */
   templateSends: FlowTemplateSend[];
 }
@@ -116,17 +113,6 @@ export interface FlowTemplateSend {
   templateVariables: Record<string, string>;
   variables: Record<string, string>;
   recipients: FlowTemplateRecipients;
-}
-
-/** Agregar al contacto a un proyecto, cambiar su estado o guardar respuestas de su formulario. */
-export interface FlowProjectAction {
-  type: 'add' | 'status' | 'answers';
-  projectId: string;
-  role?: string;
-  status?: string;
-  /** answers: valores ya con las {{variables}} resueltas */
-  answers?: Array<{ item: string; value: string }>;
-  onlyIfEmpty?: boolean;
 }
 
 export interface FlowRunResult {
@@ -190,15 +176,12 @@ export interface FlowContext {
   /** Mensajes que ha enviado el contacto en la conversación. */
   inboundCount?: number;
   hasContact?: boolean;
-  /** Proyectos de reclutamiento del contacto (id → estado y perfil), para las condiciones de proyecto. */
-  projects?: Record<string, { status: string; role: string }>;
   /**
    * Cargas bajo demanda del nodo «Generación IA» (solo se consultan si el nodo
    * las pide): últimos mensajes de la conversación, en orden cronológico y sin
-   * notas internas, y nombres de los proyectos de la cuenta por id.
+   * notas internas.
    */
   recentMessages?: (limit: number) => Promise<GenerateHistoryMessage[]>;
-  projectNames?: (ids: string[]) => Promise<Record<string, string>>;
   /** Reloj y azar inyectables para poder probar las reglas de hora y reparto. */
   now?: Date;
   random?: () => number;
@@ -922,9 +905,6 @@ export class ConversationFlowEngine {
                   this.queueContactUpdate(action.field, value, context, result, action.keepExisting);
                 break;
               }
-              // Las acciones de proyecto se aplican al terminar el turno. Para que una
-              // Condición posterior del mismo turno las vea, se reflejan ya en el contexto
-              // (si al aplicarlas algo no se puede hacer, la nota de la conversación lo dice).
               case 'send_template': {
                 const recipients = action.recipients ?? { mode: 'current' as const };
                 // Sin canal, plantilla o contacto al que enviar no hay nada que hacer.
@@ -940,45 +920,6 @@ export class ConversationFlowEngine {
                   variables: { ...variables },
                   recipients,
                 });
-                break;
-              }
-              case 'add_to_project':
-                if (action.projectId) {
-                  result.effects.projectActions.push({
-                    type: 'add',
-                    projectId: action.projectId,
-                    ...(action.role ? { role: action.role } : {}),
-                    ...(action.status ? { status: action.status } : {}),
-                  });
-                  if (context.hasContact) {
-                    const projects = (context.projects ??= {});
-                    projects[action.projectId] ??= { status: action.status || 'nuevo', role: action.role || '' };
-                  }
-                }
-                break;
-              case 'set_project_status':
-                if (action.projectId && action.status) {
-                  result.effects.projectActions.push({
-                    type: 'status',
-                    projectId: action.projectId,
-                    status: action.status,
-                  });
-                  const current = context.projects?.[action.projectId];
-                  if (current) current.status = action.status;
-                }
-                break;
-              case 'set_project_answers': {
-                if (!action.projectId) break;
-                const answers = (action.answers || [])
-                  .map((x) => ({ item: x.item, value: this.interpolate(x.value || '', variables, context).trim() }))
-                  .filter((x) => x.item && x.value);
-                if (answers.length)
-                  result.effects.projectActions.push({
-                    type: 'answers',
-                    projectId: action.projectId,
-                    answers,
-                    ...(action.onlyIfEmpty ? { onlyIfEmpty: true } : {}),
-                  });
                 break;
               }
               case 'handoff':
@@ -1086,7 +1027,6 @@ export class ConversationFlowEngine {
         resolve: false,
         addLabelIds: [],
         removeLabelIds: [],
-        projectActions: [],
         templateSends: [],
       },
       startedFlowIds: [],
@@ -1698,24 +1638,6 @@ export class ConversationFlowEngine {
       history = [...stored, ...pending].slice(-limit);
     }
 
-    let projects: GenerateInput['projects'] = [];
-    const memberships = context.projects ?? {};
-    const ids = Object.keys(memberships);
-    if (c.projects && ids.length && context.projectNames) {
-      const names = await context.projectNames(ids).catch(
-        () => ({}) as Record<string, string>,
-      );
-      projects = ids
-        .filter((id) => names[id])
-        .map((id) => ({
-          proyecto: names[id],
-          estado: stateOf(memberships[id].status)?.label ?? memberships[id].status,
-          perfil:
-            ROLE_LABELS[memberships[id].role as ProspectRole] ??
-            memberships[id].role,
-        }));
-    }
-
     return {
       instructions,
       now,
@@ -1723,7 +1645,6 @@ export class ConversationFlowEngine {
       channel: context.channel,
       data,
       history,
-      projects,
     };
   }
 
@@ -1898,7 +1819,6 @@ export class ConversationFlowEngine {
       conversationStatus: context.conversationStatus ?? '',
       inboundCount: context.inboundCount ?? 0,
       hasContact: context.hasContact ?? false,
-      projects: context.projects ?? {},
       lookup: (key) => this.lookup(key, variables, context),
       interpolate: (text) => this.interpolate(text, variables, context),
       random: context.random ?? Math.random,

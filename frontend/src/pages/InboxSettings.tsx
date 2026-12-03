@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Save, Trash2, Wifi, WifiOff, Phone, MessageCircle, Camera, MessageSquare, Mail, CheckCircle2, XCircle, Loader2, Smartphone } from "lucide-react";
+import { ArrowLeft, Save, Trash2, Wifi, WifiOff, Phone, MessageCircle, Camera, MessageSquare, Mail, CheckCircle2, XCircle, Loader2, Smartphone, QrCode } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { EvolutionQrConnect } from "@/components/EvolutionQrConnect";
-import headerBg from "@/assets/header-background.jpg";
+import { HEADER_BG } from "@/lib/backgrounds";
 import axios from "axios";
 
 const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || "/api" });
@@ -33,11 +33,11 @@ const CHANNEL_META: Record<string, { label: string; icon: typeof MessageSquare; 
   whatsapp: { label: "WhatsApp", icon: Phone, color: "text-green-600", bg: "bg-green-50" },
   messenger: { label: "Messenger", icon: MessageCircle, color: "text-blue-600", bg: "bg-blue-50" },
   instagram: { label: "Instagram", icon: Camera, color: "text-pink-600", bg: "bg-pink-50" },
-  sms: { label: "SMS", icon: MessageSquare, color: "text-sky-600", bg: "bg-sky-50" },
+  sms: { label: "SMS", icon: Smartphone, color: "text-sky-600", bg: "bg-sky-50" },
   llamada: { label: "Llamada", icon: Phone, color: "text-purple-600", bg: "bg-purple-50" },
   email: { label: "Email", icon: Mail, color: "text-orange-600", bg: "bg-orange-50" },
-  chat: { label: "Chat", icon: MessageCircle, color: "text-teal-600", bg: "bg-teal-50" },
-  evolution: { label: "Chat Genérico", icon: Smartphone, color: "text-emerald-600", bg: "bg-emerald-50" },
+  chat: { label: "Chat", icon: MessageCircle, color: "text-accent-600", bg: "bg-accent-50" },
+  evolution: { label: "Chat Genérico", icon: QrCode, color: "text-emerald-600", bg: "bg-emerald-50" },
 };
 
 export function InboxSettings() {
@@ -64,7 +64,7 @@ export function InboxSettings() {
   const [smsSaving, setSmsSaving] = useState(false);
   const [smsSaved, setSmsSaved] = useState(false);
 
-  // Mailgun (Email Transaccional) config state
+  // Mailgun (Email) config state
   const [mailgunForm, setMailgunForm] = useState({ fromName: "", fromEmail: "", defaultSubject: "" });
   const [mailgunSaving, setMailgunSaving] = useState(false);
   const [mailgunSaved, setMailgunSaved] = useState(false);
@@ -121,7 +121,7 @@ export function InboxSettings() {
           setCallVoice(data.metadata?.voice || "Mariana");
         }
       })
-      .catch(() => navigate(`/${slug}/inboxes`))
+      .catch(() => navigate(`/${slug}/comunicaciones/canales/administrar`))
       .finally(() => setLoading(false));
   }, [id]);
 
@@ -246,14 +246,14 @@ export function InboxSettings() {
     if (!inbox) return;
     try {
       await api.delete(`/chats/inboxes/${inbox.id}`);
-      navigate(`/${slug}/inboxes`);
+      navigate(`/${slug}/comunicaciones/canales/administrar`);
     } catch {}
   };
 
   const handleConnect = () => {
     if (!inbox) return;
     if (inbox.channel === "whatsapp") {
-      navigate(`/${slug}/inboxes/new`);
+      navigate(`/${slug}/comunicaciones/canales/nuevo`);
     } else {
       window.location.href = `/api/chats/oauth/connect?inboxId=${inbox.id}&channel=${inbox.channel}`;
     }
@@ -267,13 +267,13 @@ export function InboxSettings() {
   return (
     <div className="h-full flex flex-col overflow-hidden">
       {/* Hero */}
-      <div className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl" style={{ backgroundImage: `url(${headerBg})`, backgroundSize: "cover", backgroundPosition: "center" }}>
+      <div className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl" style={{ backgroundImage: HEADER_BG, backgroundSize: "cover", backgroundPosition: "center" }}>
         <div className="flex items-center gap-3">
-          <button onClick={() => navigate(`/${slug}/comunicaciones`)} className="p-1.5 rounded-lg hover:bg-white/10 text-white transition-colors">
+          <button onClick={() => navigate(`/${slug}/comunicaciones/canales`)} className="p-1.5 rounded-lg hover:bg-white/10 text-white transition-colors">
             <ArrowLeft className="h-5 w-5" />
           </button>
           <div>
-            <h1 className="text-xl font-bold text-white">Configuración de bandeja</h1>
+            <h1 className="text-xl font-bold text-white">Configuración de canal</h1>
             <p className="text-brand-300 mt-0.5 text-sm">{loading ? "" : inbox.name}</p>
           </div>
         </div>
@@ -302,7 +302,7 @@ export function InboxSettings() {
             <h2 className="text-sm font-semibold text-foreground mb-4">Información general</h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-foreground mb-1.5">Nombre de la bandeja</label>
+                <label className="block text-sm font-medium text-foreground mb-1.5">Nombre de el canal</label>
                 <input
                   type="text"
                   value={name}
@@ -337,7 +337,7 @@ export function InboxSettings() {
             <div className="bg-card rounded-xl border border-border p-6">
               <h2 className="text-sm font-semibold text-foreground mb-4">Formulario</h2>
               <p className="text-xs text-muted-foreground mb-4">
-                Configura los campos y apariencia del formulario público vinculado a esta bandeja.
+                Configura los campos y apariencia del formulario público vinculado a este canal.
               </p>
               <button
                 onClick={async () => {
@@ -353,7 +353,7 @@ export function InboxSettings() {
               </button>
             </div>
           ) : inbox.channel === "chat" ? (
-            <div className="bg-card rounded-xl border border-teal-200 p-6">
+            <div className="bg-card rounded-xl border border-accent-200 p-6">
               <h2 className="text-sm font-semibold text-foreground mb-4">Chat Widget</h2>
               <p className="text-xs text-muted-foreground mb-4">
                 Configura la apariencia del widget de chat y obtén el código para instalarlo en tu sitio web.
@@ -368,7 +368,7 @@ export function InboxSettings() {
           ) : inbox.channel === "email" ? (
           <div className="bg-card rounded-xl border border-orange-200 p-6">
             <h2 className="text-sm font-semibold text-foreground mb-3">Configuración SMTP</h2>
-            <p className="text-[11px] text-muted-foreground mb-4">Configura las credenciales SMTP para enviar correos desde esta bandeja.</p>
+            <p className="text-[11px] text-muted-foreground mb-4">Configura las credenciales SMTP para enviar correos desde este canal.</p>
 
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
@@ -439,8 +439,8 @@ export function InboxSettings() {
           </div>
           ) : inbox.channel === "email_transaccional" ? (
           <div className="bg-card rounded-xl border border-red-200 p-6">
-            <h2 className="text-sm font-semibold text-foreground mb-3">Email Transaccional — Mailgun</h2>
-            <p className="text-[11px] text-muted-foreground mb-4">Configura tu dominio de envío. Los correos se envían vía Mailgun API.</p>
+            <h2 className="text-sm font-semibold text-foreground mb-3">Email</h2>
+            <p className="text-[11px] text-muted-foreground mb-4">Configura tu dominio de envío. Los correos se envían desde ese dominio.</p>
 
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
@@ -578,7 +578,7 @@ export function InboxSettings() {
                   ))}
                 </div>
                 <p className="text-xs text-muted-foreground mt-2">
-                  Selecciona la voz que se utilizará para las llamadas automáticas de esta bandeja.
+                  Selecciona la voz que se utilizará para las llamadas automáticas de este canal.
                 </p>
               </div>
 
@@ -752,7 +752,7 @@ export function InboxSettings() {
           <div className="bg-card rounded-xl border border-red-200 p-6">
             <h2 className="text-sm font-semibold text-red-600 mb-2">Zona de peligro</h2>
             <p className="text-xs text-muted-foreground mb-4">
-              Eliminar esta bandeja borrará todas las conversaciones y mensajes asociados. Esta acción no se puede deshacer.
+              Eliminar este canal borrará todas las conversaciones y mensajes asociados. Esta acción no se puede deshacer.
             </p>
             {!showDeleteConfirm ? (
               <button
@@ -760,7 +760,7 @@ export function InboxSettings() {
                 className="flex items-center gap-2 px-4 py-2 text-sm rounded-lg border border-red-200 text-red-600 hover:bg-red-50 font-medium transition-colors"
               >
                 <Trash2 className="h-4 w-4" />
-                Eliminar bandeja
+                Eliminar canal
               </button>
             ) : (
               <div className="flex items-center gap-3">

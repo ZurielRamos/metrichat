@@ -161,7 +161,7 @@ export function ContactInfoModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/40 animate-in fade-in duration-150" onClick={onClose} />
+      <div className="absolute inset-0 bg-brand-900/50 animate-in fade-in duration-150" onClick={onClose} />
 
       {/* Modal */}
       <div className="relative bg-card text-card-foreground rounded-2xl shadow-xl w-full max-w-3xl mx-4 h-[85vh] max-h-[640px] flex overflow-hidden animate-in fade-in zoom-in-95 duration-200">

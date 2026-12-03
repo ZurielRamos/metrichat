@@ -5,7 +5,7 @@
  *   owner > admin > agent > viewer
  *
  * - owner:  Propietario de la cuenta. Gestión de billing, eliminar tenant, transferir propiedad.
- * - admin:  Gestión completa del tenant (canales, bots, campañas, equipos, invitaciones).
+ * - admin:  Gestión completa del tenant (canales, flujos, campañas, equipos, invitaciones).
  * - agent:  Operador del día a día. Envía mensajes, gestiona records asignados.
  * - viewer: Solo lectura. Consulta métricas y datos sin modificar nada.
  */

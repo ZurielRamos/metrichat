@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { BillingService } from '../billing/billing.service';
-import { BotsService } from '../bots/bots.service';
+import { FlowLlmService } from './flow-llm.service';
 import type { FlowAgentConfig, FlowNodeData } from './conversation-flow.entity';
 import {
   FINISH_TOOL,
@@ -27,7 +27,7 @@ const AI_TIMEOUT_MS = 15_000;
 const BILLING_SOURCE = 'flow_ai';
 /** Generar un texto largo o muchos datos tarda más que una extracción. */
 const GENERATE_TIMEOUT_MS = 25_000;
-/** Un turno de conversación puede incluir herramientas del bot (webhooks, conocimiento). */
+/** Un turno de conversación puede encadenar varias rondas de herramientas del nodo. */
 const AGENT_TIMEOUT_MS = 25_000;
 /** Mensaje interno para que la IA abra el tramo cuando no hay primer mensaje. */
 const OPENING_CUE =
@@ -41,7 +41,7 @@ interface Usage {
 /**
  * IA de los nodos Entrada: extrae un dato concreto de la respuesta del contacto
  * y transcribe notas de voz. Usa la misma clave de OpenRouter, el mismo modelo
- * predeterminado del tenant y la misma tarifa por tokens que los bots.
+ * predeterminado del tenant y la misma tarifa por tokens.
  *
  * Nunca lanza: si no hay clave, no hay créditos, se agota el tiempo o la
  * respuesta no se entiende, devuelve null y el motor valida la respuesta sin IA.
@@ -53,7 +53,7 @@ export class FlowAiService {
   constructor(
     private readonly config: ConfigService,
     private readonly billing: BillingService,
-    private readonly bots: BotsService,
+    private readonly llm: FlowLlmService,
   ) {}
 
   private apiKey(): string | null {
@@ -144,9 +144,8 @@ export class FlowAiService {
     if (!this.apiKey() || !(await this.canSpend(params.tenantId))) return null;
     const { config } = params;
     try {
-      const result = await this.bots.runFlowAgent({
+      const result = await this.llm.runAgent({
         tenantId: params.tenantId,
-        botId: config.source === 'bot' ? config.botId : null,
         flowPrompt: buildAgentPrompt(config, params.known),
         messages: params.history.length
           ? params.history
@@ -154,7 +153,6 @@ export class FlowAiService {
         flowTools: buildAgentTools(config),
         terminalTools: [FINISH_TOOL, HANDOFF_TOOL],
         variant: config.mode ?? null,
-        contactData: params.known.data,
         timeoutMs: AGENT_TIMEOUT_MS,
       });
       await this.charge(
@@ -240,7 +238,7 @@ export class FlowAiService {
     if (!this.apiKey() || !(await this.canSpend(tenantId))) return null;
     try {
       const result = await Promise.race([
-        this.bots.transcribeAudio(audioUrl, tenantId),
+        this.llm.transcribeAudio(audioUrl),
         new Promise<never>((_, reject) =>
           setTimeout(
             () => reject(new Error('tiempo agotado')),
@@ -280,7 +278,7 @@ export class FlowAiService {
     }
   }
 
-  /** Cobra los tokens con la misma tarifa que los bots (créditos por millón de tokens). */
+  /** Cobra los tokens (créditos por millón de tokens). */
   private async charge(
     tenantId: string,
     flowId: string,
@@ -322,7 +320,7 @@ export class FlowAiService {
   }
 
   /**
-   * Mismo orden que los bots: modelo del tenant → modelo global → respaldo. El
+   * Orden: modelo del tenant → modelo global → respaldo. El
    * modo se añade como variante de OpenRouter (`modelo:nitro`) salvo que el
    * modelo configurado ya traiga una.
    */

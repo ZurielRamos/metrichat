@@ -12,10 +12,7 @@ export const REQUIRES_FEATURE_KEY = 'requiresFeature';
 export type TenantFeature =
   | 'companies'
   | 'projects'
-  | 'cursos'
   | 'automatizaciones'
-  | 'reclutamiento'
-  | 'encuestas'
   | 'estudios';
 
 /**

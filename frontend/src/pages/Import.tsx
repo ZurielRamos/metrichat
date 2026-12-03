@@ -5,7 +5,7 @@ import { DataPreview } from "@/components/DataPreview";
 import { FieldMapper } from "@/components/FieldMapper";
 import { DropdownSelect } from "@/components/ui/dropdown-select";
 import { motion } from "framer-motion";
-import headerBg from "@/assets/header-background.jpg";
+import { HEADER_BG } from "@/lib/backgrounds";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -435,7 +435,7 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
       {/* Dark section - title + stepper */}
       <div
         className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl"
-        style={{ backgroundImage: `url(${headerBg})`, backgroundSize: 'cover', backgroundPosition: 'center' }}
+        style={{ backgroundImage: HEADER_BG, backgroundSize: 'cover', backgroundPosition: 'center' }}
       >
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-3">

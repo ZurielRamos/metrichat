@@ -1,8 +1,8 @@
 <?php
 /**
- * Plugin Name: Smarter Control
+ * Plugin Name: Metri.chat Control
  * Plugin URI: https://strategee.us
- * Description: Conecta tu WooCommerce y formularios con Smarter CRM. Rastrea compras, leads y conversiones automáticamente.
+ * Description: Conecta tu WooCommerce y formularios con Metri.chat CRM. Rastrea compras, leads y conversiones automáticamente.
  * Version: 1.0.0
  * Author: Strategee
  * Author URI: https://strategee.us

@@ -39,17 +39,6 @@ export class ProvidersService {
         ],
       },
       {
-        channel: 'email',
-        provider: 'mandrill',
-        name: 'Mandrill (Mailchimp)',
-        configured: !!this.configService.get('MANDRILL_API_KEY'),
-        keys: [
-          { key: 'MANDRILL_API_KEY', label: 'API Key', set: !!this.configService.get('MANDRILL_API_KEY') },
-          { key: 'MANDRILL_FROM_EMAIL', label: 'Email remitente', set: !!this.configService.get('MANDRILL_FROM_EMAIL') },
-          { key: 'MANDRILL_FROM_NAME', label: 'Nombre remitente', set: !!this.configService.get('MANDRILL_FROM_NAME') },
-        ],
-      },
-      {
         channel: 'whatsapp',
         provider: 'meta',
         name: 'Meta Platform',

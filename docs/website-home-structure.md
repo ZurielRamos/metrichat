@@ -1,6 +1,6 @@
-# Smarter — Estructura del Home (Website Promocional)
+# Metri.chat — Estructura del Home (Website Promocional)
 
-> **Modelo de negocio:** No hay registro directo. El flujo es agendar una demostración → acompañamiento comercial → onboarding asistido. Smarter es un servicio de acompañamiento completo en ventas y marketing digital.
+> **Modelo de negocio:** No hay registro directo. El flujo es agendar una demostración → acompañamiento comercial → onboarding asistido. Metri.chat es un servicio de acompañamiento completo en ventas y marketing digital.
 
 ---
 
@@ -8,7 +8,7 @@
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
-│  [Logo: smarter]                                                            │
+│  [Logo: Metri.chat]                                                            │
 │                                                                             │
 │  Producto ▾   |   Soluciones ▾   |   Precios   |   Recursos ▾              │
 │                                                                             │
@@ -48,7 +48,7 @@
 - Secundario: "Ver cómo funciona" (scroll suave a sección "Cómo funciona")
 
 **🖼️ Visual sugerido:**
-> Screenshot real del **inbox de conversaciones** de Smarter: panel izquierdo con lista de conversaciones (nombres, último mensaje, badges de canal WhatsApp/Messenger), panel central con un chat abierto mostrando mensajes del bot respondiendo, panel derecho con la ficha del contacto (nombre, teléfono, tags, score).
+> Screenshot real del **inbox de conversaciones** de Metri.chat: panel izquierdo con lista de conversaciones (nombres, último mensaje, badges de canal WhatsApp/Messenger), panel central con un chat abierto mostrando mensajes del bot respondiendo, panel derecho con la ficha del contacto (nombre, teléfono, tags, score).
 >
 > Opcional: aplicar un leve mockup de browser frame o floating UI para dar profundidad.
 
@@ -64,7 +64,7 @@
 
 **Layout:** Barra horizontal con logos en gris, hover revela color.
 
-**Texto arriba:** "Empresas que escalan su operación con Smarter"
+**Texto arriba:** "Empresas que escalan su operación con Metri.chat"
 
 **Logos:** SuperGiros, Grupo Financiero del Valle, Redes & Servicios + 3-5 logos adicionales de clientes reales.
 
@@ -76,7 +76,7 @@
 
 **Headline:** Tu operación de ventas merece mejor tecnología
 
-| # | Problema que resuelven | Con Smarter |
+| # | Problema que resuelven | Con Metri.chat |
 |---|------------------------|-------------|
 | 1 | "Mi equipo usa WhatsApp Web, correo y 4 apps diferentes sin control" | **Una bandeja para todo.** Todos los canales unificados, con asignación a agentes y métricas. |
 | 2 | "Perdemos leads porque nadie responde fuera de horario o fines de semana" | **Bots con IA que venden 24/7.** Responden, cualifican y capturan datos sin intervención humana. |
@@ -138,7 +138,7 @@
 **🖼️ Visual sugerido:**
 > Screenshot de la pantalla de **configuración del bot** mostrando:
 > - Panel de personalidad (nombre del bot, tono, idioma)
-> - O bien: el **chat de prueba** del bot dentro de Smarter, mostrando una conversación donde el bot recopila datos y ejecuta una herramienta
+> - O bien: el **chat de prueba** del bot dentro de Metri.chat, mostrando una conversación donde el bot recopila datos y ejecuta una herramienta
 >
 > Ideal si es un video corto (15s) o GIF animado mostrando el flujo: usuario pregunta → bot busca en knowledge base → responde con dato específico.
 
@@ -180,7 +180,7 @@
 
 | Paso | Título | Descripción |
 |------|--------|-------------|
-| 1 | **Diagnóstico y demo** | Analizamos tu operación actual. Te mostramos en vivo cómo Smarter resuelve tus puntos de dolor específicos. |
+| 1 | **Diagnóstico y demo** | Analizamos tu operación actual. Te mostramos en vivo cómo Metri.chat resuelve tus puntos de dolor específicos. |
 | 2 | **Implementación asistida** | Conectamos tus canales, importamos tu base de datos, configuramos bots y campañas. Tú no tocas nada técnico. |
 | 3 | **Operación y optimización** | Tu equipo opera con acompañamiento permanente. Ajustamos campañas, entrenamos bots y escalamos lo que funciona. |
 
@@ -215,12 +215,12 @@
 
 **Layout:** Carousel de 3 tarjetas o grid estático
 
-**Headline:** Empresas que confían en Smarter
+**Headline:** Empresas que confían en Metri.chat
 
 | Cliente | Quote | Cargo |
 |---------|-------|-------|
-| SuperGiros | "Smarter nos permitió centralizar toda la comunicación con nuestros clientes. La eficiencia de nuestro equipo aumentó un 40% en el primer trimestre." | Carlos Mendoza — Director de Operaciones |
-| Grupo Financiero del Valle | "La API es robusta y bien documentada. Integramos Smarter con nuestro ERP en menos de una semana." | Andrea López — CTO |
+| SuperGiros | "Metri.chat nos permitió centralizar toda la comunicación con nuestros clientes. La eficiencia de nuestro equipo aumentó un 40% en el primer trimestre." | Carlos Mendoza — Director de Operaciones |
+| Grupo Financiero del Valle | "La API es robusta y bien documentada. Integramos Metri.chat con nuestro ERP en menos de una semana." | Andrea López — CTO |
 | Redes & Servicios | "El soporte es excepcional. Siempre tienen respuestas rápidas y soluciones a medida para nuestras necesidades." | Roberto Sánchez — Gerente de Tecnología |
 
 **🖼️ Visual sugerido:**
@@ -269,7 +269,7 @@
 - Zapier (próximamente)
 
 **🖼️ Visual sugerido:**
-> Grid de logos en estilo monocromático con hover que revela color. Debajo, un mini-screenshot del panel de **Integraciones** de Smarter mostrando las plataformas conectadas con status "✓ Conectado".
+> Grid de logos en estilo monocromático con hover que revela color. Debajo, un mini-screenshot del panel de **Integraciones** de Metri.chat mostrando las plataformas conectadas con status "✓ Conectado".
 
 ---
 
@@ -280,7 +280,7 @@
 **Headline:** No solo software. Acompañamiento real.
 
 **Texto:**
-> A diferencia de otras plataformas donde estás solo con tutoriales y tickets de soporte, con Smarter tienes un equipo dedicado que:
+> A diferencia de otras plataformas donde estás solo con tutoriales y tickets de soporte, con Metri.chat tienes un equipo dedicado que:
 >
 > - Diseña tu estrategia de comunicación y ventas
 > - Configura e implementa toda la plataforma por ti
@@ -300,14 +300,14 @@
 **Layout:** Centrado, fondo limpio
 
 **Headline:** ¿Listo para escalar tu operación de ventas?
-**Subheadline:** Agenda una demostración de 15 minutos. Te mostramos cómo Smarter se adapta a tu negocio.
+**Subheadline:** Agenda una demostración de 15 minutos. Te mostramos cómo Metri.chat se adapta a tu negocio.
 
 **CTAs:**
 - Primario: "Agendar demostración →" (botón grande)
 - Secundario: "Hablar por WhatsApp" (link con icono WA, abre wa.me/...)
 
 **🖼️ Visual sugerido:**
-> Mockup flotante del dashboard de Smarter en perspectiva isométrica (3D leve), mostrando gráficas positivas y notificaciones de nuevos leads. Genera sensación de resultado.
+> Mockup flotante del dashboard de Metri.chat en perspectiva isométrica (3D leve), mostrando gráficas positivas y notificaciones de nuevos leads. Genera sensación de resultado.
 
 ---
 
@@ -315,7 +315,7 @@
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
-│  [Logo smarter]                                                          │
+│  [Logo Metri.chat]                                                          │
 │  Plataforma de comunicación y ventas con IA                              │
 │  Acompañamiento completo para tu operación digital.                      │
 │                                                                          │
@@ -329,7 +329,7 @@
 │  Formularios                                                             │
 │                                                                          │
 │  ─────────────────────────────────────────────────────────────────────── │
-│  © 2026 Smarter by Strategee · soporte@strategee.us                      │
+│  © 2026 Metri.chat by Strategee · soporte@strategee.us                      │
 │  [LinkedIn] [Instagram] [WhatsApp]                                       │
 └──────────────────────────────────────────────────────────────────────────┘
 ```

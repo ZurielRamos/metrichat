@@ -5,7 +5,7 @@ import { Users, Plus, X, Loader2, CheckCircle2, Pencil, Mail, Trash2, UserMinus,
 import { motion } from "framer-motion";
 import { api } from "@/services/api";
 import { ConfirmModal } from "@/components/ConfirmModal";
-import headerBg from "@/assets/header-background.jpg";
+import { HEADER_BG } from "@/lib/backgrounds";
 
 interface Agent {
   id: string;
@@ -240,7 +240,7 @@ export function Team() {
       <div
         className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl"
         style={{
-          backgroundImage: `url(${headerBg})`,
+          backgroundImage: HEADER_BG,
           backgroundSize: "cover",
           backgroundPosition: "center",
         }}
@@ -480,12 +480,12 @@ export function Team() {
       {/* Role Change Modal */}
       {roleChangeAgent && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4"
           onClick={() => setRoleChangeAgent(null)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm rounded-2xl shadow-2xl border border-border bg-card/95 text-card-foreground p-6" style={{ backdropFilter: "blur(20px)" }}
+            className="w-full max-w-sm rounded-2xl shadow-xl border border-border bg-card text-card-foreground p-6"
           >
             <div className="mb-4">
               <h3 className="text-base font-semibold text-foreground">Cambiar rol</h3>
@@ -547,12 +547,12 @@ export function Team() {
       {/* Invite Modal */}
       {showInviteModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4"
           onClick={() => { setShowInviteModal(false); setInviteResult(null); }}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-2xl shadow-2xl border border-border bg-card/95 text-card-foreground p-6" style={{ backdropFilter: "blur(20px)" }}
+            className="w-full max-w-md rounded-2xl shadow-xl border border-border bg-card text-card-foreground p-6"
           >
             <div className="flex items-center justify-between mb-5">
               <div>
@@ -727,8 +727,8 @@ export function Team() {
 
       {/* Create Team Modal */}
       {showCreateTeam && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm p-4" onClick={() => setShowCreateTeam(false)}>
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-2xl shadow-2xl border border-border bg-card/95 text-card-foreground p-6" style={{ backdropFilter: "blur(20px)" }}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4" onClick={() => setShowCreateTeam(false)}>
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-2xl shadow-xl border border-border bg-card text-card-foreground p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-semibold text-foreground">Nuevo equipo</h3>
               <button onClick={() => setShowCreateTeam(false)} className="p-1 rounded-lg hover:bg-muted text-muted-foreground">
@@ -778,8 +778,8 @@ export function Team() {
 
       {/* Edit Team Modal */}
       {editingTeam && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm p-4" onClick={() => setEditingTeam(null)}>
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-2xl shadow-2xl border border-border bg-card/95 text-card-foreground p-6" style={{ backdropFilter: "blur(20px)" }}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4" onClick={() => setEditingTeam(null)}>
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-2xl shadow-xl border border-border bg-card text-card-foreground p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-semibold text-foreground">Editar equipo</h3>
               <button onClick={() => setEditingTeam(null)} className="p-1 rounded-lg hover:bg-muted text-muted-foreground">

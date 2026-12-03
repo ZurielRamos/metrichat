@@ -19,7 +19,6 @@ const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /** Recursos con columna `tenant_id` propia: tabla donde se busca el dueño. */
 const DIRECT_TABLES = {
-  bot: 'bots',
   template: 'templates',
   emailTemplate: 'email_templates',
   mappingTemplate: 'mapping_templates',
@@ -42,19 +41,11 @@ const DIRECT_TABLES = {
   userWebhook: 'webhooks',
   channelConfig: 'channel_configs',
   importJob: 'import_jobs',
-  course: 'courses',
-  lesson: 'course_lessons',
-  quiz: 'course_quizzes',
-  question: 'course_questions',
-  enrollment: 'course_enrollments',
-  certificate: 'course_certificates',
   conversationFlow: 'conversation_flows',
 } as const;
 
 /** Recursos cuyo tenant se deduce a través de otra fila. Devuelven (id, tenant_id). */
 const INDIRECT_SQL = {
-  botKnowledge: 'SELECT k.id, b.tenant_id FROM bot_knowledge k JOIN bots b ON b.id = k.bot_id WHERE k.id = ANY($1::uuid[])',
-  botTool: 'SELECT t.id, b.tenant_id FROM bot_tools t JOIN bots b ON b.id = t.bot_id WHERE t.id = ANY($1::uuid[])',
   campaignSend: 'SELECT s.id, c.tenant_id FROM campaign_sends s JOIN campaigns c ON c.id = s.campaign_id WHERE s.id = ANY($1::uuid[])',
   collaborator: 'SELECT c.id, i.tenant_id FROM inbox_collaborators c JOIN inboxes i ON i.id = c.inbox_id WHERE c.id = ANY($1::uuid[])',
   conversation: 'SELECT c.id, i.tenant_id FROM conversations c JOIN inboxes i ON i.id = c.inbox_id WHERE c.id = ANY($1::uuid[])',

@@ -1,14 +1,12 @@
 import { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Mail, Phone, MapPin, Calendar, Tag, MessageSquare, Camera, MoreHorizontal, StickyNote, Plus, Trash2, User, ArrowRightLeft, UserPlus, Send, Pencil, Clock, ShoppingCart, CalendarCheck, Presentation, Star, FileText, Zap, Workflow, CheckCircle2, X, GraduationCap, Trophy, Loader2 } from "lucide-react";
-import { getRecordCourses, type RecordCoursesResult } from "@/services/cursos";
+import { ArrowLeft, Mail, Phone, MapPin, Calendar, Tag, MessageSquare, Camera, MoreHorizontal, StickyNote, Plus, Trash2, User, ArrowRightLeft, UserPlus, Send, Pencil, Clock, ShoppingCart, CalendarCheck, Presentation, Star, FileText, Zap, Workflow, CheckCircle2, X, Smartphone } from "lucide-react";
 import { WhatsAppIcon, MessengerIcon, InstagramIcon, FormIcon } from "@/components/ChannelIcons";
 import { getClient, getConversationsByRecord, getNotes, deleteNote, getActivities, getInboxes, getContactEvents, createContactEvent, deleteContactEvent, getCustomFields, getFlowSubmissionsByRecord } from "@/services/api";
 import type { ClientRecord, ConversationRecord, NoteRecord, ActivityRecord, ContactEventRecord, CustomField, FlowSubmissionRecord } from "@/services/api";
 import { FlowSubmissionModal } from "@/components/flow-builder/FlowSubmissionModal";
 import { ContactOriginCard } from "@/components/ContactOriginCard";
 import { ContactCompanies } from "@/pages/empresas/ContactCompanies";
-import { ContactProjects } from "@/pages/reclutamiento/proyectos/ContactProjects";
 import { ATTRIBUTION_FIELD_KEYS, ATTRIBUTION_GROUP, isUuid } from "@/lib/attribution-fields";
 import { useAuth } from "@/context/AuthContext";
 import { AddNoteModal } from "./AddNoteModal";
@@ -16,7 +14,7 @@ import { EditRecordModal } from "./EditRecordModal";
 import { ConversationPreviewModal } from "./ConversationPreviewModal";
 import { ChannelPickerModal } from "./ChannelPickerModal";
 import { toast } from "sonner";
-import headerBg from "@/assets/header-background.jpg";
+import { HEADER_BG } from "@/lib/backgrounds";
 
 const statusColors: Record<string, { bg: string; text: string; label: string }> = {
   lead: { bg: "bg-blue-100 dark:bg-blue-500/15", text: "text-blue-700 dark:text-blue-300", label: "Lead" },
@@ -45,7 +43,7 @@ const CHANNEL_ICONS: Record<string, { icon: React.ComponentType<{ className?: st
   whatsapp: { icon: WhatsAppIcon, color: "text-green-600", bg: "bg-green-50" },
   messenger: { icon: MessengerIcon, color: "text-blue-600", bg: "bg-blue-50" },
   instagram: { icon: Camera, color: "text-pink-600", bg: "bg-pink-50" },
-  sms: { icon: MessageSquare, color: "text-sky-600", bg: "bg-sky-50" },
+  sms: { icon: Smartphone, color: "text-sky-600", bg: "bg-sky-50" },
   llamada: { icon: Phone, color: "text-purple-600", bg: "bg-purple-50" },
   email: { icon: Mail, color: "text-orange-600", bg: "bg-orange-50" },
   form: { icon: FormIcon, color: "text-purple-600", bg: "bg-purple-50" },
@@ -211,10 +209,7 @@ export function ClientDetail() {
   const { user } = useAuth();
   const currentRole = user?.tenantRoles.find((tr) => tr.tenant.slug === slug);
   const tenantId = currentRole?.tenantId || "";
-  const cursosEnabled = !!currentRole?.tenant?.features?.cursos;
   const companiesEnabled = !!currentRole?.tenant?.features?.companies;
-  const isTenantAdmin = currentRole?.role === "owner" || currentRole?.role === "admin";
-  const recruitmentEnabled = !!currentRole?.tenant?.features?.reclutamiento && isTenantAdmin;
   const [client, setClient] = useState<ClientRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [conversations, setConversations] = useState<ConversationRecord[]>([]);
@@ -239,8 +234,6 @@ export function ClientDetail() {
   const [contactEventsLoading, setContactEventsLoading] = useState(false);
   const [showEventForm, setShowEventForm] = useState(false);
   const [eventForm, setEventForm] = useState({ type: 'purchase', name: '', value: '', currency: 'COP' });
-  const [recordCourses, setRecordCourses] = useState<RecordCoursesResult | null>(null);
-  const [recordCoursesLoading, setRecordCoursesLoading] = useState(false);
   // id de inbox -> nombre, para resolver channelSource cuando guarda el UUID del inbox
   const [inboxMap, setInboxMap] = useState<Record<string, string>>({});
 
@@ -250,15 +243,6 @@ export function ClientDetail() {
       .then((list) => setInboxMap(Object.fromEntries(list.map((i) => [i.id, i.name]))))
       .catch(() => setInboxMap({}));
   }, [tenantId]);
-
-  useEffect(() => {
-    if (!id || !tenantId || !cursosEnabled) return;
-    setRecordCoursesLoading(true);
-    getRecordCourses(tenantId, id)
-      .then(setRecordCourses)
-      .catch(() => setRecordCourses(null))
-      .finally(() => setRecordCoursesLoading(false));
-  }, [id, tenantId, cursosEnabled]);
 
   useEffect(() => {
     if (!id) return;
@@ -373,7 +357,7 @@ export function ClientDetail() {
       {/* Header */}
       <div
         className="relative px-5 pt-3 pb-3 rounded-b-2xl overflow-hidden shrink-0"
-        style={{ backgroundImage: `url(${headerBg})`, backgroundSize: "cover", backgroundPosition: "center" }}
+        style={{ backgroundImage: HEADER_BG, backgroundSize: "cover", backgroundPosition: "center" }}
       >
         <div className="absolute inset-0 bg-gradient-to-r from-black/60 to-black/30" />
         <div className="relative z-10 flex items-center gap-3">
@@ -446,8 +430,6 @@ export function ClientDetail() {
               <ContactOriginCard client={client} tenantId={tenantId} />
               {/* Empresas vinculadas */}
               {companiesEnabled && slug && id && <ContactCompanies slug={slug} tenantId={tenantId} recordId={id} />}
-              {/* Proyectos de reclutamiento donde tiene registros vinculados */}
-              {recruitmentEnabled && slug && id && <ContactProjects slug={slug} tenantId={tenantId} recordId={id} />}
 
               {/* Activity / Conversations */}
               <div className="bg-card rounded-xl border border-border p-5">
@@ -557,86 +539,6 @@ export function ClientDetail() {
                   </div>
                 )}
               </div>
-
-              {/* Cursos (solo si el tenant tiene el módulo activo) */}
-              {cursosEnabled && (
-                <div className="bg-card rounded-xl border border-border p-5">
-                  <h3 className="text-sm font-semibold text-foreground mb-4 flex items-center gap-2">
-                    <GraduationCap className="h-4 w-4 text-brand-600" />
-                    Cursos
-                  </h3>
-                  {recordCoursesLoading ? (
-                    <div className="flex items-center justify-center py-6">
-                      <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-                    </div>
-                  ) : !recordCourses || recordCourses.courses.length === 0 ? (
-                    <p className="text-sm text-muted-foreground py-4 text-center">
-                      Sin cursos inscritos
-                    </p>
-                  ) : (
-                    <>
-                      {/* Resumen */}
-                      <div className="grid grid-cols-3 gap-2 mb-3">
-                        <div className="rounded-lg bg-muted/50 p-2 text-center">
-                          <p className="text-base font-bold text-foreground">{recordCourses.summary.completed}</p>
-                          <p className="text-[10px] text-muted-foreground">Completados</p>
-                        </div>
-                        <div className="rounded-lg bg-muted/50 p-2 text-center">
-                          <p className="text-base font-bold text-foreground">{recordCourses.summary.inProgress}</p>
-                          <p className="text-[10px] text-muted-foreground">En progreso</p>
-                        </div>
-                        <div className="rounded-lg bg-muted/50 p-2 text-center">
-                          <p className="text-base font-bold text-foreground">
-                            {recordCourses.summary.avgScore.toFixed(1)}
-                          </p>
-                          <p className="text-[10px] text-muted-foreground">Promedio</p>
-                        </div>
-                      </div>
-                      {/* Lista de cursos */}
-                      <div className="space-y-2">
-                        {recordCourses.courses.map((c) => {
-                          const finished = c.status === "passed" || c.status === "completed";
-                          const statusMap: Record<string, { label: string; cls: string }> = {
-                            passed: { label: "Aprobado", cls: "bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-300" },
-                            completed: { label: "Completado", cls: "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300" },
-                            in_progress: { label: "En progreso", cls: "bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300" },
-                            invited: { label: "Invitado", cls: "bg-muted text-muted-foreground" },
-                            failed: { label: "Reprobado", cls: "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300" },
-                          };
-                          const st = statusMap[c.status] || { label: c.status, cls: "bg-muted text-muted-foreground" };
-                          return (
-                            <div
-                              key={c.courseId}
-                              className="flex items-start gap-3 p-3 rounded-lg border border-border"
-                            >
-                              <div className="h-8 w-8 rounded-lg bg-brand-50 dark:bg-brand-500/15 flex items-center justify-center shrink-0 mt-0.5">
-                                <GraduationCap className="h-4 w-4 text-brand-600" />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="text-sm font-medium text-foreground truncate">{c.courseName}</span>
-                                  <span className={`text-[9px] px-1.5 py-0.5 rounded font-medium shrink-0 ${st.cls}`}>
-                                    {st.label}
-                                  </span>
-                                </div>
-                                <div className="flex items-center gap-3 mt-0.5 text-[11px] text-muted-foreground">
-                                  {finished && <span>Calificación: {c.weightedScore.toFixed(1)}</span>}
-                                  {c.rank != null && (
-                                    <span className="inline-flex items-center gap-1">
-                                      <Trophy className="h-3 w-3 text-yellow-500" /> Puesto #{c.rank}
-                                    </span>
-                                  )}
-                                  {!finished && <span>{c.completedLessons} clases completadas</span>}
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </>
-                  )}
-                </div>
-              )}
 
               {/* Notes */}
               <div className="bg-card rounded-xl border border-border p-5">
@@ -749,7 +651,7 @@ export function ClientDetail() {
                           {evt.type === 'demo' && <Presentation className="h-4 w-4 text-purple-600" />}
                           {evt.type === 'qualified' && <Star className="h-4 w-4 text-amber-600" />}
                           {evt.type === 'proposal' && <FileText className="h-4 w-4 text-indigo-600" />}
-                          {evt.type === 'registration' && <UserPlus className="h-4 w-4 text-cyan-600" />}
+                          {evt.type === 'registration' && <UserPlus className="h-4 w-4 text-accent-600" />}
                           {evt.type === 'subscription' && <ArrowRightLeft className="h-4 w-4 text-emerald-600" />}
                           {evt.type === 'custom' && <Zap className="h-4 w-4 text-muted-foreground" />}
                         </div>
@@ -914,8 +816,8 @@ export function ClientDetail() {
 
       {/* Event Registration Modal */}
       {showEventForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm" onClick={() => setShowEventForm(false)}>
-          <div className="w-full max-w-md bg-card text-card-foreground rounded-2xl shadow-2xl border border-border overflow-hidden" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50" onClick={() => setShowEventForm(false)}>
+          <div className="w-full max-w-md bg-card text-card-foreground rounded-2xl shadow-xl border border-border overflow-hidden" onClick={(e) => e.stopPropagation()}>
             {/* Header */}
             <div className="px-6 py-5 border-b border-border bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-500/10 dark:to-orange-500/10">
               <div className="flex items-center gap-3">
@@ -941,7 +843,7 @@ export function ClientDetail() {
                     { value: 'demo', label: 'Demo', desc: 'Demostración realizada', icon: Presentation, color: 'text-purple-600' },
                     { value: 'qualified', label: 'Calificado', desc: 'Lead cualificado', icon: Star, color: 'text-amber-600' },
                     { value: 'proposal', label: 'Propuesta', desc: 'Cotización enviada', icon: FileText, color: 'text-indigo-600' },
-                    { value: 'registration', label: 'Registro', desc: 'Se registró', icon: UserPlus, color: 'text-cyan-600' },
+                    { value: 'registration', label: 'Registro', desc: 'Se registró', icon: UserPlus, color: 'text-accent-600' },
                     { value: 'subscription', label: 'Suscripción', desc: 'Plan activado', icon: ArrowRightLeft, color: 'text-emerald-600' },
                     { value: 'custom', label: 'Otro', desc: 'Evento personalizado', icon: Zap, color: 'text-gray-600' },
                   ] as const).map((opt) => {

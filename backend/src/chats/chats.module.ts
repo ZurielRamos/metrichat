@@ -1,4 +1,3 @@
-import { ReclutamientoModule } from '../reclutamiento/reclutamiento.module';
 import { RecordsModule } from '../records/records.module';
 import { Module, forwardRef } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -36,7 +35,6 @@ import { UsersModule } from '../users/users.module';
 import { AuthModule } from '../auth/auth.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { ConversionsModule } from '../conversions/conversions.module';
-import { BotsModule } from '../bots/bots.module';
 import { EvolutionModule } from '../evolution/evolution.module';
 import { SendPulseModule } from '../sendpulse/sendpulse.module';
 import { ProvidersModule } from '../providers/providers.module';
@@ -56,7 +54,6 @@ import { ApiFlowsController } from './api-flows.controller';
     UsersModule,
     NotificationsModule,
     ConversionsModule,
-    BotsModule,
     forwardRef(() => EvolutionModule),
     forwardRef(() => SendPulseModule),
     ProvidersModule,
@@ -64,7 +61,6 @@ import { ApiFlowsController } from './api-flows.controller';
     WhatsAppFlowsModule,
     ConversationFlowsModule,
     // Acciones de proyecto de los flujos (agregar a proyecto, cambiar estado).
-    ReclutamientoModule,
     // Listas de contactos (destinatarios de «Enviar plantilla»).
     RecordsModule,
   ],

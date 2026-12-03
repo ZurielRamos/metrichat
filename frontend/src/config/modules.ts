@@ -8,7 +8,7 @@ import type { TenantFeatures } from "@/context/AuthContext";
  * `always`: módulo no desactivable (p. ej. Contactos). Siempre visible.
  * `defaultOn`: si el flag no está definido en el tenant, se considera activo.
  *   Se usa para módulos que existían antes de introducir el feature-gating, de
- *   modo que los tenants actuales no pierdan acceso. Los módulos nuevos (Cursos)
+ *   modo que los tenants actuales no pierdan acceso. Los módulos nuevos
  *   son defaultOn=false (apagados hasta activarlos explícitamente).
  */
 export interface ModuleDef {
@@ -34,7 +34,7 @@ export const TENANT_MODULES: ModuleDef[] = [
   {
     key: "comunicaciones",
     label: "Comunicaciones",
-    description: "Conversaciones, campañas, canales, plantillas y bots",
+    description: "Conversaciones, campañas, canales, plantillas y flujos",
     path: "comunicaciones",
     defaultOn: true,
   },
@@ -53,31 +53,10 @@ export const TENANT_MODULES: ModuleDef[] = [
     defaultOn: false,
   },
   {
-    key: "encuestas",
-    label: "Encuestas",
-    description: "Encuestas por enlace y WhatsApp",
-    path: "encuestas",
-    defaultOn: false,
-  },
-  {
-    key: "cursos",
-    label: "Cursos",
-    description: "Academy: cursos, evaluaciones y ranking de participantes",
-    path: "cursos",
-    defaultOn: false,
-  },
-  {
     key: "automatizaciones",
     label: "Automatizaciones",
     description: "Canvas de flujos automatizados con disparadores e integraciones",
     path: "automatizaciones",
-    defaultOn: false,
-  },
-  {
-    key: "reclutamiento",
-    label: "Reclutamiento",
-    description: "Cuenta reclutadora: encuestadores con contrato y datos de pago verificados, y proyectos con landing y registro de prospectos",
-    path: "reclutamiento",
     defaultOn: false,
   },
 ];

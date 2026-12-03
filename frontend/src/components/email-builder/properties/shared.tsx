@@ -124,7 +124,7 @@ export function ColorPicker({ value, onChange, fullWidth }: { value: string; onC
 
       {open && createPortal(
         <div ref={popoverRef} className="fixed z-[9999]" style={{ top: coords.top, left: coords.left }}>
-          <div className="bg-card rounded-xl shadow-2xl border border-border p-3 w-[220px]">
+          <div className="bg-card rounded-xl shadow-xl border border-border p-3 w-[220px]">
             <HexColorPicker color={value} onChange={onChange} style={{ width: "100%", height: "160px" }} />
             <div className="mt-3 flex items-center gap-2">
               <div className="w-6 h-6 rounded-md border border-border" style={{ backgroundColor: value }} />
@@ -196,7 +196,7 @@ export function FontSelector({ value, onChange }: { value: string; onChange: (v:
       {open && createPortal(
         <div
           ref={popoverRef}
-          className="fixed z-[9999] bg-card rounded-xl shadow-2xl border border-border py-1 overflow-hidden"
+          className="fixed z-[9999] bg-card rounded-xl shadow-xl border border-border py-1 overflow-hidden"
           style={{ top: coords.top, left: coords.left, width: coords.width }}
         >
           <div className="max-h-[240px] overflow-y-auto">

@@ -22,7 +22,7 @@ const typeIcons: Record<FieldType, typeof Type> = {
 
 const typeBgColors: Record<FieldType, string> = {
   text: "bg-blue-50 text-blue-600",
-  number: "bg-cyan-50 text-cyan-600",
+  number: "bg-accent-50 text-accent-600",
   date: "bg-orange-50 text-orange-600",
   currency: "bg-emerald-50 text-emerald-600",
   percentage: "bg-purple-50 text-purple-600",

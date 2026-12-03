@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import headerBg from "@/assets/header-background.jpg";
+import { HEADER_BG } from "@/lib/backgrounds";
 import {
   MessageSquare,
   Phone,
@@ -213,7 +213,7 @@ export function AdminBilling() {
       <div
         className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl"
         style={{
-          backgroundImage: `url(${headerBg})`,
+          backgroundImage: HEADER_BG,
           backgroundSize: "cover",
           backgroundPosition: "center",
         }}
@@ -260,16 +260,16 @@ export function AdminBilling() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4"
             onClick={() => setShowConfigModal(false)}
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              exit={{ opacity: 0, scale: 0.97, y: 6, transition: { duration: 0.15, ease: "easeIn" } }}
               transition={{ duration: 0.2 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-lg rounded-2xl shadow-2xl border border-border bg-popover backdrop-blur-xl p-6"
+              className="w-full max-w-lg rounded-2xl shadow-xl border border-border bg-popover p-6"
             >
               {/* Header */}
               <div className="flex items-center justify-between mb-6">

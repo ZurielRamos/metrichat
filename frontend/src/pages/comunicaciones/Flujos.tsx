@@ -189,7 +189,7 @@ function CreateFlowModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="create-flow-title">
-      <div className="absolute inset-0 bg-black/40 animate-in fade-in duration-150" onClick={saving ? undefined : onClose} />
+      <div className="absolute inset-0 bg-brand-900/50 animate-in fade-in duration-150" onClick={saving ? undefined : onClose} />
       <form
         onSubmit={submit}
         className="relative bg-card text-card-foreground rounded-2xl shadow-xl w-full max-w-md mx-4 overflow-hidden animate-in fade-in zoom-in-95 duration-200"

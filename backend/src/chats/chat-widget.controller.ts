@@ -145,12 +145,13 @@ export class ChatWidgetController {
   }
 
   private generateWidgetScript(inboxId: string, wsUrl: string, config: any): string {
-    const primaryColor = config.primaryColor || '#1e3a5f';
+    // El color se inserta tal cual en el script público: solo se acepta un hexadecimal válido.
+    const primaryColor = /^#[0-9a-fA-F]{6}$/.test(config.primaryColor ?? '') ? config.primaryColor : '#1e3a5f';
     const headerTitle = config.headerTitle || 'Chat con nosotros';
     const headerSubtitle = config.headerSubtitle || 'Chatea con nosotros, te atenderemos en pocos minutos';
     const welcomeMessage = config.welcomeMessage || '👋 ¡Hola! ¿En qué podemos ayudarte?';
     const inputPlaceholder = config.inputPlaceholder || 'Escribe un mensaje...';
-    const position = config.position || 'right';
+    const position = config.position === 'left' ? 'left' : 'right';
     const avatarUrl = config.avatarUrl || '';
 
     return `(function(){

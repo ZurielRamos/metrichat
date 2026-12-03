@@ -127,7 +127,7 @@ export function TriggersModal({
   );
   const needsTemplates = draft.items.some((i) => i.type === "template_reply");
 
-  // Plantillas aprobadas de las bandejas de WhatsApp donde aplica el flujo.
+  // Plantillas aprobadas de los canales de WhatsApp donde aplica el flujo.
   useEffect(() => {
     if (!open || !needsTemplates) return;
     let cancelled = false;
@@ -172,7 +172,7 @@ export function TriggersModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="triggers-title">
-      <div className="absolute inset-0 bg-black/40 animate-in fade-in duration-150" onClick={onClose} />
+      <div className="absolute inset-0 bg-brand-900/50 animate-in fade-in duration-150" onClick={onClose} />
       <div className="relative bg-card text-card-foreground rounded-2xl shadow-xl w-full max-w-2xl mx-4 max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         <div className="px-5 py-4 border-b border-border flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -220,7 +220,7 @@ export function TriggersModal({
                 {item.type === "keyword" && <KeywordFields item={item} onChange={(p) => patchItem(item.id, p)} />}
                 {item.type === "new_conversation" && (
                   <p className="text-[11px] text-muted-foreground">
-                    Se inicia con el primer mensaje del contacto. Si la bandeja de WhatsApp tiene activa la plantilla de
+                    Se inicia con el primer mensaje del contacto. Si el canal de WhatsApp tiene activa la plantilla de
                     bienvenida, en ese primer mensaje se envía la plantilla en lugar de este flujo. No se inicia si un agente
                     tomó la conversación.
                   </p>
@@ -282,10 +282,10 @@ export function TriggersModal({
             <SectionTitle title="Reglas" hint="Se aplican a todos los disparadores de este flujo." />
 
             <div>
-              <span className={labelClass}>Bandejas</span>
-              <p className="text-[11px] text-muted-foreground mb-2">Sin selección, aplica a todas las bandejas de mensajería.</p>
+              <span className={labelClass}>Canales</span>
+              <p className="text-[11px] text-muted-foreground mb-2">Sin selección, aplica a todos los canales de mensajería.</p>
               {eligibleInboxes.length === 0 ? (
-                <p className="text-xs text-muted-foreground italic">No hay bandejas de mensajería configuradas.</p>
+                <p className="text-xs text-muted-foreground italic">No hay canales de mensajería configurados.</p>
               ) : (
                 <div className="grid grid-cols-2 gap-1">
                   {eligibleInboxes.map((i) => {
@@ -602,7 +602,7 @@ function TemplateReplyFields({
     <>
       {!hasWhatsApp && (
         <p className="text-[11px] text-amber-600 dark:text-amber-400">
-          Ninguna de las bandejas seleccionadas es de WhatsApp Cloud: solo ahí se envían plantillas.
+          Ninguno de los canales seleccionados es de WhatsApp Cloud: solo ahí se envían plantillas.
         </p>
       )}
       <div>

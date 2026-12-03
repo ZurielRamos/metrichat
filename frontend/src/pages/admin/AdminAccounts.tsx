@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import headerBg from "@/assets/header-background.jpg";
+import { HEADER_BG } from "@/lib/backgrounds";
 import {
   Building2,
   Search,
@@ -248,7 +248,7 @@ export function AdminAccounts() {
       <div
         className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl"
         style={{
-          backgroundImage: `url(${headerBg})`,
+          backgroundImage: HEADER_BG,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
         }}
@@ -387,15 +387,15 @@ export function AdminAccounts() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+              className="fixed inset-0 bg-brand-900/50 flex items-center justify-center z-50 p-4"
               onClick={() => { setShowForm(false); resetForm(); }}
             >
               <motion.div
-                initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                initial={{ opacity: 0, scale: 0.96, y: 16 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                className="rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-border bg-popover backdrop-blur-xl shadow-2xl"
+                exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.15, ease: "easeIn" } }}
+                transition={{ type: "spring", stiffness: 380, damping: 30, mass: 0.8 }}
+                className="rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-border bg-popover shadow-xl"
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="flex items-center justify-between p-6 border-b border-border">
@@ -647,16 +647,16 @@ export function AdminAccounts() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4"
             onClick={() => setRechargeModalTenant(null)}
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              exit={{ opacity: 0, scale: 0.97, y: 6, transition: { duration: 0.15, ease: "easeIn" } }}
               transition={{ duration: 0.2 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm rounded-2xl shadow-2xl border border-border bg-popover backdrop-blur-xl p-6"
+              className="w-full max-w-sm rounded-2xl shadow-xl border border-border bg-popover p-6"
             >
               {/* Header */}
               <div className="flex items-center justify-between mb-5">

@@ -1,25 +1,22 @@
-import { LegalLayout } from "./LegalLayout";
+import { LegalLayout, LegalDocument } from "./LegalLayout";
+import { LEGAL_INFO } from "./legalInfo";
 
 export function TermsOfService() {
   return (
     <LegalLayout>
-      <div className="bg-card rounded-2xl shadow-sm border border-border p-8 md:p-12">
-        <div className="mb-8">
-          <h1 className="text-2xl font-bold text-foreground">Condiciones del Servicio</h1>
-          <p className="text-sm text-muted-foreground mt-1">Última actualización: 2 de agosto de 2026</p>
-        </div>
+      <LegalDocument title="Condiciones del Servicio" subtitle="Última actualización: 2 de agosto de 2026">
 
         <div className="space-y-8 text-[15px] leading-relaxed text-muted-foreground">
           <section>
             <h2 className="text-base font-semibold text-foreground mb-3">1. Aceptación de los términos</h2>
             <p>
-              Al acceder, registrarse o utilizar la plataforma Smarter (en adelante, "el Servicio"), usted acepta cumplir con estas Condiciones del Servicio. Si no está de acuerdo con alguna de estas condiciones, no deberá utilizar el Servicio. Estas condiciones constituyen un acuerdo legal vinculante entre usted y Strategee.
+              Al acceder, registrarse o utilizar la plataforma Metri.chat (en adelante, "el Servicio"), usted acepta cumplir con estas Condiciones del Servicio. Si no está de acuerdo con alguna de estas condiciones, no deberá utilizar el Servicio. Estas condiciones constituyen un acuerdo legal vinculante entre usted y {LEGAL_INFO.company}.
             </p>
           </section>
 
           <section>
             <h2 className="text-base font-semibold text-foreground mb-3">2. Descripción del Servicio</h2>
-            <p className="mb-3">Smarter es una plataforma de comunicaciones empresariales que proporciona:</p>
+            <p className="mb-3">Metri.chat es una plataforma de comunicaciones empresariales que proporciona:</p>
             <ul className="list-disc pl-5 space-y-1">
               <li>Gestión centralizada de conversaciones multicanal (WhatsApp Business, Facebook Messenger, Instagram Direct, SMS, Email)</li>
               <li>Creación y gestión de campañas de comunicación masiva</li>
@@ -72,7 +69,7 @@ export function TermsOfService() {
           <section>
             <h2 className="text-base font-semibold text-foreground mb-3">6. Propiedad intelectual</h2>
             <p>
-              El Servicio, incluyendo su código fuente, diseño, logotipos, funcionalidades y documentación, es propiedad de Strategee y está protegido por leyes de propiedad intelectual. Se le otorga una licencia limitada, no exclusiva y no transferible para utilizar el Servicio de acuerdo con estas condiciones.
+              El Servicio, incluyendo su código fuente, diseño, logotipos, funcionalidades y documentación, es propiedad de {LEGAL_INFO.company} y está protegido por leyes de propiedad intelectual. Se le otorga una licencia limitada, no exclusiva y no transferible para utilizar el Servicio de acuerdo con estas condiciones.
             </p>
             <p className="mt-3">
               Usted conserva la propiedad total de los datos, contenidos y materiales que suba o gestione a través de la plataforma.
@@ -82,7 +79,7 @@ export function TermsOfService() {
           <section>
             <h2 className="text-base font-semibold text-foreground mb-3">7. Privacidad y protección de datos</h2>
             <p>
-              El tratamiento de datos personales se rige por nuestra <a href="/privacy" className="text-brand-600 hover:underline font-medium">Política de Privacidad</a>, que forma parte integral de estas condiciones. Al utilizar el Servicio, usted acepta el tratamiento de datos descrito en dicha política.
+              El tratamiento de datos personales se rige por nuestra <a href="/privacy" className="text-[#454898] hover:underline font-medium">Política de Privacidad</a>, que forma parte integral de estas condiciones. Al utilizar el Servicio, usted acepta el tratamiento de datos descrito en dicha política.
             </p>
           </section>
 
@@ -96,14 +93,14 @@ export function TermsOfService() {
           <section>
             <h2 className="text-base font-semibold text-foreground mb-3">9. Limitación de responsabilidad</h2>
             <p>
-              En la máxima medida permitida por la ley, Strategee no será responsable por daños indirectos, incidentales, especiales, consecuentes o punitivos, incluyendo pérdida de datos, pérdida de beneficios, interrupción del negocio o pérdida de oportunidades comerciales. Nuestra responsabilidad total acumulada no excederá el monto total pagado por el Servicio durante los 12 meses anteriores al evento que dio origen al reclamo.
+              En la máxima medida permitida por la ley, {LEGAL_INFO.company} no será responsable por daños indirectos, incidentales, especiales, consecuentes o punitivos, incluyendo pérdida de datos, pérdida de beneficios, interrupción del negocio o pérdida de oportunidades comerciales. Nuestra responsabilidad total acumulada no excederá el monto total pagado por el Servicio durante los 12 meses anteriores al evento que dio origen al reclamo.
             </p>
           </section>
 
           <section>
             <h2 className="text-base font-semibold text-foreground mb-3">10. Indemnización</h2>
             <p>
-              Usted acepta indemnizar y mantener indemne a Strategee de cualquier reclamo, daño, pérdida, responsabilidad o gasto (incluyendo honorarios de abogados) que surja del incumplimiento de estas condiciones o del uso indebido del Servicio.
+              Usted acepta indemnizar y mantener indemne a {LEGAL_INFO.company} de cualquier reclamo, daño, pérdida, responsabilidad o gasto (incluyendo honorarios de abogados) que surja del incumplimiento de estas condiciones o del uso indebido del Servicio.
             </p>
           </section>
 
@@ -139,13 +136,13 @@ export function TermsOfService() {
           <section>
             <h2 className="text-base font-semibold text-foreground mb-3">14. Contacto</h2>
             <p>Para preguntas sobre estas condiciones:</p>
-            <div className="mt-3 bg-muted rounded-lg p-4 text-sm">
-              <p><strong>Email:</strong> notificaciones@strategee.us</p>
-              <p className="mt-1"><strong>Empresa:</strong> Strategee</p>
+            <div className="mt-3 bg-[#454898]/5 border border-[#454898]/10 rounded-lg p-4 text-sm">
+              <p><strong>Email:</strong> {LEGAL_INFO.email}</p>
+              <p className="mt-1"><strong>Empresa:</strong> {LEGAL_INFO.company}</p>
             </div>
           </section>
         </div>
-      </div>
+      </LegalDocument>
     </LegalLayout>
   );
 }

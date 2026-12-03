@@ -7,7 +7,6 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { TenantAccessGuard } from '../auth/tenant-access.guard';
 import { Public } from '../auth/public.decorator';
 import { ChatsService, AssignmentFilter } from './chats.service';
-import { parseProjectFilter } from './conversation-project-filter';
 import { WebhookForwarderService } from './webhook-forwarder.service';
 import { ConversationAccessGuard, ConversationAccessService } from './conversation-access';
 import { TenantResourceService } from '../auth/tenant-resource.guard';
@@ -79,7 +78,7 @@ export class ChatsController {
   @Put('inboxes/:id')
 
   @TenantResource('inbox')
-  updateInbox(@Param('id') id: string, @Body() body: Partial<{ name: string; status: string; accessToken: string | null; pageId: string | null; phoneNumberId: string | null; wabaId: string | null; channelName: string | null; botId: string | null; metadata: Record<string, any> }>) {
+  updateInbox(@Param('id') id: string, @Body() body: Partial<{ name: string; status: string; accessToken: string | null; pageId: string | null; phoneNumberId: string | null; wabaId: string | null; channelName: string | null; metadata: Record<string, any> }>) {
     // La cuenta y la identidad del buzón no se cambian desde el cliente.
     const { id: _id, tenantId: _t, tenant: _tn, createdAt: _c, ...changes } = body as Record<string, any>;
     return this.chatsService.updateInbox(id, changes);
@@ -186,8 +185,11 @@ export class ChatsController {
   // WhatsApp Embedded Signup — exchange code from frontend SDK
   @Post('whatsapp/embedded-signup')
   @TenantRefs({ kind: 'inbox', in: 'body', field: 'inboxId' })
-  async whatsappEmbeddedSignup(@Body() body: { code: string; inboxId: string }) {
-    return this.chatsService.handleWhatsAppEmbeddedSignup(body.code, body.inboxId);
+  async whatsappEmbeddedSignup(@Body() body: { code: string; inboxId: string; phoneNumberId?: string; wabaId?: string }) {
+    return this.chatsService.handleWhatsAppEmbeddedSignup(body.code, body.inboxId, {
+      phoneNumberId: typeof body.phoneNumberId === 'string' ? body.phoneNumberId : undefined,
+      wabaId: typeof body.wabaId === 'string' ? body.wabaId : undefined,
+    });
   }
 
   // Manual connect — connect inbox with token and phone number ID directly
@@ -353,8 +355,6 @@ export class ChatsController {
     @Query('assignment') assignment?: string,
     @Query('search') search?: string,
     @Query('recordFilters') recordFilters?: string,
-    @Query('projectIds') projectIds?: string,
-    @Query('projectStatuses') projectStatuses?: string,
     @Query('limit') limit?: string,
     @Query('offset') offset?: string,
   ) {
@@ -366,7 +366,6 @@ export class ChatsController {
       userId: req.user?.id,
       search: search?.trim() || undefined,
       recordFilters: parseRecordFilters(recordFilters),
-      projectFilter: parseProjectFilter(projectIds, projectStatuses),
       limit: limit ? parseInt(limit, 10) : 15,
       offset: offset ? parseInt(offset, 10) : 0,
     });
@@ -392,8 +391,6 @@ export class ChatsController {
     @Query('assignment') assignment?: string,
     @Query('search') search?: string,
     @Query('recordFilters') recordFilters?: string,
-    @Query('projectIds') projectIds?: string,
-    @Query('projectStatuses') projectStatuses?: string,
     @Query('limit') limit?: string,
     @Query('offset') offset?: string,
   ) {
@@ -406,7 +403,6 @@ export class ChatsController {
       userId: req.user?.id,
       search: search?.trim() || undefined,
       recordFilters: parseRecordFilters(recordFilters),
-      projectFilter: parseProjectFilter(projectIds, projectStatuses),
     };
 
     if (recordId) return this.chatsService.getConversationsByRecordId(recordId, opts);

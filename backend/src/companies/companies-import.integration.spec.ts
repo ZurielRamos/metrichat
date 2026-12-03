@@ -12,7 +12,7 @@ import 'reflect-metadata';
 jest.mock('../etl/file-store.service', () => ({ FileStoreService: class FileStoreService {} }));
 jest.mock('../etl/etl.service', () => ({ EtlService: class EtlService {} }));
 import { DataSource } from 'typeorm';
-import { openTestDb, testDbEnabled, TestDb } from '../reclutamiento/testing/test-db';
+import { openTestDb, testDbEnabled, TestDb } from '../testing/test-db';
 import { Tenant } from '../tenants/tenant.entity';
 import { TenantAuditLog } from '../audit/tenant-audit-log.entity';
 import { TenantAuditService } from '../audit/tenant-audit.service';

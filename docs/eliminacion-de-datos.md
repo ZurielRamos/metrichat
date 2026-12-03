@@ -94,7 +94,7 @@ Si deseas consultar el estado de una solicitud de eliminación previamente envia
 
 Si tienes preguntas sobre la eliminación de tus datos:
 
-- **Email:** smarter@strategee.us
+- **Email:** legal@metri.chat
 - **Sitio web:** [SITIO_WEB]
 
 ---

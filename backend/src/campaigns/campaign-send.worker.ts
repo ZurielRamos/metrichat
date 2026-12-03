@@ -846,7 +846,7 @@ export class CampaignSendWorker extends WorkerHost {
    *   - VIDEO / DOCUMENT: la Media API tiene límite de ~16MB y muchos videos de
    *     ejemplo lo superan, además el header_handle de la CDN de WhatsApp expira
    *     (Meta lo descarga con 403). Por eso el archivo se copia a nuestro storage
-   *     público (R2) y se envía por `link` con esa URL estable, que Meta sí puede
+   *     público (Firebase Storage) y se envía por `link` con esa URL estable, que Meta sí puede
    *     descargar sin límite de 16MB ni expiración.
    *
    * El resultado se cachea por header_handle para no repetir el trabajo por cada
@@ -868,7 +868,7 @@ export class CampaignSendWorker extends WorkerHost {
       const mediaId = await this.uploadWhatsAppMediaFromUrl(phoneNumberId, accessToken, exampleHandle);
       param = { type: 'image', image: { id: mediaId } };
     } else {
-      // Video/documento: copiar a R2 y enviar por link estable.
+      // Video/documento: copiar a Firebase Storage y enviar por link estable.
       const link = await this.mirrorMediaToPublicUrl(exampleHandle, fmt, tenantId);
       param = { type: fmt, [fmt]: { link } };
     }
@@ -879,7 +879,7 @@ export class CampaignSendWorker extends WorkerHost {
 
   /**
    * Descarga el media de ejemplo (video/documento) y lo sube a nuestro storage
-   * público (R2), devolviendo una URL estable que Meta puede descargar por link.
+   * público (Firebase Storage), devolviendo una URL estable que Meta puede descargar por link.
    * Necesario porque la Media API rechaza archivos >16MB y el header_handle de la
    * CDN de WhatsApp expira (produce 403 al enviar).
    */
@@ -925,7 +925,7 @@ export class CampaignSendWorker extends WorkerHost {
       }
     }
 
-    // 3) Subir a R2 para obtener una URL pública estable.
+    // 3) Subir a Firebase Storage para obtener una URL pública estable.
     const stored = await this.mediaStorageService.uploadBuffer(buffer, {
       channel: 'template',
       tenantId: tenantId || 'shared',

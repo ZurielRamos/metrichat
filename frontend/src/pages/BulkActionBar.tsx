@@ -76,7 +76,7 @@ export function BulkActionBar({ count, allSelected, total, fields, onClear, onSe
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 20 }}
-      className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 rounded-xl bg-gray-900 text-white shadow-2xl border border-gray-700"
+      className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 rounded-xl bg-gray-900 text-white shadow-xl border border-gray-700"
     >
       {bulkLoading && (
         <div className="absolute inset-0 flex items-center justify-center bg-gray-900/90 rounded-xl z-10">

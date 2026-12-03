@@ -21,7 +21,6 @@ function makeService(flow?: any) {
     customFieldRepo,
     {} as any,
     {} as any,
-    {} as any,
   );
   return { service, flowRepo };
 }

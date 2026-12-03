@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api } from "@/services/api";
-import { LegalLayout } from "./LegalLayout";
+import { LegalLayout, LegalDocument } from "./LegalLayout";
+import { LEGAL_INFO } from "./legalInfo";
 
 export function DataDeletion() {
   const [email, setEmail] = useState("");
@@ -25,7 +26,7 @@ export function DataDeletion() {
       setError(
         err?.response?.status === 429
           ? "Has enviado demasiadas solicitudes. Intenta de nuevo en un minuto."
-          : err?.response?.data?.message || "No pudimos registrar tu solicitud. Escríbenos a notificaciones@strategee.us.",
+          : err?.response?.data?.message || `No pudimos registrar tu solicitud. Escríbenos a ${LEGAL_INFO.email}.`,
       );
     } finally {
       setSending(false);
@@ -34,11 +35,7 @@ export function DataDeletion() {
 
   return (
     <LegalLayout>
-      <div className="bg-card rounded-2xl shadow-sm border border-border p-8 md:p-12">
-        <div className="mb-8">
-          <h1 className="text-2xl font-bold text-foreground">Eliminación de Datos de Usuario</h1>
-          <p className="text-sm text-muted-foreground mt-1">Instrucciones para solicitar la eliminación de tus datos personales</p>
-        </div>
+      <LegalDocument title="Eliminación de Datos de Usuario" subtitle="Instrucciones para solicitar la eliminación de tus datos personales">
 
         <div className="space-y-8 text-[15px] leading-relaxed text-muted-foreground">
           <section>
@@ -70,8 +67,8 @@ export function DataDeletion() {
             <p>
               Puedes enviar tu solicitud directamente a nuestro equipo de protección de datos:
             </p>
-            <div className="mt-3 bg-muted rounded-lg p-4 text-sm">
-              <p><strong>Destinatario:</strong> <a href="mailto:notificaciones@strategee.us" className="text-brand-600 hover:underline">notificaciones@strategee.us</a></p>
+            <div className="mt-3 bg-[#454898]/5 border border-[#454898]/10 rounded-lg p-4 text-sm">
+              <p><strong>Destinatario:</strong> <a href={`mailto:${LEGAL_INFO.email}`} className="text-[#454898] hover:underline">{LEGAL_INFO.email}</a></p>
               <p className="mt-1"><strong>Asunto:</strong> Solicitud de eliminación de datos personales</p>
               <p className="mt-1"><strong>Incluir:</strong> Nombre completo, correo electrónico de la cuenta, número de teléfono registrado</p>
             </div>
@@ -94,7 +91,7 @@ export function DataDeletion() {
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="Tu nombre"
-                        className="w-full px-4 py-2.5 border border-border rounded-lg text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all"
+                        className="w-full px-4 py-2.5 border border-border rounded-lg text-sm focus:ring-2 focus:ring-[#454898]/30 focus:border-[#454898] outline-none transition-all"
                       />
                     </div>
                     <div>
@@ -104,7 +101,7 @@ export function DataDeletion() {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="tu@correo.com"
-                        className="w-full px-4 py-2.5 border border-border rounded-lg text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all"
+                        className="w-full px-4 py-2.5 border border-border rounded-lg text-sm focus:ring-2 focus:ring-[#454898]/30 focus:border-[#454898] outline-none transition-all"
                       />
                     </div>
                   </div>
@@ -115,7 +112,7 @@ export function DataDeletion() {
                       onChange={(e) => setReason(e.target.value)}
                       placeholder="¿Por qué deseas eliminar tus datos?"
                       rows={3}
-                      className="w-full px-4 py-2.5 border border-border rounded-lg text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all resize-none"
+                      className="w-full px-4 py-2.5 border border-border rounded-lg text-sm focus:ring-2 focus:ring-[#454898]/30 focus:border-[#454898] outline-none transition-all resize-none"
                     />
                   </div>
                   <div className="pt-2">
@@ -159,28 +156,28 @@ export function DataDeletion() {
             <h2 className="text-base font-semibold text-foreground mb-3">Proceso de eliminación</h2>
             <div className="space-y-4">
               <div className="flex items-start gap-3">
-                <div className="h-7 w-7 rounded-full bg-brand-100 flex items-center justify-center text-xs font-bold text-brand-700 shrink-0">1</div>
+                <div className="h-7 w-7 rounded-full bg-[#454898]/10 flex items-center justify-center text-xs font-bold text-[#454898] shrink-0">1</div>
                 <div>
                   <p className="font-medium text-foreground text-sm">Recepción de la solicitud</p>
                   <p className="text-sm text-muted-foreground">Verificamos tu identidad como titular de los datos</p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
-                <div className="h-7 w-7 rounded-full bg-brand-100 flex items-center justify-center text-xs font-bold text-brand-700 shrink-0">2</div>
+                <div className="h-7 w-7 rounded-full bg-[#454898]/10 flex items-center justify-center text-xs font-bold text-[#454898] shrink-0">2</div>
                 <div>
                   <p className="font-medium text-foreground text-sm">Confirmación</p>
                   <p className="text-sm text-muted-foreground">Te enviamos un correo confirmando que hemos recibido la solicitud</p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
-                <div className="h-7 w-7 rounded-full bg-brand-100 flex items-center justify-center text-xs font-bold text-brand-700 shrink-0">3</div>
+                <div className="h-7 w-7 rounded-full bg-[#454898]/10 flex items-center justify-center text-xs font-bold text-[#454898] shrink-0">3</div>
                 <div>
                   <p className="font-medium text-foreground text-sm">Procesamiento</p>
                   <p className="text-sm text-muted-foreground">Eliminamos todos tus datos personales de nuestros sistemas (máximo 30 días)</p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
-                <div className="h-7 w-7 rounded-full bg-brand-100 flex items-center justify-center text-xs font-bold text-brand-700 shrink-0">4</div>
+                <div className="h-7 w-7 rounded-full bg-[#454898]/10 flex items-center justify-center text-xs font-bold text-[#454898] shrink-0">4</div>
                 <div>
                   <p className="font-medium text-foreground text-sm">Notificación final</p>
                   <p className="text-sm text-muted-foreground">Te confirmamos por correo que la eliminación se ha completado</p>
@@ -192,13 +189,13 @@ export function DataDeletion() {
           <section>
             <h2 className="text-base font-semibold text-foreground mb-3">Contacto</h2>
             <p>Para preguntas adicionales sobre la eliminación de datos:</p>
-            <div className="mt-3 bg-muted rounded-lg p-4 text-sm">
-              <p><strong>Email:</strong> <a href="mailto:notificaciones@strategee.us" className="text-brand-600 hover:underline">notificaciones@strategee.us</a></p>
-              <p className="mt-1"><strong>Tiempo de respuesta:</strong> Máximo 30 días calendario</p>
+            <div className="mt-3 bg-[#454898]/5 border border-[#454898]/10 rounded-lg p-4 text-sm">
+              <p><strong>Email:</strong> <a href={`mailto:${LEGAL_INFO.email}`} className="text-[#454898] hover:underline">{LEGAL_INFO.email}</a></p>
+              <p className="mt-1"><strong>Tiempo de respuesta:</strong> Máximo {LEGAL_INFO.responseTime}</p>
             </div>
           </section>
         </div>
-      </div>
+      </LegalDocument>
     </LegalLayout>
   );
 }

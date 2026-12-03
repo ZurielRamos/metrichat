@@ -91,7 +91,7 @@ export class Message {
   @Column({ type: 'varchar', length: 20, nullable: true, default: null })
   source: string | null;
 
-  // Bot that generated this message (null for human/inbound messages)
+  /** @deprecated Módulo de bots eliminado. Se conserva la columna para no perder datos; ya no se usa. */
   @Column({ name: 'bot_id', type: 'uuid', nullable: true })
   botId: string | null;
 

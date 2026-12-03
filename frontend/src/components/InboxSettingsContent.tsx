@@ -45,25 +45,6 @@ export function InboxSettingsContent({ inboxId, onDeleted }: { inboxId: string; 
   const [smtpTesting, setSmtpTesting] = useState(false);
   const [smtpTestResult, setSmtpTestResult] = useState<{ success: boolean; error?: string } | null>(null);
 
-  // SMS
-  const [smsSender, setSmsSender] = useState("");
-  const [smsSaving, setSmsSaving] = useState(false);
-  const [smsSaved, setSmsSaved] = useState(false);
-
-  // Llamada
-  const [callVoice, setCallVoice] = useState("Mariana");
-  const [callSaving, setCallSaving] = useState(false);
-  const [callSaved, setCallSaved] = useState(false);
-
-  // Mailgun (Email Transaccional)
-  const [mailgunForm, setMailgunForm] = useState({ fromName: "", fromEmail: "", defaultSubject: "" });
-  const [mailgunSaving, setMailgunSaving] = useState(false);
-  const [mailgunSaved, setMailgunSaved] = useState(false);
-  const [mailgunDomain, setMailgunDomain] = useState("");
-  const [mailgunDnsRecords, setMailgunDnsRecords] = useState<{ type: string; name: string; value: string; purpose: string; valid?: boolean }[]>([]);
-  const [mailgunVerifying, setMailgunVerifying] = useState(false);
-  const [mailgunVerifyResult, setMailgunVerifyResult] = useState<{ verified: boolean; results?: any[] } | null>(null);
-
   useEffect(() => {
     setLoading(true);
     api.get<Inbox>(`/chats/inboxes/${inboxId}`)
@@ -82,19 +63,6 @@ export function InboxSettingsContent({ inboxId, onDeleted }: { inboxId: string; 
             fromEmail: smtp.fromEmail || "",
             defaultSubject: smtp.defaultSubject || "",
           });
-        }
-        if (data.channel === "sms") setSmsSender(data.metadata?.sender || "");
-        if (data.channel === "llamada") setCallVoice(data.metadata?.voice || "Mariana");
-        if (data.channel === "email_transaccional") {
-          api.get(`/email-config/inbox/${data.id}`).then(({ data: cfg }) => {
-            if (cfg) {
-              setMailgunForm({ fromName: cfg.fromName || "", fromEmail: cfg.fromEmail || "", defaultSubject: data.metadata?.defaultSubject || "" });
-              setMailgunDomain(cfg.domain || "");
-            }
-          }).catch(() => {});
-          api.get(`/email-config/inbox/${data.id}/dns-records`).then(({ data: dns }) => {
-            if (dns?.records) setMailgunDnsRecords(dns.records);
-          }).catch(() => {});
         }
         if (data.channel === "whatsapp" && data.status !== "connected") preloadWaConfig();
       })
@@ -185,60 +153,6 @@ export function InboxSettingsContent({ inboxId, onDeleted }: { inboxId: string; 
     } catch {} finally { setSaving(false); }
   };
 
-  const handleSmsSave = async () => {
-    if (!inbox) return;
-    setSmsSaving(true);
-    try {
-      await api.put(`/chats/inboxes/${inbox.id}`, { metadata: { ...inbox.metadata, sender: smsSender } });
-      setSmsSaved(true);
-      setTimeout(() => setSmsSaved(false), 2000);
-    } catch {} finally { setSmsSaving(false); }
-  };
-
-  const handleCallSave = async () => {
-    if (!inbox) return;
-    setCallSaving(true);
-    try {
-      await api.put(`/chats/inboxes/${inbox.id}`, { metadata: { ...inbox.metadata, voice: callVoice } });
-      setCallSaved(true);
-      setTimeout(() => setCallSaved(false), 2000);
-    } catch {} finally { setCallSaving(false); }
-  };
-
-  const handleMailgunSave = async () => {
-    if (!inbox || !mailgunForm.fromEmail || !mailgunForm.fromName) return;
-    setMailgunSaving(true);
-    try {
-      await api.post(`/email-config/inbox/${inbox.id}`, {
-        tenantId: inbox.tenantId,
-        fromEmail: mailgunForm.fromEmail,
-        fromName: mailgunForm.fromName,
-        provider: "mailgun",
-      });
-      await api.put(`/chats/inboxes/${inbox.id}`, { metadata: { ...inbox.metadata, defaultSubject: mailgunForm.defaultSubject } });
-      setMailgunSaved(true);
-      setTimeout(() => setMailgunSaved(false), 2000);
-      const domain = mailgunForm.fromEmail.split("@")[1];
-      setMailgunDomain(domain);
-      const { data: dns } = await api.get(`/email-config/inbox/${inbox.id}/dns-records`);
-      if (dns?.records) setMailgunDnsRecords(dns.records);
-    } catch {} finally { setMailgunSaving(false); }
-  };
-
-  const handleVerifyDomain = async () => {
-    if (!inbox) return;
-    setMailgunVerifying(true);
-    setMailgunVerifyResult(null);
-    try {
-      const { data } = await api.post(`/email-config/inbox/${inbox.id}/verify`);
-      setMailgunVerifyResult(data);
-      const { data: dns } = await api.get(`/email-config/inbox/${inbox.id}/dns-records`);
-      if (dns?.records) setMailgunDnsRecords(dns.records);
-    } catch {
-      setMailgunVerifyResult({ verified: false, results: [{ record: "Error", status: "error", detail: "No se pudo verificar" }] });
-    } finally { setMailgunVerifying(false); }
-  };
-
   // Delete modal
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteConfirmName, setDeleteConfirmName] = useState("");
@@ -286,45 +200,11 @@ export function InboxSettingsContent({ inboxId, onDeleted }: { inboxId: string; 
         )}
 
         {/* Channel-specific config */}
-        {inbox.channel === "sms" && (
-          <div className="bg-card rounded-xl border border-sky-200 p-5">
-            <h2 className="text-sm font-semibold text-foreground mb-3">Configuración SMS</h2>
-            <div>
-              <label className="block text-xs font-medium text-muted-foreground mb-1">Remitente (Sender ID)</label>
-              <input type="text" value={smsSender} onChange={(e) => { setSmsSender(e.target.value); setSmsSaved(false); }} placeholder="MiEmpresa" maxLength={11} className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
-              <p className="text-[10px] text-muted-foreground mt-1">Máximo 11 caracteres alfanuméricos.</p>
-            </div>
-            <button onClick={handleSmsSave} disabled={smsSaving} className="mt-3 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-700 hover:bg-brand-600 text-white text-xs font-medium disabled:opacity-50">
-              {smsSaving ? <Loader2 className="h-3 w-3 animate-spin" /> : smsSaved ? <CheckCircle2 className="h-3 w-3" /> : <Save className="h-3 w-3" />}
-              {smsSaved ? "Guardado" : "Guardar"}
-            </button>
-            <div className="mt-3 p-2.5 rounded-lg bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/25">
-              <p className="text-[10px] text-amber-800 dark:text-amber-300"><strong>Nota:</strong> Remitente personalizado no activo de momento.</p>
-            </div>
-          </div>
-        )}
-
-        {inbox.channel === "llamada" && (
-          <div className="bg-card rounded-xl border border-purple-200 p-5">
-            <h2 className="text-sm font-semibold text-foreground mb-3">Configuración de Llamadas</h2>
-            <label className="block text-xs font-medium text-muted-foreground mb-2">Voz</label>
-            <div className="grid grid-cols-4 gap-2">
-              {["Mariana", "Penelope", "Conchita", "Mia", "Lucia", "Enrique", "Miguel"].map((v) => (
-                <button key={v} onClick={() => { setCallVoice(v); setCallSaved(false); }} className={`px-2 py-1.5 rounded-lg text-xs font-medium border transition-colors ${callVoice === v ? "border-purple-500 bg-purple-50 dark:bg-purple-500/15 text-purple-700 dark:text-purple-300" : "border-border text-muted-foreground hover:bg-muted"}`}>{v}</button>
-              ))}
-            </div>
-            <button onClick={handleCallSave} disabled={callSaving} className="mt-3 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-700 hover:bg-brand-600 text-white text-xs font-medium disabled:opacity-50">
-              {callSaving ? <Loader2 className="h-3 w-3 animate-spin" /> : callSaved ? <CheckCircle2 className="h-3 w-3" /> : <Save className="h-3 w-3" />}
-              {callSaved ? "Guardado" : "Guardar"}
-            </button>
-          </div>
-        )}
-
         {inbox.channel === "form" && (
           <div className="bg-card rounded-xl border border-violet-200 p-5">
             <h2 className="text-sm font-semibold text-foreground mb-2">Formulario</h2>
             <p className="text-[11px] text-muted-foreground mb-4">
-              Configura los campos y apariencia del formulario público vinculado a esta bandeja.
+              Configura los campos y apariencia del formulario público vinculado a este canal.
             </p>
             <button
               onClick={async () => {
@@ -342,7 +222,7 @@ export function InboxSettingsContent({ inboxId, onDeleted }: { inboxId: string; 
         )}
 
         {inbox.channel === "chat" && (
-          <div className="bg-card rounded-xl border border-teal-200 p-5">
+          <div className="bg-card rounded-xl border border-accent-200 p-5">
             <h2 className="text-sm font-semibold text-foreground mb-2">Chat Widget</h2>
             <p className="text-[11px] text-muted-foreground mb-4">
               Configura la apariencia del widget y obtén el código para instalarlo en tu sitio web.
@@ -359,7 +239,7 @@ export function InboxSettingsContent({ inboxId, onDeleted }: { inboxId: string; 
         {inbox.channel === "email" && (
           <div className="bg-card rounded-xl border border-orange-200 p-5">
             <h2 className="text-sm font-semibold text-foreground mb-3">Configuración SMTP</h2>
-            <p className="text-[11px] text-muted-foreground mb-4">Configura las credenciales SMTP para enviar correos desde esta bandeja.</p>
+            <p className="text-[11px] text-muted-foreground mb-4">Configura las credenciales SMTP para enviar correos desde este canal.</p>
 
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
@@ -437,89 +317,8 @@ export function InboxSettingsContent({ inboxId, onDeleted }: { inboxId: string; 
           </div>
         )}
 
-        {inbox.channel === "email_transaccional" && (
-          <div className="bg-card rounded-xl border border-red-200 p-5">
-            <h2 className="text-sm font-semibold text-foreground mb-3">Email Transaccional — Mailgun</h2>
-            <p className="text-[11px] text-muted-foreground mb-4">Configura tu dominio de envío. Los correos se envían vía Mailgun API.</p>
-
-            <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-muted-foreground mb-1">Nombre remitente</label>
-                  <input type="text" value={mailgunForm.fromName} onChange={(e) => setMailgunForm({ ...mailgunForm, fromName: e.target.value })} placeholder="Mi Empresa" className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-muted-foreground mb-1">Email remitente</label>
-                  <input type="email" value={mailgunForm.fromEmail} onChange={(e) => setMailgunForm({ ...mailgunForm, fromEmail: e.target.value })} placeholder="noreply@tu-dominio.com" className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">Asunto por defecto</label>
-                <input type="text" value={mailgunForm.defaultSubject} onChange={(e) => setMailgunForm({ ...mailgunForm, defaultSubject: e.target.value })} placeholder="Nuevo mensaje" className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 mt-4">
-              <button onClick={handleMailgunSave} disabled={mailgunSaving || !mailgunForm.fromEmail || !mailgunForm.fromName} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-700 hover:bg-brand-600 text-white text-xs font-medium disabled:opacity-50">
-                {mailgunSaving ? <Loader2 className="h-3 w-3 animate-spin" /> : mailgunSaved ? <CheckCircle2 className="h-3 w-3" /> : <Save className="h-3 w-3" />}
-                {mailgunSaved ? "Guardado" : "Guardar configuración"}
-              </button>
-              {mailgunDomain && (
-                <button onClick={handleVerifyDomain} disabled={mailgunVerifying} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-300 dark:border-red-500/40 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-500/10 text-xs font-medium disabled:opacity-50">
-                  {mailgunVerifying ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wifi className="h-3 w-3" />}
-                  Verificar dominio
-                </button>
-              )}
-            </div>
-
-            {mailgunDomain && (
-              <div className="mt-4 border border-border rounded-lg p-4">
-                <h3 className="text-xs font-semibold text-foreground mb-2">Registros DNS para: <span className="text-red-600">{mailgunDomain}</span></h3>
-                <p className="text-[10px] text-muted-foreground mb-3">Agrega estos registros en tu proveedor de DNS para verificar tu dominio.</p>
-
-                {mailgunDnsRecords.length > 0 ? (
-                  <div className="space-y-2">
-                    {mailgunDnsRecords.map((record, idx) => (
-                      <div key={idx} className={`p-2.5 rounded-lg border text-[11px] ${record.valid ? "bg-green-50 dark:bg-green-500/10 border-green-200 dark:border-green-500/25" : "bg-muted border-border"}`}>
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="font-medium text-foreground">{record.type}</span>
-                          {record.valid !== undefined && (
-                            <span className={`text-[10px] font-medium ${record.valid ? "text-green-600" : "text-amber-600"}`}>
-                              {record.valid ? "✓ Verificado" : "⚠ Pendiente"}
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-muted-foreground"><span className="font-medium">Name:</span> {record.name}</div>
-                        <div className="text-muted-foreground break-all"><span className="font-medium">Value:</span> {record.value}</div>
-                        {record.purpose && <div className="text-muted-foreground mt-1">{record.purpose}</div>}
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-[11px] text-muted-foreground">Guarda la configuración para ver los registros DNS requeridos.</p>
-                )}
-
-                {mailgunVerifyResult && (
-                  <div className={`mt-3 p-2.5 rounded-lg border text-xs ${mailgunVerifyResult.verified ? "bg-green-50 dark:bg-green-500/10 border-green-200 dark:border-green-500/25 text-green-700 dark:text-green-300" : "bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/25 text-amber-700 dark:text-amber-300"}`}>
-                    {mailgunVerifyResult.verified ? (
-                      <div className="flex items-center gap-1.5"><CheckCircle2 className="h-3 w-3" /> Dominio verificado correctamente</div>
-                    ) : (
-                      <div>
-                        <div className="flex items-center gap-1.5 mb-1"><XCircle className="h-3 w-3" /> Dominio no verificado</div>
-                        {mailgunVerifyResult.results?.map((r: any, i: number) => (
-                          <div key={i} className="ml-4 text-[10px]">{r.record}: {r.status === "ok" ? "✓" : `✗ ${r.detail || ""}`}</div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-
         {/* Connection status (WhatsApp, Messenger, Instagram) */}
-        {!["sms", "email", "email_transaccional", "llamada", "form", "chat"].includes(inbox.channel) && (
+        {!["email", "form", "chat"].includes(inbox.channel) && (
           <div className="bg-card rounded-xl border border-border p-5">
             <h2 className="text-sm font-semibold text-foreground mb-3">Conexión</h2>
             <div className="flex items-center gap-3">
@@ -590,23 +389,23 @@ export function InboxSettingsContent({ inboxId, onDeleted }: { inboxId: string; 
         {/* Danger zone */}
         <div className="bg-card rounded-xl border border-red-200 dark:border-red-500/30 p-5">
           <h2 className="text-sm font-semibold text-red-600 dark:text-red-400 mb-1">Zona de peligro</h2>
-          <p className="text-[11px] text-muted-foreground mb-3">Eliminar esta bandeja borrará todas las conversaciones asociadas.</p>
+          <p className="text-[11px] text-muted-foreground mb-3">Eliminar este canal borrará todas las conversaciones asociadas.</p>
           <button onClick={() => setShowDeleteModal(true)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 text-xs font-medium">
-            <Trash2 className="h-3 w-3" /> Eliminar bandeja
+            <Trash2 className="h-3 w-3" /> Eliminar canal
           </button>
         </div>
       </div>
 
       {/* Delete confirmation modal */}
       {showDeleteModal && inbox && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50">
           <div className="bg-card rounded-xl shadow-xl w-full max-w-md p-6 mx-4">
             <div className="flex items-center gap-2 mb-3">
               <AlertTriangle className="h-5 w-5 text-red-500" />
-              <h3 className="text-base font-semibold text-foreground">Eliminar bandeja</h3>
+              <h3 className="text-base font-semibold text-foreground">Eliminar canal</h3>
             </div>
             <p className="text-sm text-muted-foreground mb-1">
-              Esta acción no se puede deshacer. Se eliminará la bandeja <strong>{inbox.name}</strong> y todas sus conversaciones asociadas.
+              Esta acción no se puede deshacer. Se eliminará el canal <strong>{inbox.name}</strong> y todas sus conversaciones asociadas.
             </p>
             <p className="text-sm text-muted-foreground mb-4">
               Escribe <strong>{inbox.name}</strong> para confirmar:

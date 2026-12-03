@@ -68,7 +68,7 @@ function InlineVariablesButton({ onSelect }: { onSelect: (v: Variable) => void }
       {open && createPortal(
         <div
           ref={popoverRef}
-          className="fixed z-[9999] bg-card rounded-xl shadow-2xl border border-border w-[210px] overflow-hidden"
+          className="fixed z-[9999] bg-card rounded-xl shadow-xl border border-border w-[210px] overflow-hidden"
           style={{ top: coords.top, left: coords.left }}
         >
           <div className="px-2 pt-2 pb-1">

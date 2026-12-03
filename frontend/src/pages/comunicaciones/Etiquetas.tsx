@@ -55,7 +55,7 @@ export function Etiquetas() {
 
       {showNewLabel && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setShowNewLabel(false)} />
+          <div className="absolute inset-0 bg-brand-900/50" onClick={() => setShowNewLabel(false)} />
           <div className="relative bg-card text-card-foreground rounded-2xl shadow-xl w-full max-w-sm mx-4 p-6">
             <h3 className="text-base font-semibold text-foreground mb-1">Nueva etiqueta</h3>
             <p className="text-xs text-muted-foreground mb-5">Crea una etiqueta para clasificar conversaciones</p>
@@ -136,7 +136,7 @@ export function Etiquetas() {
 
       {editingLabel && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setEditingLabel(null)} />
+          <div className="absolute inset-0 bg-brand-900/50" onClick={() => setEditingLabel(null)} />
           <div className="relative bg-card text-card-foreground rounded-2xl shadow-xl w-full max-w-sm mx-4 p-6">
             <h3 className="text-base font-semibold text-foreground mb-1">Editar etiqueta</h3>
             <p className="text-xs text-muted-foreground mb-5">Modifica las propiedades de la etiqueta</p>

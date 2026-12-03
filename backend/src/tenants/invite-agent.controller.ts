@@ -22,6 +22,7 @@ import { MailService } from '../mail/mail.service';
 import { ConfigService } from '@nestjs/config';
 import { TenantRole, isAdminRole } from '../users/enums/tenant-role.enum';
 import { TenantsService } from './tenants.service';
+import { NotificationsService } from '../notifications/notifications.service';
 
 @Controller('tenants')
 @UseGuards(JwtAuthGuard, TenantAccessGuard)
@@ -36,6 +37,7 @@ export class InviteAgentController {
     private readonly mailService: MailService,
     private readonly configService: ConfigService,
     private readonly authService: AuthService,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
   /** Invitar y reenviar invitaciones es de administradores (un agente o viewer no puede invitar admins). */
@@ -124,6 +126,8 @@ export class InviteAgentController {
         await this.userTenantRepo.save(ut);
       }
 
+      // Aviso en tiempo real: la invitación aparece sin recargar la página
+      this.notificationsService.notifyInvitesChanged(user.id);
       // Send access notification
       await this.mailService.sendTenantAccess({
         to: email,

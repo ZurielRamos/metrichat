@@ -77,7 +77,7 @@ export const MessageBubble = memo(function MessageBubble({
           </div>
         </div>
       )}
-      <div className={`${msg.messageType === "template" ? "max-w-[320px]" : msg.direction === "outbound" ? "max-w-[min(70%,400px)]" : "max-w-[min(40%,300px)]"} px-4 py-2.5 rounded-2xl text-sm break-words transition-shadow ${isActiveMatch ? "ring-2 ring-amber-400 ring-offset-1" : ""} ${msg.messageType === "template" ? "bg-green-50/90 border border-green-200 text-gray-800 dark:bg-green-500/10 dark:border-green-500/25 dark:text-green-50 rounded-br-md backdrop-blur-sm" : msg.messageType === "note" ? "bg-yellow-100/90 border border-yellow-200 text-yellow-900 dark:bg-yellow-500/10 dark:border-yellow-500/25 dark:text-yellow-100 rounded-br-md backdrop-blur-sm" : msg.direction === "outbound" ? "bg-brand-600/90 text-white rounded-br-md backdrop-blur-sm" : "bg-white/90 border border-gray-200 text-gray-800 dark:bg-secondary dark:border-border dark:text-secondary-foreground rounded-bl-md backdrop-blur-sm"}`}>
+      <div className={`${msg.messageType === "template" ? "max-w-[320px]" : msg.direction === "outbound" ? "max-w-[min(70%,400px)]" : "max-w-[min(40%,300px)]"} px-4 py-2.5 rounded-2xl text-sm break-words transition-shadow ${isActiveMatch ? "ring-2 ring-amber-400 ring-offset-1" : ""} ${msg.messageType === "template" ? "bg-green-50/90 border border-green-200 text-gray-800 dark:bg-green-500/10 dark:border-green-500/25 dark:text-green-50 rounded-br-md" : msg.messageType === "note" ? "bg-yellow-100/90 border border-yellow-200 text-yellow-900 dark:bg-yellow-500/10 dark:border-yellow-500/25 dark:text-yellow-100 rounded-br-md" : msg.direction === "outbound" ? "bg-brand-600/90 text-white rounded-br-md" : "bg-white/90 border border-gray-200 text-gray-800 dark:bg-secondary dark:border-border dark:text-secondary-foreground rounded-bl-md"}`}>
         {msg.messageType === "template" && <TemplateBubble msg={msg} />}
         {msg.messageType === "flow" && <FlowCompletedChip msg={msg} />}
         {msg.messageType === "note" && (
@@ -196,7 +196,7 @@ function ChatImage({ src, alt }: { src: string; alt: string }) {
   return (
     <div className="relative rounded-lg overflow-hidden mb-1 cursor-pointer max-w-full" onClick={() => window.open(src, "_blank")}>
       {!loaded && (
-        <div className="w-48 h-36 bg-muted backdrop-blur-sm flex items-center justify-center animate-pulse rounded-lg">
+        <div className="w-48 h-36 bg-muted flex items-center justify-center animate-pulse rounded-lg">
           <Image className="h-6 w-6 text-muted-foreground" />
         </div>
       )}

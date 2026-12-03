@@ -10,7 +10,6 @@ import {
 } from 'typeorm';
 import { Inbox } from './inbox.entity';
 import { ClientRecord } from '../records/record.entity';
-import { BotFlowState } from '../bots/bot.entity';
 import type { ConversationFlowState } from '../conversation-flows/conversation-flow.entity';
 
 @Entity('conversations')
@@ -75,15 +74,15 @@ export class Conversation {
   @Column({ name: 'ad_platform', type: 'varchar', length: 20, nullable: true })
   adPlatform: string | null;
 
-  // Bot control: active | paused | handed_off
+  // Control de la automatización (flujos): active | paused | handed_off
   @Column({ name: 'bot_status', type: 'varchar', length: 20, default: 'active' })
   botStatus: string;
 
-  // Sequential flow state tracking
+  /** @deprecated Estado del bot secuencial (módulo eliminado). Se conserva la columna; ya no se usa. */
   @Column({ name: 'bot_flow_state', type: 'jsonb', nullable: true })
-  botFlowState: BotFlowState | null;
+  botFlowState: Record<string, any> | null;
 
-  // Whether user has given consent for this conversation
+  /** @deprecated Consentimiento del bot (módulo eliminado). Se conserva la columna; ya no se usa. */
   @Column({ name: 'bot_consent_given', type: 'boolean', default: false })
   botConsentGiven: boolean;
 

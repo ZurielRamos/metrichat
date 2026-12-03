@@ -14,7 +14,7 @@ interface Props {
 }
 
 export function TestEmailModal({ open, onClose, subject, html }: Props) {
-  // En plantillas globales la ruta trae inboxId = "global", que no es una bandeja real.
+  // En plantillas globales la ruta trae inboxId = "global", que no es un canal real.
   const { slug, inboxId: routeInboxId } = useParams();
   const { user } = useAuth();
   const tenantId = user?.tenantRoles.find((tr) => tr.tenant.slug === slug)?.tenantId;
@@ -28,7 +28,7 @@ export function TestEmailModal({ open, onClose, subject, html }: Props) {
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<{ success: boolean; error?: string } | null>(null);
 
-  // Carga las bandejas de email con SMTP configurado (las únicas desde las que se puede enviar la prueba)
+  // Carga los canales de email con SMTP configurado (los únicos desde los que se puede enviar la prueba)
   useEffect(() => {
     if (!open || !tenantId) return;
     let cancelled = false;
@@ -87,8 +87,8 @@ export function TestEmailModal({ open, onClose, subject, html }: Props) {
 
   return (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative bg-card rounded-2xl shadow-2xl border border-border w-[440px] max-h-[80vh] overflow-hidden flex flex-col" style={{ animation: "slideIn 0.2s cubic-bezier(0.16, 1, 0.3, 1)" }}>
+      <div className="absolute inset-0 bg-brand-900/50" onClick={onClose} />
+      <div className="relative bg-card rounded-2xl shadow-xl border border-border w-[440px] max-h-[80vh] overflow-hidden flex flex-col" style={{ animation: "slideIn 0.2s cubic-bezier(0.16, 1, 0.3, 1)" }}>
         <style>{`@keyframes slideIn { from { opacity: 0; transform: scale(0.95) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }`}</style>
 
         {/* Header */}
@@ -106,14 +106,14 @@ export function TestEmailModal({ open, onClose, subject, html }: Props) {
         <div className="overflow-y-auto px-5 py-4 space-y-4">
           {/* Inbox selector */}
           <div>
-            <label className="block text-[10px] font-medium text-muted-foreground uppercase mb-1">Enviar desde la bandeja</label>
+            <label className="block text-[10px] font-medium text-muted-foreground uppercase mb-1">Enviar desde el canal</label>
             {loadingInboxes ? (
               <div className="flex items-center gap-2 text-xs text-muted-foreground py-2">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" /> Cargando bandejas...
+                <Loader2 className="h-3.5 w-3.5 animate-spin" /> Cargando canales...
               </div>
             ) : inboxes.length === 0 ? (
               <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-                No hay bandejas de email con SMTP configurado. Configura una en Canales para poder enviar pruebas.
+                No hay canales de email con SMTP configurado. Configura uno en Canales para poder enviar pruebas.
               </p>
             ) : (
               <DropdownSelect

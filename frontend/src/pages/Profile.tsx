@@ -5,7 +5,7 @@ import { User, Pencil, X, Upload, Loader2, Eye, EyeOff, Lock, Mail, Key, Copy, C
 import { Button } from "@/components/ui/button";
 import { ImageCropper } from "@/components/ImageCropper";
 import { useAuth } from "@/context/AuthContext";
-import headerBg from "@/assets/header-background.jpg";
+import { HEADER_BG } from "@/lib/backgrounds";
 import axios from "axios";
 
 const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || "/api" });
@@ -226,7 +226,7 @@ export function Profile() {
       <div
         className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl"
         style={{
-          backgroundImage: `url(${headerBg})`,
+          backgroundImage: HEADER_BG,
           backgroundSize: "cover",
           backgroundPosition: "center",
         }}
@@ -283,7 +283,7 @@ export function Profile() {
                 ) : (
                   <span className="text-lg font-bold text-white">{initials}</span>
                 )}
-                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center rounded-full">
+                <div className="absolute inset-0 bg-brand-900/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center rounded-full">
                   <Pencil className="h-4 w-4 text-white" />
                 </div>
               </button>
@@ -423,13 +423,13 @@ export function Profile() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/40 z-50"
+              className="fixed inset-0 bg-brand-900/50 z-50"
               onClick={closeEdit}
             />
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              initial={{ opacity: 0, scale: 0.96, y: 16 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.15, ease: "easeIn" } }}
               transition={{ duration: 0.2, ease: "easeOut" }}
               className="fixed inset-0 z-50 flex items-center justify-center p-4"
             >
@@ -613,13 +613,13 @@ export function Profile() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/40 z-50"
+              className="fixed inset-0 bg-brand-900/50 z-50"
               onClick={() => setShowRegenerateModal(false)}
             />
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              initial={{ opacity: 0, scale: 0.96, y: 16 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.15, ease: "easeIn" } }}
               transition={{ duration: 0.2, ease: "easeOut" }}
               className="fixed inset-0 z-50 flex items-center justify-center p-4"
             >

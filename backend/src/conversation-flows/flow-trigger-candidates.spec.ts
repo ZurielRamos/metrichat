@@ -108,7 +108,6 @@ describe('findTriggerCandidates', () => {
     {} as any,
     {} as any,
     {} as any,
-    {} as any,
   );
   const now = new Date('2025-01-10T15:00:00Z'); // viernes 10:00 Bogotá
 

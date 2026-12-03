@@ -5,6 +5,9 @@ import './index.css'
 import App from './App.tsx'
 import { ThemeProvider } from './context/ThemeContext.tsx'
 import { BrandingProvider } from './context/BrandingContext.tsx'
+import { installModalBackdropGuard } from './lib/modalGuard'
+
+installModalBackdropGuard()
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '184434314249-50qqpe7sqj1a2qtn319git947v0ohi8u.apps.googleusercontent.com';
 

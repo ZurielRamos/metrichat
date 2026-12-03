@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import headerBg from "@/assets/header-background.jpg";
+import { HEADER_BG } from "@/lib/backgrounds";
 import {
   Users,
   Search,
@@ -157,7 +157,7 @@ export function AdminUsers() {
       <div
         className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl"
         style={{
-          backgroundImage: `url(${headerBg})`,
+          backgroundImage: HEADER_BG,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
         }}
@@ -370,15 +370,15 @@ export function AdminUsers() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+              className="fixed inset-0 bg-brand-900/50 flex items-center justify-center z-50 p-4"
               onClick={() => { setShowForm(false); resetForm(); }}
             >
               <motion.div
-                initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                initial={{ opacity: 0, scale: 0.96, y: 16 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                className="rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-white/30 shadow-2xl bg-white/80"
+                exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.15, ease: "easeIn" } }}
+                transition={{ type: "spring", stiffness: 380, damping: 30, mass: 0.8 }}
+                className="rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-white/30 shadow-xl bg-white/80"
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="flex items-center justify-between p-6 border-b border-border">
@@ -601,13 +601,13 @@ export function AdminUsers() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="fixed inset-0 bg-black/40 z-50"
+                className="fixed inset-0 bg-brand-900/50 z-50"
                 onClick={() => setEditingUser(null)}
               />
               <motion.div
-                initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                initial={{ opacity: 0, scale: 0.96, y: 16 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95, y: 20 }}
+                exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.15, ease: "easeIn" } }}
                 transition={{ duration: 0.2, ease: "easeOut" }}
                 className="fixed inset-0 z-50 flex items-center justify-center p-4"
               >
@@ -854,15 +854,15 @@ function TenantsManagementModal({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.2 }}
-      className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+      className="fixed inset-0 bg-brand-900/50 flex items-center justify-center z-50 p-4"
       onClick={onClose}
     >
       <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 20 }}
+        initial={{ opacity: 0, scale: 0.96, y: 16 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: 20 }}
-        transition={{ type: "spring", stiffness: 400, damping: 30 }}
-        className="rounded-2xl w-full max-w-md max-h-[80vh] overflow-y-auto border border-white/30 shadow-2xl bg-white/80"
+        exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.15, ease: "easeIn" } }}
+        transition={{ type: "spring", stiffness: 380, damping: 30, mass: 0.8 }}
+        className="rounded-2xl w-full max-w-md max-h-[80vh] overflow-y-auto border border-white/30 shadow-xl bg-white/80"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

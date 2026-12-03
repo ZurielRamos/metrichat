@@ -1,4 +1,3 @@
-import { ProjectProspectsService } from '../reclutamiento/project-prospects.service';
 import { withMessagingAccount } from './whatsapp-messaging-account.util';
 import { withOtpButtonComponents } from './whatsapp-otp-button.util';
 import {
@@ -15,7 +14,6 @@ import {
   resolveThreadContact,
   unixToDate,
 } from './whatsapp-coexistence.util';
-import { ProjectFilter, applyProjectFilter } from './conversation-project-filter';
 import {
   Injectable,
   Inject,
@@ -48,8 +46,6 @@ import {
   hasAttributionData,
 } from '../conversions/conversions.service';
 import { customDataText } from '../records/sql-safe';
-import { BotsService } from '../bots/bots.service';
-import { SequentialFlowEngine } from '../bots/sequential-flow.engine';
 import { Activity } from '../records/activity.entity';
 import { CampaignSendLog } from '../campaigns/campaign-send-log.entity';
 import { CampaignSend } from '../campaigns/campaign-send.entity';
@@ -150,11 +146,6 @@ export interface ConvListOpts {
    * con AND.
    */
   recordFilters?: Array<{ field: string; operator: string; value: string }>;
-  /**
-   * Contactos que están en alguno de estos proyectos de reclutamiento. Con
-   * `statuses`, solo los que tienen ese estado en el proyecto; vacío = todos.
-   */
-  projectFilter?: ProjectFilter;
 }
 export type SendMessageOptions = {
   /** Id generado por el cliente para hacer el envío idempotente. */
@@ -250,8 +241,6 @@ function templateNameOf(msg: {
 
 @Injectable()
 export class ChatsService {
-  // Debounce timers for bot replies (conversationId -> timeout)
-  private botReplyTimers = new Map<string, NodeJS.Timeout>();
   // Candados por external_id de mensajes entrantes de Meta. Serializan el
   // procesamiento de un MISMO mensaje cuando Meta reenvía el webhook duplicado
   // (reintentos/eventos duplicados, común con botones/interactive). Sin esto, el
@@ -310,8 +299,6 @@ export class ChatsService {
     private readonly webhooksService: WebhooksService,
     private readonly notificationsService: NotificationsService,
     private readonly conversionsService: ConversionsService,
-    private readonly botsService: BotsService,
-    private readonly sequentialFlowEngine: SequentialFlowEngine,
     @InjectRepository(Activity)
     private readonly activityRepo: Repository<Activity>,
     @InjectRepository(CampaignSendLog)
@@ -337,8 +324,6 @@ export class ChatsService {
     private readonly flowStartsService: FlowStartsService,
     @InjectRepository(Campaign)
     private readonly campaignRepo: Repository<Campaign>,
-    @Optional()
-    private readonly projectProspects?: ProjectProspectsService,
     @Optional()
     private readonly recordLists?: RecordListsService,
   ) {}
@@ -496,7 +481,6 @@ export class ChatsService {
       userId?: string;
       search?: string;
       recordFilters?: Array<{ field: string; operator: string; value: string }>;
-      projectFilter?: { projectIds: string[]; statuses: string[] };
       limit: number;
       offset: number;
     },
@@ -515,7 +499,6 @@ export class ChatsService {
       userId: opts.userId,
       search: opts.search,
       recordFilters: opts.recordFilters,
-      projectFilter: opts.projectFilter,
     };
     const conversationsPromise =
       opts.inboxIds && opts.inboxIds.length > 0
@@ -767,37 +750,6 @@ export class ChatsService {
     return inbox;
   }
 
-  /**
-   * Regla A: un tenant solo puede estar vinculado a UNA WABA.
-   *
-   * Verifica que, al conectar un número de WhatsApp, el tenant no tenga ya
-   * otro inbox de WhatsApp vinculado a una WABA distinta. Un mismo tenant SÍ
-   * puede tener varios números/inboxes de la MISMA WABA (por eso solo se
-   * rechaza cuando el `wabaId` existente es diferente). Varios tenants pueden
-   * compartir la misma WABA; esta regla no lo impide.
-   *
-   * @param currentInboxId Inbox que se está conectando (se excluye de la
-   *   comparación para permitir reconectar el mismo número).
-   */
-  private async assertSingleWabaPerTenant(
-    tenantId: string,
-    wabaId: string,
-    currentInboxId: string,
-  ): Promise<void> {
-    const whatsappInboxes = await this.inboxRepo.find({
-      where: { tenantId, channel: 'whatsapp' },
-    });
-    const conflict = whatsappInboxes.find(
-      (i) => i.id !== currentInboxId && i.wabaId && i.wabaId !== wabaId,
-    );
-    if (conflict) {
-      throw new BadRequestException(
-        `Este tenant ya está vinculado a la WABA ${conflict.wabaId}. ` +
-          `No se puede conectar un número de una WABA distinta (${wabaId}).`,
-      );
-    }
-  }
-
   async getTenantByInboxId(inboxId: string): Promise<{ slug: string } | null> {
     const inbox = await this.inboxRepo.findOne({
       where: { id: inboxId },
@@ -1038,15 +990,6 @@ export class ChatsService {
   ): Promise<Inbox> {
     const inbox = await this.findInboxById(inboxId);
 
-    // Regla A: el tenant solo puede estar vinculado a una WABA.
-    if (data.wabaId) {
-      await this.assertSingleWabaPerTenant(
-        inbox.tenantId,
-        data.wabaId,
-        inbox.id,
-      );
-    }
-
     inbox.accessToken = data.accessToken;
     inbox.status = 'connected';
 
@@ -1193,9 +1136,15 @@ export class ChatsService {
     }
   }
 
+  /**
+   * `hints` son los IDs que Meta entrega al navegador al terminar el Embedded Signup. Llegan del
+   * cliente, así que solo se usan si coinciden con lo que Meta confirma para este token; si no,
+   * se ignoran. Sirven para no quedarse con el primer número de la cuenta cuando tiene varios.
+   */
   async handleWhatsAppEmbeddedSignup(
     code: string,
     inboxId: string,
+    hints: { phoneNumberId?: string; wabaId?: string } = {},
   ): Promise<Inbox> {
     const appId = this.configService.get<string>('META_APP_ID');
     const appSecret = this.configService.get<string>('META_APP_SECRET');
@@ -1244,7 +1193,12 @@ export class ChatsService {
       const waScope = granularScopes.find(
         (s: any) => s.scope === 'whatsapp_business_management',
       );
-      if (waScope?.target_ids?.length > 0) wabaId = waScope.target_ids[0];
+      if (waScope?.target_ids?.length > 0) {
+        wabaId =
+          hints.wabaId && waScope.target_ids.includes(hints.wabaId)
+            ? hints.wabaId
+            : waScope.target_ids[0];
+      }
 
       const msgScope = granularScopes.find(
         (s: any) => s.scope === 'whatsapp_business_messaging',
@@ -1262,10 +1216,11 @@ export class ChatsService {
         );
         const phonesData = await phonesRes.json();
         if (phonesData.data?.length > 0) {
-          phoneNumberId = phonesData.data[0].id;
-          phoneDisplay =
-            phonesData.data[0].display_phone_number ||
-            phonesData.data[0].verified_name;
+          const chosen =
+            phonesData.data.find((p: any) => p.id === hints.phoneNumberId) ??
+            phonesData.data[0];
+          phoneNumberId = chosen.id;
+          phoneDisplay = chosen.display_phone_number || chosen.verified_name;
         }
       }
 
@@ -1283,10 +1238,6 @@ export class ChatsService {
 
     const inbox = await this.findInboxById(inboxId);
 
-    // Regla A: el tenant solo puede estar vinculado a una WABA.
-    if (wabaId) {
-      await this.assertSingleWabaPerTenant(inbox.tenantId, wabaId, inbox.id);
-    }
 
     inbox.accessToken = accessToken;
     inbox.wabaId = wabaId;
@@ -1301,6 +1252,12 @@ export class ChatsService {
     const isCoexistence = phoneNumberId
       ? await this.isPhoneOnBusinessApp(phoneNumberId, accessToken)
       : false;
+    // Un número de API que Meta deja «pendiente» todavía no puede enviar ni recibir: el canal
+    // queda pendiente hasta registrarlo con el PIN (ese paso lo marca como conectado).
+    if (phoneNumberId && !isCoexistence) {
+      const phoneStatus = await this.getPhoneNumberStatus(phoneNumberId, accessToken);
+      if (phoneStatus === 'PENDING') inbox.status = 'pending';
+    }
     if (isCoexistence) {
       const coexistence: CoexistenceMetadata = {
         enabled: true,
@@ -1335,6 +1292,23 @@ export class ChatsService {
     return saved;
   }
 
+  /** Estado del número en Meta (CONNECTED, PENDING...), o null si no se pudo leer. */
+  private async getPhoneNumberStatus(
+    phoneNumberId: string,
+    accessToken: string,
+  ): Promise<string | null> {
+    try {
+      const res = await fetch(
+        `https://graph.facebook.com/v21.0/${phoneNumberId}?fields=status`,
+        { headers: { Authorization: `Bearer ${accessToken}` } },
+      );
+      const data = await res.json().catch(() => ({}));
+      return typeof data?.status === 'string' ? data.status : null;
+    } catch (err) {
+      console.warn('[WhatsApp Embedded] No se pudo leer el estado del número:', err);
+      return null;
+    }
+  }
   /**
    * True si el número está en uso a la vez en la app WhatsApp Business y en la
    * Cloud API (`is_on_biz_app`).
@@ -1915,7 +1889,7 @@ export class ChatsService {
   /**
    * `smb_message_echoes`: mensajes que el negocio envía desde la app WhatsApp
    * Business o un dispositivo vinculado. Se guardan como salientes. No se
-   * ejecutan bots, automatizaciones ni plantillas: no son mensajes del contacto.
+   * ejecutan flujos, automatizaciones ni plantillas: no son mensajes del contacto.
    */
   private async handleWhatsAppMessageEchoes(value: any): Promise<void> {
     const inbox = await this.findWhatsAppInboxByPhoneNumberId(
@@ -2691,7 +2665,7 @@ export class ChatsService {
     // conversación (conversación nueva, o existente pero sin mensajes previos)
     // y el canal tiene configurada una plantilla de bienvenida activa, se
     // envía automáticamente. Devuelve true si se envió, en cuyo caso se
-    // SUPRIME el bot en este primer turno: el bot responde del 2º mensaje.
+    // SUPRIME los flujos en este primer turno: responden desde el 2º mensaje.
     let welcomeSent = false;
     if (isNewConversation) {
       welcomeSent = await this.sendFirstMessageTemplate(
@@ -2703,10 +2677,10 @@ export class ChatsService {
       });
     }
 
-    // Trigger bot auto-reply if a bot is assigned (salvo que ya se haya
+    // Flujos conversacionales (salvo que ya se haya
     // enviado la plantilla de bienvenida en este primer turno).
     if (!welcomeSent) {
-      this.scheduleBotReply(inbox, conversation, content, {
+      this.handleInboundAutomation(inbox, conversation, content, {
         messageType,
         mediaUrl,
         mediaMimeType,
@@ -2723,7 +2697,7 @@ export class ChatsService {
             : null,
         },
       }).catch((err) => {
-        console.error('[Bot Auto-Reply] Failed:', err?.message || err);
+        console.error('[Automation] Failed:', err?.message || err);
       });
     }
   }
@@ -3781,8 +3755,8 @@ export class ChatsService {
     this.chatsGateway.emitNewMessage(inbox.tenantId, conversation.id, message);
     this.chatsGateway.emitConversationUpdate(inbox.tenantId, conversation);
 
-    // Trigger bot auto-reply if a bot is assigned (quick_reply.payload = botón de un flujo)
-    this.scheduleBotReply(inbox, conversation, content, {
+    // Flujos conversacionales (quick_reply.payload = botón de un flujo)
+    this.handleInboundAutomation(inbox, conversation, content, {
       messageType,
       mediaUrl,
       interactivePayload: event.message.quick_reply?.payload || null,
@@ -3928,8 +3902,8 @@ export class ChatsService {
     this.chatsGateway.emitNewMessage(inbox.tenantId, conversation.id, message);
     this.chatsGateway.emitConversationUpdate(inbox.tenantId, conversation);
 
-    // Trigger bot auto-reply if a bot is assigned (quick_reply.payload = botón de un flujo)
-    this.scheduleBotReply(inbox, conversation, content, {
+    // Flujos conversacionales (quick_reply.payload = botón de un flujo)
+    this.handleInboundAutomation(inbox, conversation, content, {
       messageType,
       mediaUrl,
       interactivePayload: msg.quick_reply?.payload || null,
@@ -4588,7 +4562,7 @@ export class ChatsService {
     conversation: Conversation,
     lastMessage = '',
   ): Promise<FlowContext> {
-    const [record, inboundCount, projects] = await Promise.all([
+    const [record, inboundCount] = await Promise.all([
       conversation.recordId
         ? this.clientRecordRepo.findOne({
             where: { id: conversation.recordId },
@@ -4598,12 +4572,6 @@ export class ChatsService {
       this.messageRepo.count({
         where: { conversationId: conversation.id, direction: 'inbound' },
       }),
-      // Proyectos de reclutamiento del contacto (condiciones de proyecto).
-      this.projectProspects
-        ? this.projectProspects
-            .flowMemberships(inbox.tenantId, conversation.recordId)
-            .catch(() => ({}) as Record<string, { status: string; role: string }>)
-        : Promise.resolve({} as Record<string, { status: string; role: string }>),
     ]);
     return {
       contactName: conversation.contactName,
@@ -4616,13 +4584,8 @@ export class ChatsService {
       conversationStatus: conversation.status,
       inboundCount,
       hasContact: !!record,
-      projects,
       // Nodo «Generación IA»: solo se consultan si el nodo los pide.
       recentMessages: (limit) => this.flowRecentMessages(conversation.id, limit),
-      projectNames: (ids) =>
-        this.projectProspects
-          ? this.projectProspects.projectNames(inbox.tenantId, ids)
-          : Promise.resolve({}),
       // La paginación «Más opciones» solo aplica a WhatsApp Cloud nativo.
       whatsappCloud:
         inbox.channel === 'whatsapp' && !isBridgeActive(inbox.metadata),
@@ -4717,16 +4680,6 @@ export class ChatsService {
           err?.message || err,
         ),
       );
-    }
-    // Agregar a proyecto / cambiar estado: se aplican después del contacto y se
-    // explican con una nota interna (también lo que no se pudo hacer).
-    if (effects.projectActions?.length && this.projectProspects) {
-      const notes = await this.projectProspects
-        .applyFlowActions(inbox.tenantId, conversation.recordId, effects.projectActions)
-        .catch((err) => [`Flujo: no se pudieron aplicar las acciones de proyecto (${err?.message || 'error'}).`]);
-      for (const note of notes) {
-        await this.createSystemNote(conversation.id, `📁 ${note}`, inbox.tenantId).catch(() => undefined);
-      }
     }
     // Sincronizar el objeto del pipeline para que un save posterior no pise el estado.
     Object.assign(conversationRef, {
@@ -5238,9 +5191,8 @@ export class ChatsService {
     });
   }
 
-  // === BOT AUTO-REPLY ===
-
-  private async scheduleBotReply(
+  // === AUTOMATIZACIÓN DE MENSAJES ENTRANTES (flujos conversacionales) ===
+  private async handleInboundAutomation(
     inbox: Inbox,
     conversation: any,
     content: string | null,
@@ -5252,9 +5204,7 @@ export class ChatsService {
       flowSignals?: FlowInboundSignals;
     },
   ): Promise<void> {
-    // Los flujos conversacionales tienen prioridad sobre el bot: si un flujo
-    // atiende el mensaje, el bot no responde en este turno.
-    const flowHandled = await this.runConversationFlows(
+    await this.runConversationFlows(
       inbox,
       conversation,
       content,
@@ -5273,831 +5223,6 @@ export class ChatsService {
       console.error('[ConversationFlow] Failed:', err?.message || err);
       return false;
     });
-    if (flowHandled) {
-      const pending = this.botReplyTimers.get(conversation.id);
-      if (pending) {
-        clearTimeout(pending);
-        this.botReplyTimers.delete(conversation.id);
-      }
-      return;
-    }
-
-    if (!inbox.botId) return;
-
-    // Allow through if there's text content OR if there's media
-    const hasMedia =
-      mediaInfo?.messageType &&
-      mediaInfo.messageType !== 'text' &&
-      mediaInfo.mediaUrl;
-    if (!content && !hasMedia) return;
-
-    const bot = await this.botsService.findOne(inbox.botId);
-    if (!bot || bot.status !== 'active') return;
-
-    // If it's a media-only message (no text), check if bot has media handling configured
-    if (!content && hasMedia) {
-      const mediaHandling = bot.mediaHandling;
-      if (!mediaHandling) return; // No media config = ignore
-      const mType = mediaInfo!.messageType!;
-      const mode =
-        mType === 'image'
-          ? mediaHandling.image
-          : mType === 'audio' || mType === 'ptt'
-            ? mediaHandling.audio
-            : mType === 'document' || mType === 'video'
-              ? mediaHandling.document
-              : null;
-      if (!mode || mode === 'ignore') return;
-    }
-
-    const delay = (bot.replyDelay ?? 4) * 1000; // default 4 seconds
-
-    // If delay is 0, respond immediately
-    if (delay <= 0) {
-      return this.triggerBotReply(inbox, conversation, content, mediaInfo);
-    }
-
-    const conversationId = conversation.id;
-
-    // Cancel existing timer for this conversation
-    const existing = this.botReplyTimers.get(conversationId);
-    if (existing) clearTimeout(existing);
-
-    // Set new timer
-    const timer = setTimeout(() => {
-      this.botReplyTimers.delete(conversationId);
-      this.triggerBotReply(inbox, conversation, content, mediaInfo).catch(
-        (err) => {
-          console.error(
-            '[Bot Auto-Reply] Debounced reply failed:',
-            err?.message || err,
-          );
-        },
-      );
-    }, delay);
-
-    this.botReplyTimers.set(conversationId, timer);
-  }
-
-  private async triggerBotReply(
-    inbox: Inbox,
-    conversation: any,
-    inboundContent: string | null,
-    mediaInfo?: {
-      messageType?: string;
-      mediaUrl?: string | null;
-      mediaMimeType?: string | null;
-    },
-  ): Promise<void> {
-    if (!inbox.botId) return;
-    // Allow through if there's content OR media
-    const hasMedia =
-      mediaInfo?.messageType &&
-      mediaInfo.messageType !== 'text' &&
-      mediaInfo.mediaUrl;
-    if (!inboundContent && !hasMedia) return;
-
-    try {
-      // Verify bot exists and is active
-      const bot = await this.botsService.findOne(inbox.botId);
-      if (!bot || bot.status !== 'active') return;
-
-      // Check conversation bot status
-      if (conversation.botStatus === 'handed_off') return;
-
-      // Check credits before calling AI
-      try {
-        const balance = await this.billingService.getBalance(inbox.tenantId);
-        if (balance && balance.available <= 0) {
-          await this.createSystemNote(
-            conversation.id,
-            '⚠️ Bot pausado: créditos insuficientes.',
-            inbox.tenantId,
-          );
-          conversation.botStatus = 'paused';
-          await this.conversationRepo.save(conversation);
-          return;
-        }
-      } catch {}
-
-      // Check bot schedule
-      if (bot.schedule?.enabled) {
-        const now = new Date();
-        const tz = bot.schedule.timezone || 'America/Bogota';
-        const localTime = new Date(
-          now.toLocaleString('en-US', { timeZone: tz }),
-        );
-        const dayNames = [
-          'domingo',
-          'lunes',
-          'martes',
-          'miercoles',
-          'jueves',
-          'viernes',
-          'sabado',
-        ];
-        const dayConfig = bot.schedule.days?.[dayNames[localTime.getDay()]];
-
-        if (!dayConfig?.active) {
-          if (bot.schedule.offMessage)
-            await this.sendMessage(
-              conversation.id,
-              bot.schedule.offMessage,
-              'text',
-              undefined,
-            );
-          return;
-        }
-
-        const currentMinutes =
-          localTime.getHours() * 60 + localTime.getMinutes();
-        const [startH, startM] = (dayConfig.start || '00:00')
-          .split(':')
-          .map(Number);
-        const [endH, endM] = (dayConfig.end || '23:59').split(':').map(Number);
-        const startMinutes = startH * 60 + startM;
-        const endMinutes = endH * 60 + endM;
-
-        if (currentMinutes < startMinutes || currentMinutes > endMinutes) {
-          if (bot.schedule.offMessage)
-            await this.sendMessage(
-              conversation.id,
-              bot.schedule.offMessage,
-              'text',
-              undefined,
-            );
-          return;
-        }
-      }
-
-      // Check rate limit
-      if (bot.rateLimit && bot.rateLimit.maxMessages > 0) {
-        const windowStart = new Date(
-          Date.now() - bot.rateLimit.windowMinutes * 60 * 1000,
-        );
-        const recentBotMessages = await this.messageRepo.count({
-          where: {
-            conversationId: conversation.id,
-            direction: 'outbound',
-            botId: inbox.botId,
-            createdAt: MoreThan(windowStart),
-          },
-        });
-        if (recentBotMessages >= bot.rateLimit.maxMessages) {
-          if (bot.rateLimit.limitMessage)
-            await this.sendMessage(
-              conversation.id,
-              bot.rateLimit.limitMessage,
-              'text',
-              undefined,
-            );
-          return;
-        }
-      }
-
-      // Check handoff keywords
-      if (
-        bot.handoffKeywords &&
-        bot.handoffKeywords.length > 0 &&
-        inboundContent
-      ) {
-        const lowerContent = inboundContent.toLowerCase();
-        const triggered = bot.handoffKeywords.some((kw) =>
-          lowerContent.includes(kw.toLowerCase()),
-        );
-        if (triggered) {
-          // Hand off to human
-          conversation.botStatus = 'handed_off';
-          await this.conversationRepo.save(conversation);
-
-          const handoffMsg =
-            bot.handoffMessage ||
-            'Te conecto con un agente humano. Un momento por favor.';
-          await this.sendMessage(
-            conversation.id,
-            handoffMsg,
-            'text',
-            undefined,
-          );
-          await this.createSystemNote(
-            conversation.id,
-            '🤖→👤 Bot desactivado: el contacto pidió un agente humano.',
-            inbox.tenantId,
-          );
-          return;
-        }
-      }
-
-      // Check max bot messages limit
-      if (bot.maxBotMessages > 0) {
-        const botMessageCount = await this.messageRepo.count({
-          where: {
-            conversationId: conversation.id,
-            direction: 'outbound',
-            botId: inbox.botId,
-          },
-        });
-        if (botMessageCount >= bot.maxBotMessages) {
-          conversation.botStatus = 'paused';
-          await this.conversationRepo.save(conversation);
-          await this.createSystemNote(
-            conversation.id,
-            `🤖 Bot pausado: se alcanzó el límite de ${bot.maxBotMessages} mensajes.`,
-            inbox.tenantId,
-          );
-          return;
-        }
-      }
-
-      // === MEDIA HANDLING ===
-      const hasMediaMsg =
-        mediaInfo?.messageType &&
-        mediaInfo.messageType !== 'text' &&
-        mediaInfo.mediaUrl;
-      let mediaContentForBot: string | null = null;
-      let mediaUsage: {
-        prompt_tokens: number;
-        completion_tokens: number;
-      } | null = null;
-
-      if (hasMediaMsg && bot.mediaHandling) {
-        const mType = mediaInfo!.messageType!;
-        const mode =
-          mType === 'image'
-            ? bot.mediaHandling.image
-            : mType === 'audio' || mType === 'ptt'
-              ? bot.mediaHandling.audio
-              : mType === 'document' || mType === 'video'
-                ? bot.mediaHandling.document
-                : 'ignore';
-
-        if (mode === 'ignore') {
-          // Do nothing for this media type
-          if (!inboundContent) return;
-        } else if (mode === 'acknowledge') {
-          // Send a canned response and stop
-          const ackMsg =
-            bot.mediaHandling.acknowledgeMessage ||
-            this.getDefaultAcknowledgeMessage(mType);
-          await this.sendMessage(conversation.id, ackMsg, 'text', undefined);
-          return;
-        } else if (mode === 'forward') {
-          // Hand off to a human agent
-          conversation.botStatus = 'handed_off';
-          await this.conversationRepo.save(conversation);
-          const fwdMsg =
-            bot.mediaHandling.forwardMessage ||
-            'Te conecto con un agente para que pueda revisar tu archivo.';
-          await this.sendMessage(conversation.id, fwdMsg, 'text', undefined);
-          await this.createSystemNote(
-            conversation.id,
-            `🤖→👤 Bot desactivado: se recibió un archivo (${mType}) que requiere atención humana.`,
-            inbox.tenantId,
-          );
-          return;
-        } else if (mode === 'describe' && mType === 'image') {
-          // Use vision model to describe the image
-          try {
-            const result = await this.botsService.describeImage(
-              mediaInfo!.mediaUrl!,
-              bot.tenantId,
-            );
-            mediaContentForBot = result.text;
-            mediaUsage = result.usage;
-          } catch (err) {
-            console.error('[Bot Media] Failed to describe image:', err);
-            mediaContentForBot =
-              '[El usuario envió una imagen que no pudo ser analizada]';
-          }
-        } else if (
-          mode === 'transcribe' &&
-          (mType === 'audio' || mType === 'ptt')
-        ) {
-          // Transcribe audio to text
-          try {
-            const result = await this.botsService.transcribeAudio(
-              mediaInfo!.mediaUrl!,
-              bot.tenantId,
-            );
-            mediaContentForBot = result.text;
-            mediaUsage = result.usage;
-          } catch (err) {
-            console.error('[Bot Media] Failed to transcribe audio:', err);
-            mediaContentForBot =
-              '[El usuario envió un audio que no pudo ser transcrito]';
-          }
-        }
-      }
-
-      // Build effective inbound content (text + media context)
-      let effectiveContent = inboundContent || '';
-      if (mediaContentForBot) {
-        const prefix =
-          mediaInfo?.messageType === 'image'
-            ? '[Imagen enviada por el usuario - Descripción: '
-            : '[Audio enviado por el usuario - Transcripción: ';
-        effectiveContent = effectiveContent
-          ? `${effectiveContent}\n\n${prefix}${mediaContentForBot}]`
-          : `${prefix}${mediaContentForBot}]`;
-      }
-
-      // If after all processing we still have no content, bail out
-      if (!effectiveContent.trim()) return;
-
-      // Load recent messages for context (last N messages, ordered chronologically)
-      const contextLimit = bot.contextMessages || 20;
-      const recentMessages = await this.messageRepo.find({
-        where: { conversationId: conversation.id },
-        order: { createdAt: 'DESC' },
-        take: contextLimit,
-      });
-      recentMessages.reverse(); // Back to chronological order
-
-      // Build messages array for the bot
-      const messages = recentMessages
-        .map((m) => ({
-          role: m.direction === 'inbound' ? 'user' : 'assistant',
-          content: m.content || '',
-        }))
-        .filter((m) => m.content);
-
-      // If we enriched the last inbound message with media context, replace it
-      if (mediaContentForBot && messages.length > 0) {
-        const lastIdx = messages.length - 1;
-        if (messages[lastIdx].role === 'user') {
-          messages[lastIdx].content = effectiveContent;
-        } else {
-          // Last message in context was from assistant, append user message with media
-          messages.push({ role: 'user', content: effectiveContent });
-        }
-      } else if (!inboundContent && effectiveContent) {
-        // Pure media message that was processed - ensure it's in context
-        if (
-          messages.length === 0 ||
-          messages[messages.length - 1].role !== 'user'
-        ) {
-          messages.push({ role: 'user', content: effectiveContent });
-        }
-      }
-
-      // Build collectedData from existing record to avoid re-asking
-      let collectedData: Record<string, string> | undefined;
-      if (bot.dataCollectionEnabled && conversation.recordId) {
-        const record = await this.clientRecordRepo.findOne({
-          where: { id: conversation.recordId },
-        });
-        if (record) {
-          collectedData = {};
-          const standardFields: Record<string, string> = {
-            firstName: record.firstName,
-            lastName: record.lastName,
-            email: record.email,
-            phone: record.phone,
-            company: record.company,
-            city: record.city,
-            jobTitle: record.jobTitle,
-            address: record.address,
-          };
-          for (const f of bot.dataCollectionFields) {
-            const key = f.field;
-            if (key.startsWith('custom:')) {
-              const customKey = key.replace('custom:', '');
-              const val = record.customData?.[customKey];
-              if (val) collectedData[key] = String(val);
-            } else if (standardFields[key]) {
-              collectedData[key] = standardFields[key];
-            }
-          }
-        }
-      }
-
-      // === CONSENT GATE ===
-      if (bot.consentConfig?.enabled && !conversation.botConsentGiven) {
-        const consent = bot.consentConfig;
-        const lower = effectiveContent.toLowerCase().trim();
-
-        // Check for explicit rejection keywords
-        const rejectWords = consent.rejectKeywords?.length
-          ? consent.rejectKeywords.map((k) => k.toLowerCase())
-          : ['no acepto', 'no autorizo', 'rechazo'];
-
-        const rejected = rejectWords.some((w) => lower.includes(w));
-
-        if (rejected) {
-          const rejectMsg =
-            consent.rejectMessage ||
-            'Entendido. Sin tu autorización no podemos continuar.';
-          const sentMessage = await this.sendMessage(
-            conversation.id,
-            rejectMsg,
-            'text',
-            undefined,
-          );
-          sentMessage.botId = inbox.botId;
-          await this.messageRepo.save(sentMessage);
-
-          if (consent.rejectAction === 'handoff') {
-            conversation.botStatus = 'handed_off';
-            await this.conversationRepo.save(conversation);
-            await this.createSystemNote(
-              conversation.id,
-              '🤖→👤 Bot desactivado: el contacto rechazó el consentimiento.',
-              inbox.tenantId,
-            );
-          } else {
-            conversation.botStatus = 'paused';
-            await this.conversationRepo.save(conversation);
-          }
-          return;
-        }
-
-        // Not a rejection — check if this is the very first bot interaction (consent not yet sent)
-        // We detect this by checking if there are any outbound bot messages in this conversation
-        const botMessageCount = await this.messageRepo.count({
-          where: {
-            conversationId: conversation.id,
-            direction: 'outbound',
-            botId: inbox.botId,
-          },
-        });
-
-        if (botMessageCount === 0) {
-          // First interaction — send consent message as a separate message first
-          let consentText = consent.message || '';
-          if (consent.termsUrl)
-            consentText += `\n\n📎 Términos y condiciones: ${consent.termsUrl}`;
-          if (consent.ageVerification)
-            consentText += `\n\n${consent.ageMessage || '⚠️ Al continuar, declaro ser mayor de edad.'}`;
-          if (consent.mode !== 'implicit') {
-            consentText += '\n\nResponde "Acepto" o "No acepto".';
-          } else {
-            consentText +=
-              '\n\nAl continuar la conversación, aceptas estos términos.';
-          }
-
-          const consentMsg = await this.sendMessage(
-            conversation.id,
-            consentText,
-            'text',
-            undefined,
-          );
-          consentMsg.botId = inbox.botId;
-          await this.messageRepo.save(consentMsg);
-
-          if (consent.mode === 'implicit') {
-            // Implicit: mark consent as given immediately and continue to normal response
-            conversation.botConsentGiven = true;
-            await this.conversationRepo.save(conversation);
-            // Fall through to normal bot response below
-          } else {
-            // Explicit: wait for acceptance, don't respond yet
-            return;
-          }
-        } else {
-          // Consent was already sent previously but user hasn't accepted yet (explicit mode)
-          if (consent.mode !== 'implicit') {
-            // Check for acceptance
-            const acceptWords = consent.acceptKeywords?.length
-              ? consent.acceptKeywords.map((k) => k.toLowerCase())
-              : ['si', 'sí', 'acepto', 'autorizo', 'ok', 'dale', 'de acuerdo'];
-            const accepted = acceptWords.some((w) => lower.includes(w));
-
-            if (accepted) {
-              conversation.botConsentGiven = true;
-              await this.conversationRepo.save(conversation);
-              await this.createSystemNote(
-                conversation.id,
-                '✅ Consentimiento otorgado por el contacto.',
-                inbox.tenantId,
-              );
-              // Fall through to normal bot response
-            } else {
-              // Re-ask
-              let consentText =
-                consent.message || 'Necesito tu autorización para continuar.';
-              if (consent.termsUrl)
-                consentText += `\n\n📎 Términos y condiciones: ${consent.termsUrl}`;
-              consentText += '\n\nResponde "Acepto" o "No acepto".';
-              const sentMessage = await this.sendMessage(
-                conversation.id,
-                consentText,
-                'text',
-                undefined,
-              );
-              sentMessage.botId = inbox.botId;
-              await this.messageRepo.save(sentMessage);
-              return;
-            }
-          } else {
-            // Implicit mode and not first message — consent already given
-            conversation.botConsentGiven = true;
-            await this.conversationRepo.save(conversation);
-          }
-        }
-      }
-
-      // Get bot response — route by bot type
-      let response: {
-        content: string;
-        usage?: any;
-        extractedData?: Record<string, string>;
-        handedOff?: boolean;
-        toolsExecuted?: { name: string; result: string }[];
-        flowCompleted?: boolean;
-      } | null = null;
-
-      if (bot.type === 'sequential') {
-        // Sequential flow: deterministic step-by-step data collection
-        const flowResponse = conversation.botFlowState
-          ? await this.sequentialFlowEngine.processMessage(
-              bot,
-              conversation,
-              effectiveContent,
-            )
-          : await this.sequentialFlowEngine.startFlow(bot, conversation);
-
-        response = flowResponse
-          ? {
-              content: flowResponse.content,
-              usage: flowResponse.usage,
-              extractedData: flowResponse.extractedData,
-              handedOff: flowResponse.handedOff || false,
-              flowCompleted: flowResponse.flowCompleted,
-            }
-          : null;
-      } else {
-        // Freeform (default) and hybrid: AI-driven conversation
-        response = await this.botsService.chat(
-          inbox.botId,
-          messages,
-          collectedData,
-        );
-      }
-
-      if (!response?.content) return;
-
-      // Log tool executions as system notes (before the bot reply)
-      if (response.toolsExecuted && response.toolsExecuted.length > 0) {
-        for (const t of response.toolsExecuted) {
-          if (t.name === 'save_contact_data') continue;
-          if (t.name === 'handoff_to_human' || t.name === 'mark_resolved')
-            continue;
-          await this.createSystemNote(
-            conversation.id,
-            `🔧 Herramienta ejecutada: ${t.name}`,
-            inbox.tenantId,
-          );
-        }
-      }
-
-      // Send the bot reply through the normal send flow
-      const sentMessage = await this.sendMessage(
-        conversation.id,
-        response.content,
-        'text',
-        undefined,
-      );
-
-      // Attach bot metadata to the saved message
-      sentMessage.botId = inbox.botId;
-      if (response.usage) {
-        const totalPromptTokens =
-          (response.usage.prompt_tokens || 0) +
-          (mediaUsage?.prompt_tokens || 0);
-        const totalCompletionTokens =
-          (response.usage.completion_tokens || 0) +
-          (mediaUsage?.completion_tokens || 0);
-        sentMessage.aiUsage = {
-          promptTokens: totalPromptTokens,
-          completionTokens: totalCompletionTokens,
-          model: response.usage.model || 'unknown',
-          cost: response.usage.cost ?? 0,
-          credits: response.usage.credits ?? 0,
-        };
-        sentMessage.creditsCost = response.usage.credits ?? 0;
-      } else if (mediaUsage) {
-        sentMessage.aiUsage = {
-          promptTokens: mediaUsage.prompt_tokens,
-          completionTokens: mediaUsage.completion_tokens,
-          model: 'media-processing',
-          cost: 0,
-          credits: 0,
-        };
-      }
-      await this.messageRepo.save(sentMessage);
-
-      // Handle bot self-handoff (bot decided to transfer or resolved)
-      if (response.handedOff) {
-        conversation.botStatus = 'handed_off';
-        await this.conversationRepo.save(conversation);
-
-        const wasResolved =
-          response.toolsExecuted?.some((t) => t.name === 'mark_resolved') ||
-          (response as any).flowCompleted;
-        if (wasResolved) {
-          await this.createSystemNote(
-            conversation.id,
-            '✅ Bot: objetivo cumplido, conversación resuelta.',
-            inbox.tenantId,
-          );
-
-          // Execute on-resolved actions
-          if (bot.onResolvedActions && conversation.recordId) {
-            const record = await this.clientRecordRepo.findOne({
-              where: { id: conversation.recordId },
-            });
-            if (record) {
-              if (bot.onResolvedActions.changeStatus) {
-                const prevStatus = record.status;
-                record.status = bot.onResolvedActions.changeStatus;
-                // Create timeline activity
-                this.activityRepo
-                  .save(
-                    this.activityRepo.create({
-                      tenantId: inbox.tenantId,
-                      recordId: record.id,
-                      type: 'status_changed',
-                      description: `Estado cambiado a ${bot.onResolvedActions.changeStatus} (por bot "${bot.name}")`,
-                      metadata: {
-                        from: prevStatus,
-                        to: bot.onResolvedActions.changeStatus,
-                        botId: bot.id,
-                        botName: bot.name,
-                      },
-                    }),
-                  )
-                  .catch(() => {});
-              }
-              if (bot.onResolvedActions.assignTeamId) {
-                record.assignedTeamId = bot.onResolvedActions.assignTeamId;
-                this.activityRepo
-                  .save(
-                    this.activityRepo.create({
-                      tenantId: inbox.tenantId,
-                      recordId: record.id,
-                      type: 'assigned',
-                      description: `Equipo asignado por bot "${bot.name}" al resolver`,
-                      metadata: {
-                        assignedTeamId: bot.onResolvedActions.assignTeamId,
-                        botId: bot.id,
-                        botName: bot.name,
-                        trigger: 'bot_resolved',
-                      },
-                    }),
-                  )
-                  .catch(() => {});
-              }
-              await this.clientRecordRepo.save(record);
-            }
-            // Add labels to conversation
-            if (
-              bot.onResolvedActions.addTags &&
-              bot.onResolvedActions.addTags.length > 0
-            ) {
-              const existingLabels = conversation.labelIds || [];
-              conversation.labelIds = [
-                ...new Set([
-                  ...existingLabels,
-                  ...bot.onResolvedActions.addTags,
-                ]),
-              ];
-              await this.conversationRepo.save(conversation);
-            }
-          }
-        } else {
-          await this.createSystemNote(
-            conversation.id,
-            '🤖→👤 Bot desactivado: transferido a un agente humano.',
-            inbox.tenantId,
-          );
-        }
-      }
-
-      // Handle extracted data — update CRM record and insert system note
-      if (
-        response.extractedData &&
-        Object.keys(response.extractedData).length > 0 &&
-        conversation.recordId
-      ) {
-        const record = await this.clientRecordRepo.findOne({
-          where: { id: conversation.recordId },
-        });
-        if (record) {
-          const standardFieldMap: Record<string, string> = {
-            firstName: 'firstName',
-            lastName: 'lastName',
-            email: 'email',
-            phone: 'phone',
-            company: 'company',
-            city: 'city',
-            jobTitle: 'jobTitle',
-            address: 'address',
-            birthDate: 'birthDate',
-          };
-
-          const newData: Record<string, string> = {};
-
-          // Overwrite existing data only when the new value differs (except phone on WA/evolution channels)
-          const isPhoneChannel =
-            inbox.channel === 'whatsapp' || inbox.channel === 'evolution';
-
-          // Overwrite only when the incoming value is non-empty AND different
-          // from the currently stored value (case-insensitive, trimmed compare).
-          const isDifferent = (
-            incoming: unknown,
-            current: unknown,
-          ): boolean => {
-            const a = String(incoming ?? '').trim();
-            const b = String(current ?? '').trim();
-            if (!a) return false; // never write empty values
-            return a.toLowerCase() !== b.toLowerCase();
-          };
-
-          for (const [key, rawValue] of Object.entries(
-            response.extractedData,
-          )) {
-            const value =
-              typeof rawValue === 'string' ? rawValue.trim() : rawValue;
-            if (!value) continue;
-
-            if (key.startsWith('custom:')) {
-              // Custom field — store in customData jsonb
-              const customKey = key.replace('custom:', '');
-              if (!record.customData) record.customData = {};
-              if (isDifferent(value, record.customData[customKey])) {
-                record.customData[customKey] = value;
-                newData[key] = value;
-              }
-            } else {
-              // Standard field
-              const recordField = standardFieldMap[key];
-              if (!recordField) continue;
-
-              // Never overwrite phone on WhatsApp/Evolution (it's the contact identifier)
-              if (recordField === 'phone' && isPhoneChannel) continue;
-
-              if (isDifferent(value, record[recordField])) {
-                record[recordField] = value;
-                newData[key] = value;
-              }
-            }
-          }
-
-          // Update fullName if we got first/last name
-          if (newData.firstName || newData.lastName) {
-            record.fullName = [record.firstName, record.lastName]
-              .filter(Boolean)
-              .join(' ');
-          }
-
-          if (Object.keys(newData).length > 0) {
-            await this.clientRecordRepo.save(record);
-
-            // Insert system note in conversation — use flow steps labels if sequential, otherwise dataCollectionFields
-            const fieldLabelMap = Object.fromEntries(
-              bot.type === 'sequential'
-                ? (bot.flowSteps || []).map((f) => [
-                    f.field,
-                    f.question?.substring(0, 30) || f.field,
-                  ])
-                : (bot.dataCollectionFields || []).map((f) => [
-                    f.field,
-                    f.label,
-                  ]),
-            );
-            const collected = Object.entries(newData)
-              .map(([k, v]) => `${fieldLabelMap[k] || k}: ${v}`)
-              .join(', ');
-            await this.createSystemNote(
-              conversation.id,
-              `📋 Dato recopilado: ${collected}`,
-              inbox.tenantId,
-            );
-          }
-        }
-      }
-    } catch (err) {
-      console.error(
-        `[Bot Auto-Reply] Error for inbox ${inbox.id}:`,
-        err?.message || err,
-      );
-    }
-  }
-
-  private getDefaultAcknowledgeMessage(messageType: string): string {
-    switch (messageType) {
-      case 'image':
-        return 'Recibí tu imagen. Sin embargo, no puedo analizarla directamente. ¿Puedes describirme lo que contiene?';
-      case 'audio':
-      case 'ptt':
-        return 'Recibí tu mensaje de voz. Por el momento no puedo escuchar audios. ¿Podrías escribirme tu mensaje?';
-      case 'document':
-        return 'Recibí tu documento. No puedo procesarlo directamente. ¿Puedes indicarme de qué se trata o qué necesitas?';
-      case 'video':
-        return 'Recibí tu video. No puedo reproducirlo, pero dime en qué puedo ayudarte.';
-      default:
-        return 'Recibí tu archivo. ¿Puedes indicarme en qué puedo ayudarte?';
-    }
   }
 
   // === CONVERSATIONS ===
@@ -6260,8 +5385,6 @@ export class ChatsService {
       });
     }
 
-    // Contactos en proyectos de reclutamiento (y, opcionalmente, en ciertos estados).
-    applyProjectFilter(qb, opts.projectFilter);
     // Reglas de filtro sobre campos del contacto vinculado (record).
     if (opts.recordFilters && opts.recordFilters.length > 0) {
       this.applyRecordFilters(qb, opts.recordFilters);
@@ -6628,7 +5751,7 @@ export class ChatsService {
     await this.conversationRepo.save(conversation);
     await this.createSystemNote(
       conversationId,
-      `🤖 Bot reactivado por ${agentName || 'un agente'}.`,
+      `🤖 Automatización reactivada por ${agentName || 'un agente'}.`,
       conversation.inbox?.tenantId,
     );
     this.chatsGateway.emitConversationUpdate(
@@ -6651,7 +5774,7 @@ export class ChatsService {
     await this.conversationRepo.save(conversation);
     await this.createSystemNote(
       conversationId,
-      `🤖 Bot desactivado por ${agentName || 'un agente'}.`,
+      `🤖 Automatización pausada por ${agentName || 'un agente'}.`,
       conversation.inbox?.tenantId,
     );
     this.chatsGateway.emitConversationUpdate(
@@ -9017,8 +8140,8 @@ export class ChatsService {
     this.chatsGateway.emitNewMessage(inbox.tenantId, conversationId, message);
     this.chatsGateway.emitConversationUpdate(inbox.tenantId, conversation);
 
-    // Trigger bot auto-reply if configured
-    this.scheduleBotReply(inbox, conversation, content).catch(() => {});
+    // Flujos conversacionales
+    this.handleInboundAutomation(inbox, conversation, content).catch(() => {});
 
     return {
       id: message.id,
@@ -9224,13 +8347,13 @@ export class ChatsService {
       })
       .catch(() => {});
 
-    // Trigger bot auto-reply si hay bot asignado
-    this.scheduleBotReply(inbox, conversation, content, {
+    // Flujos conversacionales
+    this.handleInboundAutomation(inbox, conversation, content, {
       messageType,
       mediaUrl: storedMediaUrl,
       mediaMimeType,
     }).catch((err) => {
-      console.error('[Evolution Bot Auto-Reply] Failed:', err?.message || err);
+      console.error('[Evolution Automation] Failed:', err?.message || err);
     });
   }
 

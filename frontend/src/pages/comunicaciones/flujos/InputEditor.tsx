@@ -284,7 +284,7 @@ export function InputEditor({ nodeId, data, set, options, variableListId, header
         <p className={hintClass}>
           Después de {data.maxRetries ?? DEFAULT_RETRIES}{" "}
           {(data.maxRetries ?? DEFAULT_RETRIES) === 1 ? "intento" : "intentos"} sigue por la salida{" "}
-          <strong>Sin respuesta válida</strong>. Si no la conectas, el flujo deja la conversación al bot o a un agente.
+          <strong>Sin respuesta válida</strong>. Si no la conectas, el flujo deja la conversación a un agente.
         </p>
         <SkipKeywords value={data.skipKeywords || []} onChange={(v) => set({ skipKeywords: v.length ? v : undefined })} />
       </Section>

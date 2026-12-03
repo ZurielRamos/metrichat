@@ -183,7 +183,7 @@ function CreateModal({ open, onClose, onCreate }: { open: boolean; onClose: () =
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="create-auto-title">
-      <div className="absolute inset-0 bg-black/40 animate-in fade-in duration-150" onClick={saving ? undefined : onClose} />
+      <div className="absolute inset-0 bg-brand-900/50 animate-in fade-in duration-150" onClick={saving ? undefined : onClose} />
       <form onSubmit={submit} className="relative mx-4 w-full max-w-md overflow-hidden rounded-2xl bg-card text-card-foreground shadow-xl animate-in fade-in zoom-in-95 duration-200">
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
           <h3 id="create-auto-title" className="text-sm font-semibold text-foreground">Nueva automatización</h3>

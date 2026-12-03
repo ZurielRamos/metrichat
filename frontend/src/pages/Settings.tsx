@@ -3,7 +3,7 @@ import { useAuth } from "@/context/AuthContext";
 import { Settings as SettingsIcon } from "lucide-react";
 import { GeneralCard } from "@/components/settings/GeneralCard";
 import { motion } from "framer-motion";
-import headerBg from "@/assets/header-background.jpg";
+import { HEADER_BG } from "@/lib/backgrounds";
 import { TeamCard } from "@/components/settings/TeamCard";
 import { IntegrationsCard } from "@/components/settings/IntegrationsCard";
 import { TrackingConfigCard } from "@/components/settings/TrackingConfigCard";
@@ -20,7 +20,7 @@ export function Settings() {
       <div
         className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl"
         style={{
-          backgroundImage: `url(${headerBg})`,
+          backgroundImage: HEADER_BG,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
         }}

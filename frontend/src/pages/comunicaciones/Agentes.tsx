@@ -203,13 +203,12 @@ export function Agentes() {
       {/* Role Change Modal */}
       {roleChangeAgent && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4"
           onClick={() => setRoleChangeAgent(null)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm rounded-2xl shadow-2xl border border-border bg-card/95 text-card-foreground p-6"
-            style={{ backdropFilter: "blur(20px)" }}
+            className="w-full max-w-sm rounded-2xl shadow-xl border border-border bg-card text-card-foreground p-6"
           >
             <div className="mb-4">
               <h3 className="text-base font-semibold text-foreground">Cambiar rol</h3>
@@ -275,13 +274,12 @@ export function Agentes() {
       {/* Invite Modal */}
       {showInviteModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4"
           onClick={() => { setShowInviteModal(false); setInviteResult(null); }}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-2xl shadow-2xl border border-border bg-card/95 text-card-foreground p-6"
-            style={{ backdropFilter: "blur(20px)" }}
+            className="w-full max-w-md rounded-2xl shadow-xl border border-border bg-card text-card-foreground p-6"
           >
             <div className="flex items-center justify-between mb-5">
               <div>
@@ -316,7 +314,7 @@ export function Agentes() {
                   className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                 />
                 <p className="text-[10px] text-muted-foreground mt-1">
-                  Si ya tiene cuenta en Smarter, se le dará acceso automáticamente. Si no, se le creará una cuenta nueva.
+                  Si ya tiene cuenta en Metri.chat, se le dará acceso automáticamente. Si no, se le creará una cuenta nueva.
                 </p>
               </div>
               <div>
@@ -340,7 +338,7 @@ export function Agentes() {
                       <span className={`text-sm font-semibold ${inviteForm.role === "agent" ? "text-brand-700 dark:text-brand-200" : "text-foreground"}`}>Agente</span>
                     </div>
                     <p className="text-[10px] text-muted-foreground leading-tight">
-                      Puede ver y responder conversaciones asignadas a sus bandejas.
+                      Puede ver y responder conversaciones asignadas a sus canales.
                     </p>
                   </button>
                   <button

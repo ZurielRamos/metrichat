@@ -11,7 +11,7 @@ import type { SegmentGroup } from "@/components/campaigns/SegmentBuilder";
 import { TimePicker } from "@/components/ui/time-picker";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
-import headerBg from "@/assets/header-background.jpg";
+import { HEADER_BG } from "@/lib/backgrounds";
 import { getRecordLists } from "@/services/api";
 import type { RecordListItem } from "@/services/api";
 import { api } from "@/services/api";
@@ -394,7 +394,7 @@ export function CampaignDetail() {
       <div
         className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl"
         style={{
-          backgroundImage: `url(${headerBg})`,
+          backgroundImage: HEADER_BG,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
         }}
@@ -431,7 +431,7 @@ export function CampaignDetail() {
               <Button
                 onClick={() => handleStatusChange("active")}
                 size="sm"
-                className="gap-1.5 bg-accent-500 hover:bg-accent-600 text-white"
+                className="gap-1.5 bg-accent-600 hover:bg-accent-700 text-white"
               >
                 <Send className="h-3.5 w-3.5" />
                 Activar
@@ -451,7 +451,7 @@ export function CampaignDetail() {
               <Button
                 onClick={() => handleStatusChange("active")}
                 size="sm"
-                className="gap-1.5 bg-accent-500 hover:bg-accent-600 text-white"
+                className="gap-1.5 bg-accent-600 hover:bg-accent-700 text-white"
               >
                 Reanudar
               </Button>
@@ -695,7 +695,7 @@ export function CampaignDetail() {
                 <button
                   onClick={handleSendCampaign}
                   disabled={sending || (campaign.channel === "sms" ? !campaign.messageTemplate : campaign.channel === "whatsapp" ? !campaign.whatsappTemplateName : campaign.channel === "llamada" ? (!campaign.messageTemplate && !campaign.callAudioCode) : (campaign.channel === "email" || campaign.channel === "email_transaccional") ? (!campaign.emailTemplateId && (!campaign.messageTemplate || !campaign.emailSubject)) : true)}
-                  className="px-3 py-1.5 rounded-md text-xs font-medium bg-accent-500 text-white hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-md text-xs font-medium bg-accent-600 text-white hover:bg-accent-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-1.5"
                 >
                   <Send className="h-3.5 w-3.5" />
                   {sending ? "Enviando..." : "Enviar ahora"}
@@ -812,7 +812,7 @@ export function CampaignDetail() {
       {/* Schedule Editor Modal */}
       {showScheduleModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setShowScheduleModal(false)} />
+          <div className="absolute inset-0 bg-brand-900/50" onClick={() => setShowScheduleModal(false)} />
           <div className="relative bg-card rounded-xl shadow-xl p-6 w-full max-w-md">
             <h3 className="text-lg font-semibold text-foreground mb-5">Editar Programación</h3>
 
@@ -921,7 +921,7 @@ export function CampaignDetail() {
       {/* Send Progress Modal */}
       {showSendModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/40" />
+          <div className="absolute inset-0 bg-brand-900/50" />
           <div className="relative bg-card rounded-xl shadow-xl p-8 w-full max-w-md">
             {activeSend ? (
               <div>
@@ -1021,7 +1021,7 @@ export function CampaignDetail() {
       {showSegmentEditor && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div
-            className="absolute inset-0 bg-black/40"
+            className="absolute inset-0 bg-brand-900/50"
             onClick={() => setShowSegmentEditor(false)}
           />
           <div className="relative bg-card rounded-xl shadow-xl w-full max-w-4xl max-h-[80vh] flex flex-col overflow-hidden">
@@ -1062,7 +1062,7 @@ export function CampaignDetail() {
       {showRenameModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div
-            className="absolute inset-0 bg-black/40"
+            className="absolute inset-0 bg-brand-900/50"
             onClick={() => setShowRenameModal(false)}
           />
           <div className="relative bg-card rounded-xl shadow-xl p-6 w-full max-w-md">

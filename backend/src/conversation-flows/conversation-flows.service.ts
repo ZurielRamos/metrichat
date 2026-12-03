@@ -1,4 +1,3 @@
-import { ALL_STATUSES, isRole } from '../reclutamiento/prospect-states';
 import {
   BadRequestException,
   Injectable,
@@ -39,7 +38,6 @@ import {
 } from './conversation-flow.entity';
 import { MediaStorageService } from '../media/media-storage.service';
 import { CustomField } from '../records/custom-field.entity';
-import { Bot } from '../bots/bot.entity';
 import {
   MAX_REMINDERS,
   MAX_TEMPLATE_PARAMS,
@@ -151,9 +149,6 @@ const ACTION_TYPES = new Set<FlowAction['type']>([
   'update_contact',
   'handoff',
   'resolve',
-  'add_to_project',
-  'set_project_status',
-  'set_project_answers',
   'send_template',
 ]);
 const OPERATORS = new Set([
@@ -203,8 +198,6 @@ export class ConversationFlowsService {
     private readonly mediaStorage: MediaStorageService,
     @InjectRepository(CustomField)
     private readonly customFieldRepo: Repository<CustomField>,
-    @InjectRepository(Bot)
-    private readonly botRepo: Repository<Bot>,
     @InjectRepository(Campaign)
     private readonly campaignRepo: Repository<Campaign>,
     private readonly flowStarts: FlowStartsService,
@@ -669,37 +662,8 @@ export class ConversationFlowsService {
               });
               continue;
             }
-            if (a.type === 'set_project_answers') {
-              // Lista blanca: qué pregunta o dato y su valor. Si ya no existe en el
-              // formulario del proyecto, se omite al aplicarla (y la nota lo dice).
-              const projectId = await this.cleanProjectId(a.projectId, flow.tenantId);
-              const seenItems = new Set<string>();
-              const answers = (Array.isArray(a.answers) ? a.answers : [])
-                .slice(0, 30)
-                .map((x: any) => ({ item: String(x?.item ?? '').trim(), value: String(x?.value ?? '').slice(0, 1000) }))
-                .filter((x) => /^(question|field):[a-z][a-z0-9_]{0,38}$/.test(x.item) && !seenItems.has(x.item) && (seenItems.add(x.item), true));
-              actions.push({
-                type: 'set_project_answers',
-                projectId: projectId ?? '',
-                answers,
-                ...(a.onlyIfEmpty === true ? { onlyIfEmpty: true } : {}),
-              });
-              continue;
-            }
             if (a.type === 'send_template') {
               actions.push(await this.sanitizeSendTemplate(a, flow.tenantId));
-              continue;
-            }
-            if (a.type === 'add_to_project' || a.type === 'set_project_status') {
-              // El proyecto debe ser de la cuenta del flujo; si no, queda vacío (y la acción no hace nada).
-              const projectId = await this.cleanProjectId(a.projectId, flow.tenantId);
-              const status = ALL_STATUSES.has(String(a.status ?? '')) ? String(a.status) : undefined;
-              actions.push({
-                type: a.type,
-                projectId: projectId ?? '',
-                ...(a.type === 'add_to_project' && isRole(a.role) ? { role: a.role } : {}),
-                ...(status ? { status } : {}),
-              });
               continue;
             }
             actions.push({
@@ -1061,14 +1025,6 @@ export class ConversationFlowsService {
   }
 
   /** Claves de los campos personalizados del tenant (todos admiten escritura). */
-  /** Id de un proyecto de reclutamiento de la cuenta, o null. */
-  private async cleanProjectId(raw: unknown, tenantId: string): Promise<string | null> {
-    const id = String(raw ?? '').trim();
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return null;
-    const rows: unknown[] = await this.flowRepo.manager.query(`SELECT 1 FROM recruitment_projects WHERE id = $1 AND tenant_id = $2`, [id, tenantId]);
-    return rows.length ? id : null;
-  }
-
   /**
    * «Enviar plantilla»: el canal debe ser un WhatsApp de la cuenta, y los
    * contactos o la lista elegidos, de la misma cuenta. Lo que no cumple queda
@@ -1328,9 +1284,8 @@ export class ConversationFlowsService {
   }
 
   /**
-   * Nodo «Conversación con IA». El bot debe ser del tenant y no secuencial (un
-   * bot secuencial sigue sus propios pasos y no sabe volver al flujo). Siempre
-   * queda al menos un resultado para que el tramo pueda terminar.
+   * Nodo «Conversación con IA». Siempre queda al menos un resultado para que
+   * el tramo pueda terminar.
    */
   private async sanitizeAgent(
     raw: FlowAgentConfig | undefined,
@@ -1340,17 +1295,7 @@ export class ConversationFlowsService {
     const a = (
       raw && typeof raw === 'object' ? raw : {}
     ) as Partial<FlowAgentConfig>;
-    const out: FlowAgentConfig = {
-      source: a.source === 'bot' ? 'bot' : 'custom',
-      outcomes: [],
-    };
-    if (out.source === 'bot' && a.botId) {
-      const bot = await this.botRepo.findOne({
-        where: { id: String(a.botId), tenantId },
-        select: { id: true, type: true },
-      });
-      if (bot && bot.type !== 'sequential') out.botId = bot.id;
-    }
+    const out: FlowAgentConfig = { outcomes: [] };
     const instructions = String(a.instructions || '').trim();
     if (instructions) out.instructions = instructions.slice(0, 4000);
     const first = String(a.firstMessage || '').trim();
@@ -1491,7 +1436,6 @@ export class ConversationFlowsService {
       ...(keys.length ? { keys } : {}),
       ...(c.allContact === true ? { allContact: true } : {}),
       ...(c.allVariables === true ? { allVariables: true } : {}),
-      ...(c.projects === true ? { projects: true } : {}),
     };
     if (g.creativity === 'precise' || g.creativity === 'creative')
       out.creativity = g.creativity;

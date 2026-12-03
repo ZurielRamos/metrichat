@@ -132,8 +132,8 @@ export function Equipos() {
         </div>
 
         {showCreateInput && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm p-4" onClick={() => setShowCreateInput(false)}>
-            <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-2xl shadow-2xl border border-border bg-card/95 text-card-foreground p-6" style={{ backdropFilter: "blur(20px)" }}>
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4" onClick={() => setShowCreateInput(false)}>
+            <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-2xl shadow-xl border border-border bg-card text-card-foreground p-6">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-base font-semibold text-foreground">Nuevo equipo</h3>
                 <button onClick={() => setShowCreateInput(false)} className="p-1 rounded-lg hover:bg-muted text-muted-foreground">
@@ -311,8 +311,8 @@ export function Equipos() {
 
       {/* Edit Team Modal */}
       {editingTeam && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm p-4" onClick={() => setEditingTeam(null)}>
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-2xl shadow-2xl border border-border bg-card/95 text-card-foreground p-6" style={{ backdropFilter: "blur(20px)" }}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4" onClick={() => setEditingTeam(null)}>
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-2xl shadow-xl border border-border bg-card text-card-foreground p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-semibold text-foreground">Editar equipo</h3>
               <button onClick={() => setEditingTeam(null)} className="p-1 rounded-lg hover:bg-muted text-muted-foreground">

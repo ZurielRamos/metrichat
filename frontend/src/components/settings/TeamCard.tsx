@@ -238,7 +238,7 @@ export function TeamCard() {
               <Button
                 onClick={openAdd}
                 size="sm"
-                className="gap-1 bg-accent-500 hover:bg-accent-600 text-white h-8 text-xs"
+                className="gap-1 bg-accent-600 hover:bg-accent-700 text-white h-8 text-xs"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Agregar
@@ -311,13 +311,13 @@ export function TeamCard() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/40 z-50"
+              className="fixed inset-0 bg-brand-900/50 z-50"
               onClick={closeModal}
             />
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              initial={{ opacity: 0, scale: 0.96, y: 16 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.15, ease: "easeIn" } }}
               transition={{ duration: 0.2, ease: "easeOut" }}
               className="fixed inset-0 z-50 flex items-center justify-center p-4"
             >
@@ -397,13 +397,13 @@ export function TeamCard() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/40 z-50"
+              className="fixed inset-0 bg-brand-900/50 z-50"
               onClick={closeModal}
             />
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              initial={{ opacity: 0, scale: 0.96, y: 16 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.15, ease: "easeIn" } }}
               transition={{ duration: 0.2, ease: "easeOut" }}
               className="fixed inset-0 z-50 flex items-center justify-center p-4"
             >
@@ -629,7 +629,7 @@ export function TeamCard() {
                   )}
 
                   {addStep === "done" && (
-                    <Button onClick={closeModal} size="sm" className="bg-accent-500 hover:bg-accent-600 text-white">
+                    <Button onClick={closeModal} size="sm" className="bg-accent-600 hover:bg-accent-700 text-white">
                       Cerrar
                     </Button>
                   )}

@@ -1,6 +1,6 @@
 import { Users, ShieldCheck, Building2, TrendingUp } from "lucide-react";
 import { motion } from "framer-motion";
-import headerBg from "@/assets/header-background.jpg";
+import { HEADER_BG } from "@/lib/backgrounds";
 
 export function AdminDashboard() {
   const statCards = [
@@ -40,7 +40,7 @@ export function AdminDashboard() {
       <div
         className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl"
         style={{
-          backgroundImage: `url(${headerBg})`,
+          backgroundImage: HEADER_BG,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
         }}
@@ -56,8 +56,6 @@ export function AdminDashboard() {
               className="relative rounded-xl p-5 flex items-center justify-between overflow-hidden border border-white/15 shadow-[0_0_15px_rgba(255,255,255,0.05)]"
               style={{
                 background: 'linear-gradient(135deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.04) 100%)',
-                backdropFilter: 'blur(20px)',
-                WebkitBackdropFilter: 'blur(20px)',
               }}
             >
               {/* Top shine */}

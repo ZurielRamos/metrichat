@@ -49,7 +49,7 @@ export function ModelSelector({ value, onChange, className }: ModelSelectorProps
   const fetchModels = useCallback(async (q: string): Promise<ModelOption[]> => {
     setLoading(true);
     try {
-      const { data } = await api.get<ModelOption[]>("/bots/models/search", { params: { q } });
+      const { data } = await api.get<ModelOption[]>("/ai/models/search", { params: { q } });
       setResults(data);
       return data;
     } catch { return []; }

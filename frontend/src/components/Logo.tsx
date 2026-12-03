@@ -16,8 +16,8 @@ interface LogoProps {
 }
 
 /**
- * Logo de la aplicación. Toma la URL del branding configurable por entorno
- * (ver BrandingContext), con fallback a los assets incluidos en el build.
+ * Logo de la aplicación. Toma las URLs del branding definido en código
+ * (ver BrandingContext).
  * Reemplaza los imports estáticos de logo dispersos por la app.
  */
 export function Logo({ variant = "full", className, alt, style }: LogoProps) {

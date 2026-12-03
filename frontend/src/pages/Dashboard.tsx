@@ -9,7 +9,7 @@ import {
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from "recharts";
-import headerBg from "@/assets/header-background.jpg";
+import { HEADER_BG } from "@/lib/backgrounds";
 import axios from "axios";
 
 const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || "/api" });
@@ -44,11 +44,11 @@ interface DashboardMetrics {
 }
 
 const CHANNEL_COLORS: Record<string, string> = {
-  import: "#10b981",
+  import: "#ff6a1f",
   whatsapp: "#25D366",
-  manual: "#6366f1",
+  manual: "#6469c8",
   web: "#f59e0b",
-  sms: "#0ea5e9",
+  sms: "#454898",
   "sin canal": "#9ca3af",
 };
 
@@ -124,10 +124,10 @@ export function Dashboard() {
   }, [tenantId]);
 
   const statCards = [
-    { label: "Total Clientes", value: stats.totalClients.toLocaleString(), icon: Users, color: "text-brand-300", bg: "bg-brand-700" },
-    { label: "Mensajes Enviados", value: stats.totalMessagesSent.toLocaleString(), icon: Send, color: "text-accent-300", bg: "bg-accent-500/20" },
-    { label: "Campañas", value: stats.totalCampaigns.toLocaleString(), icon: Megaphone, color: "text-amber-400", bg: "bg-amber-500/10" },
-    { label: "Última Importación", value: stats.lastImportDate ? new Date(stats.lastImportDate).toLocaleDateString() : "Sin datos", icon: Upload, color: "text-brand-400", bg: "bg-brand-600/20" },
+    { label: "Total Clientes", value: stats.totalClients.toLocaleString(), icon: Users, color: "text-brand-200", bg: "bg-white/15" },
+    { label: "Mensajes Enviados", value: stats.totalMessagesSent.toLocaleString(), icon: Send, color: "text-accent-300", bg: "bg-accent-500/25" },
+    { label: "Campañas", value: stats.totalCampaigns.toLocaleString(), icon: Megaphone, color: "text-brand-200", bg: "bg-white/15" },
+    { label: "Última Importación", value: stats.lastImportDate ? new Date(stats.lastImportDate).toLocaleDateString() : "Sin datos", icon: Upload, color: "text-accent-300", bg: "bg-accent-500/25" },
   ];
 
   // Format date for chart axis
@@ -141,15 +141,18 @@ export function Dashboard() {
       {/* Dark section - title + stats */}
       <div
         className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl"
-        style={{ backgroundImage: `url(${headerBg})`, backgroundSize: "cover", backgroundPosition: "center" }}
+        style={{ backgroundImage: HEADER_BG, backgroundSize: "cover", backgroundPosition: "center" }}
       >
-        <h1 className="text-2xl font-bold text-white mb-6">Dashboard</h1>
+        <div className="mb-6">
+          <h1 className="text-2xl font-bold text-white">Dashboard</h1>
+          {currentTenant && <p className="text-sm text-white/70 mt-0.5">{currentTenant.tenant.name}</p>}
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {statCards.map((stat) => (
             <div
               key={stat.label}
               className="relative rounded-xl p-5 flex items-center justify-between overflow-hidden border border-white/15 shadow-[0_0_15px_rgba(255,255,255,0.05)]"
-              style={{ background: "linear-gradient(135deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.04) 100%)", backdropFilter: "blur(20px)", WebkitBackdropFilter: "blur(20px)" }}
+              style={{ background: "linear-gradient(135deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.04) 100%)", }}
             >
               <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent" />
               <div>
@@ -175,15 +178,15 @@ export function Dashboard() {
                 <AreaChart data={metrics.contactsByDay} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
                   <defs>
                     <linearGradient id="colorContacts" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                      <stop offset="5%" stopColor="#6469c8" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="#6469c8" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                  <XAxis dataKey="date" tickFormatter={formatDate} tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} allowDecimals={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                  <XAxis dataKey="date" tickFormatter={formatDate} tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} allowDecimals={false} />
                   <Tooltip content={<CustomTooltip />} />
-                  <Area type="monotone" dataKey="count" stroke="#10b981" strokeWidth={2} fill="url(#colorContacts)" name="Contactos" animationDuration={1200} />
+                  <Area type="monotone" dataKey="count" stroke="#6469c8" strokeWidth={2} fill="url(#colorContacts)" name="Contactos" animationDuration={1200} />
                 </AreaChart>
               </ResponsiveContainer>
             ) : (
@@ -196,11 +199,11 @@ export function Dashboard() {
             {metrics?.messagesByDay && metrics.messagesByDay.length > 0 ? (
               <ResponsiveContainer width="100%" height={220}>
                 <BarChart data={metrics.messagesByDay} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                  <XAxis dataKey="date" tickFormatter={formatDate} tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} allowDecimals={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                  <XAxis dataKey="date" tickFormatter={formatDate} tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} allowDecimals={false} />
                   <Tooltip content={<CustomTooltip />} />
-                  <Bar dataKey="sent" fill="#10b981" radius={[4, 4, 0, 0]} name="Enviados" animationDuration={1000} />
+                  <Bar dataKey="sent" fill="#6469c8" radius={[4, 4, 0, 0]} name="Enviados" animationDuration={1000} />
                   <Bar dataKey="failed" fill="#ef4444" radius={[4, 4, 0, 0]} name="Fallidos" animationDuration={1000} />
                 </BarChart>
               </ResponsiveContainer>
@@ -296,11 +299,11 @@ export function Dashboard() {
             {metrics?.topCampaigns && metrics.topCampaigns.length > 0 ? (
               <ResponsiveContainer width="100%" height={220}>
                 <BarChart data={metrics.topCampaigns} layout="vertical" margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false} />
-                  <XAxis type="number" tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
-                  <YAxis dataKey="name" type="category" tick={{ fontSize: 11, fill: "#64748b" }} width={100} axisLine={false} tickLine={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" horizontal={false} />
+                  <XAxis type="number" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} />
+                  <YAxis dataKey="name" type="category" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} width={100} axisLine={false} tickLine={false} />
                   <Tooltip content={<CustomTooltip />} />
-                  <Bar dataKey="totalSent" fill="#10b981" radius={[0, 4, 4, 0]} name="Enviados" animationDuration={1000} />
+                  <Bar dataKey="totalSent" fill="#6469c8" radius={[0, 4, 4, 0]} name="Enviados" animationDuration={1000} />
                   <Bar dataKey="totalFailed" fill="#ef4444" radius={[0, 4, 4, 0]} name="Fallidos" animationDuration={1000} />
                 </BarChart>
               </ResponsiveContainer>
@@ -317,7 +320,7 @@ export function Dashboard() {
                   <TrendingUp className="h-6 w-6 text-brand-400" />
                 </div>
                 <p className="text-muted-foreground text-sm">No hay envíos recientes</p>
-                <Button onClick={() => navigate(`/${slug}/campaigns`)} size="sm" className="mt-3 bg-accent-500 hover:bg-accent-600 text-white">
+                <Button onClick={() => navigate(`/${slug}/campaigns`)} size="sm" className="mt-3 bg-accent-600 hover:bg-accent-700 text-white">
                   Crear campaña
                 </Button>
               </div>
@@ -353,18 +356,14 @@ function ChartCard({ title, subtitle, icon: Icon, children }: { title: string; s
       initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: "easeOut" }}
-      className="relative rounded-xl p-5 overflow-hidden bg-card border border-border shadow-[0_4px_24px_rgba(0,0,0,0.04),_0_0_0_1px_rgba(255,255,255,0.8)_inset]"
-      style={{
-        backdropFilter: "blur(16px)",
-        WebkitBackdropFilter: "blur(16px)",
-      }}
+      className="relative rounded-xl p-5 overflow-hidden bg-card border border-border shadow-sm"
     >
       {/* Top shine line */}
-      <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-200/60 to-transparent" />
+      <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent-300/60 to-transparent" />
       {/* Left glow */}
-      <span className="absolute inset-y-0 left-0 w-px bg-gradient-to-b from-emerald-200/40 via-transparent to-transparent" />
+      <span className="absolute inset-y-0 left-0 w-px bg-gradient-to-b from-accent-300/40 via-transparent to-transparent" />
       <div className="relative z-10 flex items-center gap-2.5 mb-4">
-        <Icon className="h-5 w-5 text-emerald-600" weight="duotone" />
+        <Icon className="h-5 w-5 text-accent-600 dark:text-accent-400" weight="duotone" />
         <div>
           <h3 className="text-sm font-semibold text-foreground">{title}</h3>
           <p className="text-[11px] text-muted-foreground">{subtitle}</p>

@@ -159,7 +159,7 @@ export function EmailCampaignEditor({
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">
-            No hay configuración de email para esta bandeja.
+            No hay configuración de email para este canal.
           </p>
         )}
       </div>

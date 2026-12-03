@@ -157,7 +157,7 @@ function ConnectionModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="conn-title">
-      <div className="absolute inset-0 bg-black/40" onClick={saving ? undefined : onClose} />
+      <div className="absolute inset-0 bg-brand-900/50" onClick={saving ? undefined : onClose} />
       <form onSubmit={submit} className="relative mx-4 w-full max-w-md overflow-hidden rounded-2xl bg-card text-card-foreground shadow-xl">
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
           <h3 id="conn-title" className="text-sm font-semibold text-foreground">{connection ? "Editar conexión" : "Nueva conexión"}</h3>

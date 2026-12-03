@@ -341,7 +341,7 @@ export const NODE_CATALOG: NodeDef[] = [
     description: "Envía un mensaje con un bot de Telegram",
     category: "integration",
     icon: Send,
-    accent: "bg-cyan-500",
+    accent: "bg-accent-500",
     outputs: "default",
     fields: [
       { kind: "connection", key: "connectionId", label: "Conexión", types: ["telegram_bot"] },
@@ -386,7 +386,7 @@ export const NODE_CATALOG: NodeDef[] = [
     description: "Escribe a un contacto por uno de tus canales (con plantilla de respaldo)",
     category: "crm",
     icon: MessageSquare,
-    accent: "bg-teal-500",
+    accent: "bg-accent-500",
     outputs: "default",
     fields: [
       { kind: "inbox", key: "inboxId", label: "Canal" },
@@ -407,7 +407,7 @@ export const NODE_CATALOG: NodeDef[] = [
     description: "Inicia un flujo de Comunicaciones con un contacto (con plantilla si la ventana de 24 h está cerrada)",
     category: "crm",
     icon: Workflow,
-    accent: "bg-teal-500",
+    accent: "bg-accent-500",
     outputs: "default",
     fields: [
       { kind: "inbox", key: "inboxId", label: "Canal" },
@@ -428,7 +428,7 @@ export const NODE_CATALOG: NodeDef[] = [
     description: "Busca por teléfono o email; actualiza si existe, crea si no",
     category: "crm",
     icon: UserCog,
-    accent: "bg-teal-500",
+    accent: "bg-accent-500",
     outputs: "default",
     fields: [
       { kind: "text", key: "phone", label: "Teléfono", placeholder: "{{trigger.body.phone}}" },
@@ -457,7 +457,7 @@ export const NODE_CATALOG: NodeDef[] = [
     description: "Devuelve el contacto que coincide con un teléfono o email",
     category: "crm",
     icon: UserSearch,
-    accent: "bg-teal-500",
+    accent: "bg-accent-500",
     outputs: "default",
     fields: [
       { kind: "text", key: "phone", label: "Teléfono", placeholder: "{{trigger.body.phone}}" },

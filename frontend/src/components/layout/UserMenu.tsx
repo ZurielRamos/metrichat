@@ -70,7 +70,7 @@ export function UserMenu() {
     <div className="relative" ref={menuRef}>
       <button
         onClick={() => setOpen(!open)}
-        className="relative h-8 w-8 rounded-full bg-accent-500 flex items-center justify-center text-xs font-bold text-white hover:ring-2 hover:ring-accent-300 transition-all cursor-pointer overflow-visible"
+        className="relative h-8 w-8 rounded-full bg-accent-600 flex items-center justify-center text-xs font-bold text-white hover:ring-2 hover:ring-accent-300 transition-all cursor-pointer overflow-visible"
       >
         <span className="h-full w-full rounded-full overflow-hidden flex items-center justify-center">
           {user?.avatarPath ? (

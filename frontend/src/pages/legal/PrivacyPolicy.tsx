@@ -1,28 +1,25 @@
-import { LegalLayout } from "./LegalLayout";
+import { LegalLayout, LegalDocument } from "./LegalLayout";
+import { LEGAL_INFO } from "./legalInfo";
 
 export function PrivacyPolicy() {
   return (
     <LegalLayout>
-      <div className="bg-card rounded-2xl shadow-sm border border-border p-8 md:p-12">
-        <div className="mb-8">
-          <h1 className="text-2xl font-bold text-foreground">Política de Privacidad</h1>
-          <p className="text-sm text-muted-foreground mt-1">Última actualización: 2 de agosto de 2026</p>
-        </div>
+      <LegalDocument title="Política de Privacidad" subtitle="Última actualización: 2 de agosto de 2026">
 
         <div className="space-y-8 text-[15px] leading-relaxed text-muted-foreground">
           <section>
             <h2 className="text-base font-semibold text-foreground mb-3">1. Introducción</h2>
             <p>
-              En Smarter (en adelante, "nosotros", "nuestro" o "la plataforma"), nos comprometemos a proteger la privacidad de los usuarios y contactos que interactúan con nuestra plataforma de comunicaciones empresariales. Esta política describe cómo recopilamos, usamos, almacenamos y protegemos su información personal de acuerdo con las leyes aplicables de protección de datos, incluyendo el Reglamento General de Protección de Datos (GDPR) y la legislación colombiana (Ley 1581 de 2012).
+              En Metri.chat (en adelante, "nosotros", "nuestro" o "la plataforma"), nos comprometemos a proteger la privacidad de los usuarios y contactos que interactúan con nuestra plataforma de comunicaciones empresariales. Esta política describe cómo recopilamos, usamos, almacenamos y protegemos su información personal de acuerdo con las leyes aplicables de protección de datos, incluyendo el Reglamento General de Protección de Datos (GDPR) y la legislación colombiana (Ley 1581 de 2012).
             </p>
           </section>
 
           <section>
             <h2 className="text-base font-semibold text-foreground mb-3">2. Responsable del tratamiento</h2>
             <p>El responsable del tratamiento de los datos personales es:</p>
-            <div className="mt-3 bg-muted rounded-lg p-4 text-sm">
-              <p className="font-medium text-foreground">Strategee</p>
-              <p>Correo electrónico: notificaciones@strategee.us</p>
+            <div className="mt-3 bg-[#454898]/5 border border-[#454898]/10 rounded-lg p-4 text-sm">
+              <p className="font-medium text-foreground">{LEGAL_INFO.company}</p>
+              <p>Correo electrónico: {LEGAL_INFO.email}</p>
             </div>
           </section>
 
@@ -124,7 +121,7 @@ export function PrivacyPolicy() {
               <li><strong>Revocación del consentimiento:</strong> Retirar su consentimiento en cualquier momento</li>
             </ul>
             <p className="mt-3">
-              Para ejercer estos derechos, contacte a <a href="mailto:notificaciones@strategee.us" className="text-brand-600 hover:underline font-medium">notificaciones@strategee.us</a> o visite nuestra página de <a href="/data-deletion" className="text-brand-600 hover:underline font-medium">eliminación de datos</a>.
+              Para ejercer estos derechos, contacte a <a href={`mailto:${LEGAL_INFO.email}`} className="text-[#454898] hover:underline font-medium">{LEGAL_INFO.email}</a> o visite nuestra página de <a href="/data-deletion" className="text-[#454898] hover:underline font-medium">eliminación de datos</a>.
             </p>
           </section>
 
@@ -152,13 +149,13 @@ export function PrivacyPolicy() {
           <section>
             <h2 className="text-base font-semibold text-foreground mb-3">13. Contacto</h2>
             <p>Para cualquier consulta relacionada con esta política de privacidad:</p>
-            <div className="mt-3 bg-muted rounded-lg p-4 text-sm">
-              <p><strong>Email:</strong> notificaciones@strategee.us</p>
-              <p className="mt-1"><strong>Responsable de datos:</strong> Strategee</p>
+            <div className="mt-3 bg-[#454898]/5 border border-[#454898]/10 rounded-lg p-4 text-sm">
+              <p><strong>Email:</strong> {LEGAL_INFO.email}</p>
+              <p className="mt-1"><strong>Responsable de datos:</strong> {LEGAL_INFO.company}</p>
             </div>
           </section>
         </div>
-      </div>
+      </LegalDocument>
     </LegalLayout>
   );
 }

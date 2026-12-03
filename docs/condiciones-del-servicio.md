@@ -188,7 +188,7 @@ Podemos suspender o cancelar su cuenta si:
 
 Para preguntas sobre estas Condiciones del Servicio:
 
-- **Email:** smarter@strategee.us
+- **Email:** legal@metri.chat
 - **Sitio web:** [SITIO_WEB]
 
 ---

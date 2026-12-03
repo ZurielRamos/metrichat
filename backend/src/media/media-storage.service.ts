@@ -1,13 +1,13 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { S3Client, PutObjectCommand, DeleteObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
+import { Storage, Bucket } from '@google-cloud/storage';
 import { v4 as uuid } from 'uuid';
 import sharp from 'sharp';
 
 /**
  * Unified media storage service.
  * Handles downloading media from any channel (WhatsApp, Messenger, Instagram, Telegram, etc.)
- * and storing it in Cloudflare R2 with a consistent path structure.
+ * and storing it in Firebase Storage (Google Cloud Storage) with a consistent path structure.
  *
  * Path convention: media/{tenantId}/{channel}/{conversationId}/{messageId}/{filename}
  */
@@ -34,7 +34,7 @@ export interface MediaDownloadOptions {
 export interface StoredMedia {
   /** Public URL to access the file */
   url: string;
-  /** Storage path in R2 */
+  /** Object path inside the bucket */
   path: string;
   /** File size in bytes */
   size: number;
@@ -44,43 +44,42 @@ export interface StoredMedia {
 
 @Injectable()
 export class MediaStorageService implements OnModuleInit {
-  private s3Client: S3Client | null = null;
+  private bucket: Bucket | null = null;
   private bucketName: string;
   private publicUrl: string;
 
   constructor(private readonly configService: ConfigService) {
-    this.bucketName = this.configService.get<string>('R2_BUCKET_NAME', '');
-    this.publicUrl = this.configService.get<string>('R2_PUBLIC_URL', '');
+    this.bucketName = this.configService.get<string>('FIREBASE_STORAGE_BUCKET', '');
+    // Base pública de los objetos. Por defecto, la URL directa de Google Cloud
+    // Storage; se puede sobrescribir (p. ej. con un dominio propio/CDN).
+    const customBase = this.configService.get<string>('STORAGE_PUBLIC_URL', '');
+    this.publicUrl = (customBase || (this.bucketName ? `https://storage.googleapis.com/${this.bucketName}` : '')).replace(/\/$/, '');
   }
 
   onModuleInit() {
-    const accountId = this.configService.get<string>('CLOUDFLARE_ACCOUNT_ID');
-    const accessKeyId = this.configService.get<string>('R2_ACCESS_KEY_ID');
-    const secretAccessKey = this.configService.get<string>('R2_SECRET_ACCESS_KEY');
+    const projectId = this.configService.get<string>('FIREBASE_PROJECT_ID');
+    const clientEmail = this.configService.get<string>('FIREBASE_CLIENT_EMAIL');
+    const privateKey = this.configService.get<string>('FIREBASE_PRIVATE_KEY')?.replace(/\\n/g, '\n');
 
-    if (!accountId || !accessKeyId || !secretAccessKey) {
-      console.warn('[MediaStorage] Cloudflare R2 credentials not configured. Media storage disabled.');
+    if (!projectId || !clientEmail || !privateKey || !this.bucketName) {
+      console.warn('[MediaStorage] Firebase Storage credentials not configured. Media storage disabled.');
       return;
     }
 
-    this.s3Client = new S3Client({
-      region: 'auto',
-      endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
-      credentials: {
-        accessKeyId,
-        secretAccessKey,
-      },
+    const storage = new Storage({
+      projectId,
+      credentials: { client_email: clientEmail, private_key: privateKey },
     });
-
-    console.log('[MediaStorage] Cloudflare R2 Storage initialized');
+    this.bucket = storage.bucket(this.bucketName);
+    console.log(`[MediaStorage] Firebase Storage initialized (bucket: ${this.bucketName})`);
   }
 
   /**
-   * Download media from a source URL and upload to Cloudflare R2.
+   * Download media from a source URL and upload to Firebase Storage.
    * Works with any channel — just provide the correct sourceUrl and auth.
    */
   async downloadAndStore(options: MediaDownloadOptions): Promise<StoredMedia | null> {
-    if (!this.s3Client) {
+    if (!this.bucket) {
       console.warn('[MediaStorage] Storage not initialized, skipping media download');
       return null;
     }
@@ -123,21 +122,19 @@ export class MediaStorageService implements OnModuleInit {
       // Build storage path
       const storagePath = `media/${options.tenantId}/${options.channel}/${options.conversationId}/${options.messageId}/${filename}`;
 
-      // Upload to Cloudflare R2
-      await this.s3Client.send(
-        new PutObjectCommand({
-          Bucket: this.bucketName,
-          Key: storagePath,
-          Body: buffer,
-          ContentType: contentType,
-          Metadata: {
+      // Upload to Firebase Storage
+      await this.bucket.file(storagePath).save(buffer, {
+        contentType,
+        resumable: false,
+        metadata: {
+          metadata: {
             channel: options.channel,
             tenantId: options.tenantId,
             conversationId: options.conversationId,
             messageId: options.messageId,
           },
-        }),
-      );
+        },
+      });
 
       // Build public URL
       const url = `${this.publicUrl}/${storagePath}`;
@@ -222,7 +219,7 @@ export class MediaStorageService implements OnModuleInit {
   }
 
   /**
-   * Upload a file buffer directly to Cloudflare R2 (for outbound media from agents).
+   * Upload a file buffer directly to Firebase Storage (for outbound media from agents).
    */
   async uploadBuffer(
     buffer: Buffer,
@@ -242,7 +239,7 @@ export class MediaStorageService implements OnModuleInit {
       imageProfile?: 'chat' | 'email';
     },
   ): Promise<StoredMedia | null> {
-    if (!this.s3Client) {
+    if (!this.bucket) {
       console.warn('[MediaStorage] Storage not initialized, skipping upload');
       return null;
     }
@@ -272,21 +269,19 @@ export class MediaStorageService implements OnModuleInit {
       const filename = `${uuid()}${ext}`;
       const storagePath = `media/${options.tenantId}/${options.channel}/${options.conversationId}/${options.messageId}/${filename}`;
 
-      const command = new PutObjectCommand({
-        Bucket: this.bucketName,
-        Key: storagePath,
-        Body: finalBuffer,
-        ContentType: contentType,
-        Metadata: {
-          channel: options.channel,
-          tenantId: options.tenantId,
-          conversationId: options.conversationId,
-          messageId: options.messageId,
+      console.log(`[MediaStorage] Uploading to Firebase Storage: ${storagePath} (${contentType}, ${finalBuffer.length} bytes)`);
+      await this.bucket.file(storagePath).save(finalBuffer, {
+        contentType,
+        resumable: false,
+        metadata: {
+          metadata: {
+            channel: options.channel,
+            tenantId: options.tenantId,
+            conversationId: options.conversationId,
+            messageId: options.messageId,
+          },
         },
       });
-
-      console.log(`[MediaStorage] Uploading to R2: ${storagePath} (${contentType}, ${finalBuffer.length} bytes)`);
-      await this.s3Client.send(command);
       console.log(`[MediaStorage] Upload successful: ${storagePath}`);
 
       const url = `${this.publicUrl}/${storagePath}`;
@@ -315,7 +310,7 @@ export class MediaStorageService implements OnModuleInit {
       messageId: string;
     },
   ): Promise<StoredMedia | null> {
-    if (!this.s3Client) {
+    if (!this.bucket) {
       console.warn('[MediaStorage] Storage not initialized, skipping JPEG upload');
       return null;
     }
@@ -333,20 +328,18 @@ export class MediaStorageService implements OnModuleInit {
       const filename = `${uuid()}.jpg`;
       const storagePath = `media/${options.tenantId}/${options.channel}/${options.conversationId}/${options.messageId}/${filename}`;
 
-      await this.s3Client.send(
-        new PutObjectCommand({
-          Bucket: this.bucketName,
-          Key: storagePath,
-          Body: jpegBuffer,
-          ContentType: 'image/jpeg',
-          Metadata: {
+      await this.bucket.file(storagePath).save(jpegBuffer, {
+        contentType: 'image/jpeg',
+        resumable: false,
+        metadata: {
+          metadata: {
             channel: options.channel,
             tenantId: options.tenantId,
             conversationId: options.conversationId,
             messageId: options.messageId,
           },
-        }),
-      );
+        },
+      });
 
       const url = `${this.publicUrl}/${storagePath}`;
       return { url, path: storagePath, size: jpegBuffer.length, mimeType: 'image/jpeg' };
@@ -383,20 +376,18 @@ export class MediaStorageService implements OnModuleInit {
   }
 
   /**
-   * Elimina un objeto de R2 a partir de su URL pública (la que devuelve
+   * Elimina un objeto del bucket a partir de su URL pública (la que devuelve
    * uploadBuffer). Si la URL no pertenece a este bucket público o el storage no
    * está inicializado, no hace nada. Idempotente.
    */
   async deleteByUrl(url: string | null | undefined): Promise<void> {
-    if (!url || !this.s3Client || !this.publicUrl) return;
+    if (!url || !this.bucket || !this.publicUrl) return;
     const prefix = `${this.publicUrl.replace(/\/$/, '')}/`;
     if (!url.startsWith(prefix)) return; // no es un objeto nuestro
     const key = url.slice(prefix.length);
     if (!key) return;
     try {
-      await this.s3Client.send(
-        new DeleteObjectCommand({ Bucket: this.bucketName, Key: key }),
-      );
+      await this.bucket.file(key).delete({ ignoreNotFound: true });
     } catch (error) {
       console.error('[MediaStorage] Error deleting object:', error);
     }
@@ -414,31 +405,28 @@ export class MediaStorageService implements OnModuleInit {
   // llamador cifra el contenido antes de guardarlo y lo sirve por la API.
 
   isEnabled(): boolean {
-    return !!this.s3Client;
+    return !!this.bucket;
   }
 
   /** Guarda un objeto en la clave indicada. Lanza si el storage no está disponible o falla. */
   async putObject(key: string, body: Buffer, contentType = 'application/octet-stream'): Promise<void> {
-    if (!this.s3Client) throw new Error('Storage no configurado');
-    await this.s3Client.send(
-      new PutObjectCommand({ Bucket: this.bucketName, Key: key, Body: body, ContentType: contentType }),
-    );
+    if (!this.bucket) throw new Error('Storage no configurado');
+    await this.bucket.file(key).save(body, { contentType, resumable: false });
   }
 
   /** Lee un objeto completo. Lanza si no existe o el storage no está disponible. */
   async getObject(key: string): Promise<Buffer> {
-    if (!this.s3Client) throw new Error('Storage no configurado');
-    const res = await this.s3Client.send(new GetObjectCommand({ Bucket: this.bucketName, Key: key }));
-    const bytes = await res.Body?.transformToByteArray();
-    if (!bytes) throw new Error('Objeto vacío');
-    return Buffer.from(bytes);
+    if (!this.bucket) throw new Error('Storage no configurado');
+    const [data] = await this.bucket.file(key).download();
+    if (!data?.length) throw new Error('Objeto vacío');
+    return data;
   }
 
   /** Elimina un objeto por clave. Idempotente; los errores se registran. */
   async deleteObject(key: string): Promise<void> {
-    if (!this.s3Client) return;
+    if (!this.bucket) return;
     try {
-      await this.s3Client.send(new DeleteObjectCommand({ Bucket: this.bucketName, Key: key }));
+      await this.bucket.file(key).delete({ ignoreNotFound: true });
     } catch (error) {
       console.error('[MediaStorage] Error deleting object:', error);
     }

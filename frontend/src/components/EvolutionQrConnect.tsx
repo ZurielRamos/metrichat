@@ -161,7 +161,7 @@ export function EvolutionQrConnect({ inboxId, onConnected, onError }: EvolutionQ
       <div className="text-center">
         <p className="text-sm font-semibold text-foreground">Conectar WhatsApp</p>
         <p className="text-xs text-muted-foreground mt-1 max-w-xs">
-          Escanea el código QR con tu WhatsApp para vincular este número a la bandeja.
+          Escanea el código QR con tu WhatsApp para vincular este número al canal.
         </p>
       </div>
 

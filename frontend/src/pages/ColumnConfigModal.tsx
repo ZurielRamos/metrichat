@@ -27,16 +27,16 @@ export function ColumnConfigModal({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4"
       onClick={onCancel}
     >
       <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 10 }}
+        initial={{ opacity: 0, scale: 0.96, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: 10 }}
+        exit={{ opacity: 0, scale: 0.97, y: 6, transition: { duration: 0.15, ease: "easeIn" } }}
         transition={{ duration: 0.2 }}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-sm rounded-2xl shadow-2xl border border-border bg-popover backdrop-blur-xl p-5 max-h-[80vh] flex flex-col"
+        className="w-full max-w-sm rounded-2xl shadow-xl border border-border bg-popover p-5 max-h-[80vh] flex flex-col"
       >
         <div className="flex items-center justify-between mb-4 shrink-0">
           <div>

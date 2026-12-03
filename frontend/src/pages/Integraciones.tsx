@@ -1,7 +1,7 @@
 import { useParams } from "react-router-dom";
 import { Puzzle, Globe, Database, Webhook, Key, ArrowLeft, ShoppingCart } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import headerBg from "@/assets/header-background.jpg";
+import { HEADER_BG } from "@/lib/backgrounds";
 
 const INTEGRATIONS = [
   {
@@ -59,7 +59,7 @@ export function Integraciones() {
     <div className="h-full flex flex-col overflow-hidden">
       <div
         className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl"
-        style={{ backgroundImage: `url(${headerBg})`, backgroundSize: "cover", backgroundPosition: "center" }}
+        style={{ backgroundImage: HEADER_BG, backgroundSize: "cover", backgroundPosition: "center" }}
       >
         <div className="flex items-center gap-3">
           <button onClick={() => navigate(-1)} className="p-1.5 rounded-lg hover:bg-white/10 text-white transition-colors">

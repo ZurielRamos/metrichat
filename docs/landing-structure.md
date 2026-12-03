@@ -1,4 +1,4 @@
-# Smarter — Landing Page (Single Page)
+# Metri.chat — Landing Page (Single Page)
 
 > Concepto: Una sola página con hero minimalista + timeline vertical de servicios en cards full-width, contando la historia de cómo ayudamos a las empresas paso a paso.
 
@@ -7,7 +7,7 @@
 ## Header (Sticky, minimal)
 
 ```
-[Logo: smarter]          Servicios    Precios    [Agendar demo →]
+[Logo: Metri.chat]          Servicios    Precios    [Agendar demo →]
 ```
 
 - Sin mega-menus ni dropdowns. Todo está en la misma página.
@@ -73,7 +73,7 @@ Importamos tus contactos desde Excel, CSV o cualquier fuente. Los organizamos co
 - Campos personalizados para tu industria
 
 **🖼️ Visual:**
-> Screenshot de la **tabla de contactos** de Smarter: columnas visibles (nombre, teléfono, ciudad, score, estado, tags), filtros activos arriba, badges de colores en la columna de estado.
+> Screenshot de la **tabla de contactos** de Metri.chat: columnas visibles (nombre, teléfono, ciudad, score, estado, tags), filtros activos arriba, badges de colores en la columna de estado.
 
 ---
 
@@ -135,7 +135,7 @@ Configuramos bots inteligentes que responden como tu marca, capturan datos de le
 - Transferencia inteligente a agente humano
 
 **🖼️ Visual:**
-> Screenshot del **chat de prueba del bot** dentro de Smarter: conversación simulada donde el bot saluda, pregunta qué necesita, el usuario pregunta por un producto, el bot busca en la base de conocimiento y responde con precio y disponibilidad.
+> Screenshot del **chat de prueba del bot** dentro de Metri.chat: conversación simulada donde el bot saluda, pregunta qué necesita, el usuario pregunta por un producto, el bot busca en la base de conocimiento y responde con precio y disponibilidad.
 
 ---
 
@@ -240,12 +240,12 @@ Te mostramos cómo funciona con tu caso real.
 ## Footer (Compacto)
 
 ```
-[Logo smarter]
+[Logo Metri.chat]
 Comunicación y ventas con IA. Acompañamiento completo.
 
 Servicios · Precios · API · Privacidad · Términos
 
-© 2026 Smarter by Strategee · soporte@strategee.us
+© 2026 Metri.chat by Strategee · soporte@strategee.us
 [LinkedIn] [Instagram] [WhatsApp]
 ```
 

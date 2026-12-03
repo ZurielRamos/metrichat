@@ -4,76 +4,83 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* Primary - Deep Navy Blue (base: rgb(10, 21, 32) = #0a1520) */
-  --color-brand-900: #0a1520;
-  --color-brand-800: #0f2030;
-  --color-brand-700: #162d42;
-  --color-brand-600: #1e3a54;
-  --color-brand-500: #2a4d6e;
-  --color-brand-400: #3d6a8f;
-  --color-brand-300: #5e8db3;
-  --color-brand-200: #8fb4d4;
-  --color-brand-100: #c3d9ea;
-  --color-brand-50: #e8f1f8;
+  /* Primary - Indigo Metri.chat (base: #454898 = brand-800). Accent: naranja #ff6a1f, complementario del índigo. */
+  --color-brand-900: #2d2f66;
+  --color-brand-800: #454898;
+  --color-brand-700: #5256ad;
+  --color-brand-600: #5f64bd;
+  --color-brand-500: #7479cb;
+  --color-brand-400: #8f94d8;
+  --color-brand-300: #a9ade4;
+  --color-brand-200: #c9cbef;
+  --color-brand-100: #e1e2f6;
+  --color-brand-50: #f1f2fb;
+  /* Accent: naranja Metri.chat (base #ff6a1f = accent-500), complementario del índigo */
+  --color-accent-700: #c2410c;
+  --color-accent-600: #ea540c;
+  --color-accent-500: #ff6a1f;
+  --color-accent-400: #ff8844;
+  --color-accent-300: #ffa97a;
+  --color-accent-200: #ffcdb0;
+  --color-accent-100: #ffe8d9;
+  --color-accent-50: #fff5ee;
 
-  --color-accent-600: #008c74;
-  --color-accent-500: #00a88e;
-  --color-accent-400: #2bc4a8;
-  --color-accent-300: #6edbc6;
-  --color-accent-200: #a8ede0;
-  --color-accent-100: #d6f7f0;
-  --color-accent-50: #edfcf8;
 }
 
 @layer base {
   :root {
     --background: 0 0% 100%;
-    --foreground: 210 40% 15%;
+    --foreground: 238 40% 15%;
     --card: 0 0% 100%;
-    --card-foreground: 210 40% 15%;
+    --card-foreground: 238 40% 15%;
     --popover: 0 0% 100%;
-    --popover-foreground: 210 40% 15%;
-    --primary: 210 53% 8%;
+    --popover-foreground: 238 40% 15%;
+    --primary: 238 37% 43%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 210 30% 96%;
-    --secondary-foreground: 210 40% 15%;
-    --muted: 210 30% 96%;
-    --muted-foreground: 215 16% 47%;
-    --accent: 168 100% 33%;
+    --secondary: 238 30% 96%;
+    --secondary-foreground: 238 40% 15%;
+    --muted: 238 30% 96%;
+    --muted-foreground: 236 12% 46%;
+    --accent: 20 100% 56%;
     --accent-foreground: 0 0% 100%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 210 53% 8%;
+    --border: 238 32% 91%;
+    --input: 238 32% 91%;
+    --ring: 238 37% 43%;
     --radius: 0.5rem;
 
     /* App shell surface behind the floating header/content */
-    --app-shell: 210 40% 98%;
+    --app-shell: 238 40% 98%;
+    /* Fondo del shell (claro): degradado CSS, sin imagen */
+    --shell-bg:
+      radial-gradient(circle at 100% 0%, rgba(69, 72, 152, 0.10) 0%, rgba(69, 72, 152, 0) 45%),
+      radial-gradient(circle at 0% 100%, rgba(124, 131, 230, 0.16) 0%, rgba(124, 131, 230, 0) 50%),
+      linear-gradient(135deg, #f7f8fd 0%, #e9ebf8 100%);
   }
 
   .dark {
-    --background: 210 40% 6%;
-    --foreground: 210 20% 92%;
-    --card: 210 36% 9%;
-    --card-foreground: 210 20% 92%;
-    --popover: 210 36% 10%;
-    --popover-foreground: 210 20% 92%;
-    --primary: 210 20% 92%;
-    --primary-foreground: 210 53% 8%;
-    --secondary: 210 30% 16%;
-    --secondary-foreground: 210 20% 92%;
-    --muted: 210 28% 15%;
-    --muted-foreground: 214 15% 62%;
-    --accent: 168 70% 42%;
-    --accent-foreground: 210 53% 8%;
+    --background: 238 40% 6%;
+    --foreground: 238 20% 92%;
+    --card: 238 36% 9%;
+    --card-foreground: 238 20% 92%;
+    --popover: 238 36% 10%;
+    --popover-foreground: 238 20% 92%;
+    --primary: 238 60% 78%;
+    --primary-foreground: 238 40% 12%;
+    --secondary: 238 30% 16%;
+    --secondary-foreground: 238 20% 92%;
+    --muted: 238 28% 15%;
+    --muted-foreground: 236 14% 66%;
+    --accent: 20 100% 62%;
+    --accent-foreground: 20 60% 10%;
     --destructive: 0 72% 55%;
     --destructive-foreground: 0 0% 100%;
-    --border: 210 25% 20%;
-    --input: 210 25% 20%;
-    --ring: 210 20% 70%;
+    --border: 238 25% 20%;
+    --input: 238 25% 20%;
+    --ring: 238 20% 70%;
 
-    --app-shell: 210 42% 5%;
+    --app-shell: 238 42% 5%;
     /* Remove the light background image in dark mode; solid app-shell shows */
     --shell-bg: none;
   }
@@ -147,4 +154,198 @@
 
 @utility bg-app-shell {
   background-color: hsl(var(--app-shell));
+}
+
+/* ───────────────────────────────────────────────────────────────
+ * Animaciones de entrada (modales, popovers, dropdowns)
+ * Las clases `animate-in fade-in zoom-in-95 duration-*` ya se usan en
+ * toda la app; aquí las definimos (no hay plugin externo). Solo
+ * transform/opacity: baratas para la GPU y sin blur.
+ * ─────────────────────────────────────────────────────────────── */
+@keyframes enter {
+  from {
+    opacity: var(--tw-enter-opacity, 1);
+    transform: translate3d(var(--tw-enter-x, 0), var(--tw-enter-y, 0), 0)
+      scale(var(--tw-enter-scale, 1));
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@utility animate-in {
+  animation: enter var(--tw-duration, 200ms) cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+@utility fade-in {
+  --tw-enter-opacity: 0;
+}
+@utility zoom-in-95 {
+  --tw-enter-scale: 0.96;
+  --tw-enter-y: 8px;
+}
+@utility slide-in-from-top-1 {
+  --tw-enter-y: -4px;
+}
+@utility slide-in-from-bottom-2 {
+  --tw-enter-y: 8px;
+}
+@utility slide-in-from-right {
+  --tw-enter-x: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-in {
+    animation-duration: 1ms !important;
+  }
+}
+
+/* ───────────────────────────────────────────────────────────────
+ * Formularios con la marca: selección, foco y controles nativos
+ * ─────────────────────────────────────────────────────────────── */
+@layer base {
+  ::selection {
+    background-color: var(--color-brand-100);
+    color: var(--color-brand-900);
+  }
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="range"],
+  progress {
+    accent-color: var(--color-brand-800);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: none;
+  }
+}
+
+/* ───────────────────────────────────────────────────────────────
+ * Modo oscuro: colores de estado (rojo, verde, ámbar, azul...)
+ * Las clases pastel de Tailwind (bg-green-50, border-red-200, text-amber-700)
+ * están pensadas para fondo claro y se ven chillonas sobre fondo oscuro.
+ * Aquí se re-mapean en un solo lugar: fondos y bordes pasan a tintes del
+ * mismo color y los textos oscuros a su tono claro.
+ * ─────────────────────────────────────────────────────────────── */
+@layer utilities {
+  .dark .bg-red-50 { background-color: color-mix(in srgb, var(--color-red-500) 10%, transparent); }
+  .dark .bg-red-100 { background-color: color-mix(in srgb, var(--color-red-500) 16%, transparent); }
+  .dark .border-red-100 { border-color: color-mix(in srgb, var(--color-red-500) 22%, transparent); }
+  .dark .border-red-200 { border-color: color-mix(in srgb, var(--color-red-500) 28%, transparent); }
+  .dark .border-red-300 { border-color: color-mix(in srgb, var(--color-red-500) 36%, transparent); }
+  .dark .text-red-600 { color: var(--color-red-300); }
+  .dark .text-red-700 { color: var(--color-red-300); }
+  .dark .text-red-800 { color: var(--color-red-300); }
+  .dark .text-red-900 { color: var(--color-red-300); }
+  .dark .bg-green-50 { background-color: color-mix(in srgb, var(--color-green-500) 10%, transparent); }
+  .dark .bg-green-100 { background-color: color-mix(in srgb, var(--color-green-500) 16%, transparent); }
+  .dark .border-green-100 { border-color: color-mix(in srgb, var(--color-green-500) 22%, transparent); }
+  .dark .border-green-200 { border-color: color-mix(in srgb, var(--color-green-500) 28%, transparent); }
+  .dark .border-green-300 { border-color: color-mix(in srgb, var(--color-green-500) 36%, transparent); }
+  .dark .text-green-600 { color: var(--color-green-300); }
+  .dark .text-green-700 { color: var(--color-green-300); }
+  .dark .text-green-800 { color: var(--color-green-300); }
+  .dark .text-green-900 { color: var(--color-green-300); }
+  .dark .bg-emerald-50 { background-color: color-mix(in srgb, var(--color-emerald-500) 10%, transparent); }
+  .dark .bg-emerald-100 { background-color: color-mix(in srgb, var(--color-emerald-500) 16%, transparent); }
+  .dark .border-emerald-100 { border-color: color-mix(in srgb, var(--color-emerald-500) 22%, transparent); }
+  .dark .border-emerald-200 { border-color: color-mix(in srgb, var(--color-emerald-500) 28%, transparent); }
+  .dark .border-emerald-300 { border-color: color-mix(in srgb, var(--color-emerald-500) 36%, transparent); }
+  .dark .text-emerald-600 { color: var(--color-emerald-300); }
+  .dark .text-emerald-700 { color: var(--color-emerald-300); }
+  .dark .text-emerald-800 { color: var(--color-emerald-300); }
+  .dark .text-emerald-900 { color: var(--color-emerald-300); }
+  .dark .bg-amber-50 { background-color: color-mix(in srgb, var(--color-amber-500) 10%, transparent); }
+  .dark .bg-amber-100 { background-color: color-mix(in srgb, var(--color-amber-500) 16%, transparent); }
+  .dark .border-amber-100 { border-color: color-mix(in srgb, var(--color-amber-500) 22%, transparent); }
+  .dark .border-amber-200 { border-color: color-mix(in srgb, var(--color-amber-500) 28%, transparent); }
+  .dark .border-amber-300 { border-color: color-mix(in srgb, var(--color-amber-500) 36%, transparent); }
+  .dark .text-amber-600 { color: var(--color-amber-300); }
+  .dark .text-amber-700 { color: var(--color-amber-300); }
+  .dark .text-amber-800 { color: var(--color-amber-300); }
+  .dark .text-amber-900 { color: var(--color-amber-300); }
+  .dark .bg-yellow-50 { background-color: color-mix(in srgb, var(--color-yellow-500) 10%, transparent); }
+  .dark .bg-yellow-100 { background-color: color-mix(in srgb, var(--color-yellow-500) 16%, transparent); }
+  .dark .border-yellow-100 { border-color: color-mix(in srgb, var(--color-yellow-500) 22%, transparent); }
+  .dark .border-yellow-200 { border-color: color-mix(in srgb, var(--color-yellow-500) 28%, transparent); }
+  .dark .border-yellow-300 { border-color: color-mix(in srgb, var(--color-yellow-500) 36%, transparent); }
+  .dark .text-yellow-600 { color: var(--color-yellow-300); }
+  .dark .text-yellow-700 { color: var(--color-yellow-300); }
+  .dark .text-yellow-800 { color: var(--color-yellow-300); }
+  .dark .text-yellow-900 { color: var(--color-yellow-300); }
+  .dark .bg-orange-50 { background-color: color-mix(in srgb, var(--color-orange-500) 10%, transparent); }
+  .dark .bg-orange-100 { background-color: color-mix(in srgb, var(--color-orange-500) 16%, transparent); }
+  .dark .border-orange-100 { border-color: color-mix(in srgb, var(--color-orange-500) 22%, transparent); }
+  .dark .border-orange-200 { border-color: color-mix(in srgb, var(--color-orange-500) 28%, transparent); }
+  .dark .border-orange-300 { border-color: color-mix(in srgb, var(--color-orange-500) 36%, transparent); }
+  .dark .text-orange-600 { color: var(--color-orange-300); }
+  .dark .text-orange-700 { color: var(--color-orange-300); }
+  .dark .text-orange-800 { color: var(--color-orange-300); }
+  .dark .text-orange-900 { color: var(--color-orange-300); }
+  .dark .bg-blue-50 { background-color: color-mix(in srgb, var(--color-blue-500) 10%, transparent); }
+  .dark .bg-blue-100 { background-color: color-mix(in srgb, var(--color-blue-500) 16%, transparent); }
+  .dark .border-blue-100 { border-color: color-mix(in srgb, var(--color-blue-500) 22%, transparent); }
+  .dark .border-blue-200 { border-color: color-mix(in srgb, var(--color-blue-500) 28%, transparent); }
+  .dark .border-blue-300 { border-color: color-mix(in srgb, var(--color-blue-500) 36%, transparent); }
+  .dark .text-blue-600 { color: var(--color-blue-300); }
+  .dark .text-blue-700 { color: var(--color-blue-300); }
+  .dark .text-blue-800 { color: var(--color-blue-300); }
+  .dark .text-blue-900 { color: var(--color-blue-300); }
+  .dark .bg-sky-50 { background-color: color-mix(in srgb, var(--color-sky-500) 10%, transparent); }
+  .dark .bg-sky-100 { background-color: color-mix(in srgb, var(--color-sky-500) 16%, transparent); }
+  .dark .border-sky-100 { border-color: color-mix(in srgb, var(--color-sky-500) 22%, transparent); }
+  .dark .border-sky-200 { border-color: color-mix(in srgb, var(--color-sky-500) 28%, transparent); }
+  .dark .border-sky-300 { border-color: color-mix(in srgb, var(--color-sky-500) 36%, transparent); }
+  .dark .text-sky-600 { color: var(--color-sky-300); }
+  .dark .text-sky-700 { color: var(--color-sky-300); }
+  .dark .text-sky-800 { color: var(--color-sky-300); }
+  .dark .text-sky-900 { color: var(--color-sky-300); }
+  .dark .bg-purple-50 { background-color: color-mix(in srgb, var(--color-purple-500) 10%, transparent); }
+  .dark .bg-purple-100 { background-color: color-mix(in srgb, var(--color-purple-500) 16%, transparent); }
+  .dark .border-purple-100 { border-color: color-mix(in srgb, var(--color-purple-500) 22%, transparent); }
+  .dark .border-purple-200 { border-color: color-mix(in srgb, var(--color-purple-500) 28%, transparent); }
+  .dark .border-purple-300 { border-color: color-mix(in srgb, var(--color-purple-500) 36%, transparent); }
+  .dark .text-purple-600 { color: var(--color-purple-300); }
+  .dark .text-purple-700 { color: var(--color-purple-300); }
+  .dark .text-purple-800 { color: var(--color-purple-300); }
+  .dark .text-purple-900 { color: var(--color-purple-300); }
+  .dark .bg-violet-50 { background-color: color-mix(in srgb, var(--color-violet-500) 10%, transparent); }
+  .dark .bg-violet-100 { background-color: color-mix(in srgb, var(--color-violet-500) 16%, transparent); }
+  .dark .border-violet-100 { border-color: color-mix(in srgb, var(--color-violet-500) 22%, transparent); }
+  .dark .border-violet-200 { border-color: color-mix(in srgb, var(--color-violet-500) 28%, transparent); }
+  .dark .border-violet-300 { border-color: color-mix(in srgb, var(--color-violet-500) 36%, transparent); }
+  .dark .text-violet-600 { color: var(--color-violet-300); }
+  .dark .text-violet-700 { color: var(--color-violet-300); }
+  .dark .text-violet-800 { color: var(--color-violet-300); }
+  .dark .text-violet-900 { color: var(--color-violet-300); }
+  .dark .bg-indigo-50 { background-color: color-mix(in srgb, var(--color-indigo-500) 10%, transparent); }
+  .dark .bg-indigo-100 { background-color: color-mix(in srgb, var(--color-indigo-500) 16%, transparent); }
+  .dark .border-indigo-100 { border-color: color-mix(in srgb, var(--color-indigo-500) 22%, transparent); }
+  .dark .border-indigo-200 { border-color: color-mix(in srgb, var(--color-indigo-500) 28%, transparent); }
+  .dark .border-indigo-300 { border-color: color-mix(in srgb, var(--color-indigo-500) 36%, transparent); }
+  .dark .text-indigo-600 { color: var(--color-indigo-300); }
+  .dark .text-indigo-700 { color: var(--color-indigo-300); }
+  .dark .text-indigo-800 { color: var(--color-indigo-300); }
+  .dark .text-indigo-900 { color: var(--color-indigo-300); }
+  .dark .bg-pink-50 { background-color: color-mix(in srgb, var(--color-pink-500) 10%, transparent); }
+  .dark .bg-pink-100 { background-color: color-mix(in srgb, var(--color-pink-500) 16%, transparent); }
+  .dark .border-pink-100 { border-color: color-mix(in srgb, var(--color-pink-500) 22%, transparent); }
+  .dark .border-pink-200 { border-color: color-mix(in srgb, var(--color-pink-500) 28%, transparent); }
+  .dark .border-pink-300 { border-color: color-mix(in srgb, var(--color-pink-500) 36%, transparent); }
+  .dark .text-pink-600 { color: var(--color-pink-300); }
+  .dark .text-pink-700 { color: var(--color-pink-300); }
+  .dark .text-pink-800 { color: var(--color-pink-300); }
+  .dark .text-pink-900 { color: var(--color-pink-300); }
+  .dark .bg-rose-50 { background-color: color-mix(in srgb, var(--color-rose-500) 10%, transparent); }
+  .dark .bg-rose-100 { background-color: color-mix(in srgb, var(--color-rose-500) 16%, transparent); }
+  .dark .border-rose-100 { border-color: color-mix(in srgb, var(--color-rose-500) 22%, transparent); }
+  .dark .border-rose-200 { border-color: color-mix(in srgb, var(--color-rose-500) 28%, transparent); }
+  .dark .border-rose-300 { border-color: color-mix(in srgb, var(--color-rose-500) 36%, transparent); }
+  .dark .text-rose-600 { color: var(--color-rose-300); }
+  .dark .text-rose-700 { color: var(--color-rose-300); }
+  .dark .text-rose-800 { color: var(--color-rose-300); }
+  .dark .text-rose-900 { color: var(--color-rose-300); }
 }

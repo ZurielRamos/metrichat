@@ -114,8 +114,6 @@ export interface FlowAgentCollect {
 }
 /** Nodo «Conversación con IA». Salidas: `out:<id>`, `handoff`, `limit` y `error`. */
 export interface FlowAgentConfig {
-  source: "bot" | "custom";
-  botId?: string;
   instructions?: string;
   firstMessage?: string;
   /** Mensaje al cumplir el objetivo: la IA lo escribe (predeterminado), uno fijo o ninguno. */
@@ -150,8 +148,6 @@ export interface FlowAiGenerateContext {
   keys?: string[];
   allContact?: boolean;
   allVariables?: boolean;
-  /** Proyectos de reclutamiento del contacto */
-  projects?: boolean;
 }
 /** Nodo «Generación IA». Salidas: `next` y `error`. */
 export interface FlowAiGenerateConfig {
@@ -228,10 +224,6 @@ export type FlowActionType =
   | "update_contact"
   | "handoff"
   | "resolve"
-  // Reclutamiento (solo con el módulo activo)
-  | "add_to_project"
-  | "set_project_status"
-  | "set_project_answers"
   // Plantilla de WhatsApp
   | "send_template";
 
@@ -295,11 +287,7 @@ export type FlowConditionSource =
   | "time_of_day"
   | "weekday"
   | "date"
-  | "random"
-  // Reclutamiento: `field` = id del proyecto; `value` = estados o perfiles separados por coma
-  | "project"
-  | "project_status"
-  | "project_role";
+  | "random";
 
 export interface FlowConditionRule {
   id: string;
@@ -328,16 +316,6 @@ export interface FlowAction {
   field?: string;
   /** update_contact: con true no reemplaza el dato si el campo ya tiene valor (por defecto lo reemplaza) */
   keepExisting?: boolean;
-  /** set_project_answers: no reemplazar lo que ya tenga */
-  onlyIfEmpty?: boolean;
-  /** add_to_project / set_project_status: proyecto de reclutamiento */
-  projectId?: string;
-  /** add_to_project: perfil (vacío = el de entrada del proyecto) */
-  role?: "participant" | "surveyor" | "moderator";
-  /** add_to_project: estado de entrada (vacío = «Nuevo»); set_project_status: estado nuevo */
-  status?: string;
-  /** set_project_answers: `item` = `question:<id>` o `field:<clave>`; `value` admite {{variables}} */
-  answers?: Array<{ item: string; value: string }>;
   /** send_template: canal de WhatsApp, plantilla (con su definición de Meta), valores de sus variables y destinatarios */
   inboxId?: string;
   templateName?: string;
@@ -559,14 +537,8 @@ export const ACTION_LABELS: Record<FlowActionType, string> = {
   update_contact: "Actualizar contacto",
   handoff: "Transferir a un agente",
   resolve: "Marcar como resuelta",
-  add_to_project: "Agregar a proyecto",
-  set_project_status: "Cambiar estado en proyecto",
-  set_project_answers: "Guardar respuestas en proyecto",
   send_template: "Enviar plantilla",
 };
-
-/** Acciones que solo existen con Reclutamiento activo. */
-export const PROJECT_ACTIONS = new Set<FlowActionType>(["add_to_project", "set_project_status", "set_project_answers"]);
 
 export const NODE_LABELS: Record<FlowNodeType, string> = {
   start: "Inicio",

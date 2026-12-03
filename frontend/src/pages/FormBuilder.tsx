@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, Plus, GripVertical, Trash2, Eye, Save, Copy, ExternalLink, Type, Mail, Phone, Hash, AlignLeft, List, CircleDot, CheckSquare, Calendar, FileUp, Heading, FileText } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import headerBg from "@/assets/header-background.jpg";
+import { HEADER_BG } from "@/lib/backgrounds";
 import axios from "axios";
 
 const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || "/api" });
@@ -79,7 +79,7 @@ export function FormBuilder() {
       .then(({ data }) => {
         setForm(data);
       })
-      .catch(() => navigate(`/${slug}/inboxes`))
+      .catch(() => navigate(`/${slug}/comunicaciones/canales/administrar`))
       .finally(() => setLoading(false));
   }, [id]);
 
@@ -170,10 +170,10 @@ export function FormBuilder() {
   return (
     <div className="h-full flex flex-col overflow-hidden">
       {/* Hero */}
-      <div className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl" style={{ backgroundImage: `url(${headerBg})`, backgroundSize: "cover", backgroundPosition: "center" }}>
+      <div className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl" style={{ backgroundImage: HEADER_BG, backgroundSize: "cover", backgroundPosition: "center" }}>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <button onClick={() => navigate(form.inboxId ? `/${slug}/comunicaciones/canales/${form.inboxId}` : `/${slug}/inboxes`)} className="p-1.5 rounded-lg hover:bg-white/10 text-white transition-colors">
+            <button onClick={() => navigate(form.inboxId ? `/${slug}/comunicaciones/canales/${form.inboxId}` : `/${slug}/comunicaciones/canales/administrar`)} className="p-1.5 rounded-lg hover:bg-white/10 text-white transition-colors">
               <ArrowLeft className="h-5 w-5" />
             </button>
             <div>
