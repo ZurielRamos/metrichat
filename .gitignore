@@ -37,3 +37,6 @@ backend/etl-cache/
 
 # Database backups (may contain personal data)
 backend/backups/
+
+# Sitio web de marca: vive en su propio repositorio (ZurielRamos/metrichat_web)
+web/
