@@ -1,6 +1,16 @@
 import { useState, useEffect, useMemo, useRef } from "react";
-import { Plus, Search, Trash2, Loader2, X, AlertTriangle, CheckCircle2, Clock, Pause, XCircle, ChevronRight, Bold, Italic, Strikethrough, Code, Smile, Megaphone, Wrench, ShieldCheck, FileText, ChevronDown, Globe, HelpCircle, Type, ImageIcon, PlayCircle, Send, ExternalLink, Phone, PhoneCall, Copy, UserPlus, Upload } from "lucide-react";
+import { Plus, Search, Trash2, Loader2, X, AlertTriangle, CheckCircle2, Clock, Pause, XCircle, ChevronRight, Megaphone, Wrench, ShieldCheck, FileText, ChevronDown, Globe, HelpCircle, Type, ImageIcon, PlayCircle, Send, ExternalLink, Phone, PhoneCall, Copy, UserPlus, Upload, Settings2, PenLine, Tag, Info, ArrowRight, Lightbulb, ListChecks, Sparkles, Rocket } from "lucide-react";
+import { createPortal } from "react-dom";
+import { motion, MotionConfig } from "framer-motion";
 import { api } from "@/services/api";
+import {
+  CATEGORIES, CategoryCard, Checklist, InfoBanner, NextSteps, ProcessTimeline, REJECTION_TIPS,
+  SectionTitle, StepIntro, Tip, categoryInfo, type CheckItem,
+} from "./whatsapp-templates/WizardParts";
+import { LANGUAGES, FREQUENT_LANGUAGE_CODES } from "./whatsapp-templates/languages";
+import { BodyEditor } from "./whatsapp-templates/BodyEditor";
+import { renderWhatsAppText } from "./whatsapp-templates/whatsappFormat";
+import { analyzeBody, analyzeHeader, sanitizeField, sanitizeNotice, type FieldKind } from "./whatsapp-templates/rules";
 
 // Botón de plantilla en el estado local del editor.
 type TemplateButton = {
@@ -43,52 +53,201 @@ const CATEGORY_COLORS: Record<string, string> = {
   AUTHENTICATION: "bg-amber-100 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300",
 };
 
-const LANGUAGES: Array<{ code: string; label: string }> = [
-  { code: "es", label: "Español" },
-  { code: "es_AR", label: "Español (Argentina)" },
-  { code: "es_ES", label: "Español (España)" },
-  { code: "es_MX", label: "Español (México)" },
-  { code: "en_US", label: "English (US)" },
-  { code: "en", label: "English" },
-  { code: "pt_BR", label: "Português (Brasil)" },
-  { code: "fr", label: "Français" },
+// Opciones del selector de idioma: «Más usados» primero y luego todos, con código y nombre en inglés para buscar.
+const LANGUAGE_OPTIONS: SelectOpt[] = [
+  ...FREQUENT_LANGUAGE_CODES.map((c) => LANGUAGES.find((l) => l.code === c)!).filter(Boolean).map((l) => ({ value: l.code, label: l.label, hint: l.code, keywords: l.en, group: "Más usados" })),
+  ...LANGUAGES.filter((l) => !FREQUENT_LANGUAGE_CODES.includes(l.code)).map((l) => ({ value: l.code, label: l.label, hint: l.code, keywords: l.en, group: "Todos los idiomas" })),
 ];
 
 // === CUSTOM SELECT (no native selects) ===
-function CustomSelect({ value, onChange, options, placeholder, compact }: {
+interface SelectOpt { value: string; label: string; /** texto pequeño a la derecha (p. ej. el código) */ hint?: string; /** palabras extra para la búsqueda */ keywords?: string; group?: string }
+const normalizeText = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+function CustomSelect({ value, onChange, options, placeholder, compact, searchable, searchPlaceholder }: {
   value: string; onChange: (v: string) => void;
-  options: Array<{ value: string; label: string }>;
+  options: SelectOpt[];
   placeholder?: string; compact?: boolean;
+  /** Muestra un buscador (autocompletado) dentro del menú. */
+  searchable?: boolean; searchPlaceholder?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [active, setActive] = useState(0);
+  // Posición calculada al abrir: se despliega hacia arriba si abajo no cabe.
+  const [pos, setPos] = useState<{ left: number; width: number; top?: number; bottom?: number; maxHeight: number; up: boolean } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const selected = options.find((o) => o.value === value);
+  const MENU_MAX = searchable ? 320 : 240;
+
+  // Opciones visibles: filtradas por la búsqueda (sin tildes ni mayúsculas, por nombre, código o palabras clave).
+  const filtered = useMemo(() => {
+    const q = normalizeText(query);
+    if (!q) return options;
+    const terms = q.split(/\s+/);
+    return options.filter((o) => {
+      const hay = normalizeText(`${o.label} ${o.value} ${o.keywords ?? ""}`);
+      return terms.every((t) => hay.includes(t));
+    });
+  }, [options, query]);
+
+  const place = () => {
+    const el = ref.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const GAP = 6;
+    const MARGIN = 12;
+    const wanted = Math.min(MENU_MAX, options.length * 34 + 8 + (searchable ? 52 : 0));
+    const below = window.innerHeight - r.bottom - MARGIN;
+    const above = r.top - MARGIN;
+    // Arriba solo si abajo no cabe el menú completo y arriba hay más sitio.
+    const up = below < wanted && above > below;
+    const room = Math.max(140, (up ? above : below) - GAP);
+    setPos({
+      left: r.left,
+      width: Math.max(r.width, 200),
+      maxHeight: Math.min(MENU_MAX, room),
+      up,
+      ...(up ? { bottom: window.innerHeight - r.top + GAP } : { top: r.bottom + GAP }),
+    });
+  };
+
+  const close = () => { setOpen(false); setQuery(""); };
+  const toggle = () => {
+    if (open) { close(); return; }
+    place();
+    setQuery("");
+    setActive(Math.max(0, options.findIndex((o) => o.value === value)));
+    setOpen(true);
+  };
+  const pick = (v: string) => { onChange(v); close(); };
 
   useEffect(() => {
-    const handler = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (ref.current?.contains(t) || menuRef.current?.contains(t)) return;
+      close();
+    };
+    // Si la página se desplaza o cambia de tamaño, se recoloca el menú (no se queda flotando).
+    const onMove = (e: Event) => {
+      if (menuRef.current && e.target instanceof Node && menuRef.current.contains(e.target)) return;
+      place();
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("resize", onMove);
+    window.addEventListener("scroll", onMove, true);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", onMove);
+      window.removeEventListener("scroll", onMove, true);
+    };
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Enfoca el buscador al abrir.
+  useEffect(() => { if (open && searchable) setTimeout(() => inputRef.current?.focus(), 30); }, [open, searchable]);
+  // Mantiene visible la opción resaltada.
+  useEffect(() => {
+    if (!open) return;
+    listRef.current?.querySelector<HTMLElement>(`[data-idx="${active}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [active, open, filtered.length]);
+  useEffect(() => { setActive(0); }, [query]);
+
+  const onSearchKey = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown") { e.preventDefault(); setActive((i) => Math.min(filtered.length - 1, i + 1)); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setActive((i) => Math.max(0, i - 1)); }
+    else if (e.key === "Enter") { e.preventDefault(); if (filtered[active]) pick(filtered[active].value); }
+  };
+
+  // Cabeceras de grupo solo cuando no hay búsqueda.
+  const showGroups = !query.trim() && filtered.some((o) => o.group);
 
   return (
     <div ref={ref} className="relative">
-      <button onClick={() => setOpen(!open)} className={`flex items-center justify-between gap-2 rounded-lg border border-border text-sm text-foreground hover:bg-muted transition-colors ${compact ? "px-3 py-1.5 min-w-[120px]" : "w-full px-3 py-2.5"}`}>
-        <span className={selected && selected.value !== "all" ? "text-foreground" : "text-muted-foreground"}>{selected?.label || placeholder}</span>
-        <ChevronDown className={`h-3.5 w-3.5 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
+      <button type="button" onClick={toggle} aria-haspopup="listbox" aria-expanded={open} className={`flex items-center justify-between gap-2 rounded-lg border border-border text-sm text-foreground hover:bg-muted transition-colors ${open ? "border-brand-500 ring-2 ring-brand-200" : ""} ${compact ? "px-3 py-1.5 min-w-[120px]" : "w-full px-3 py-2.5"}`}>
+        <span className={`truncate ${selected && selected.value !== "all" ? "text-foreground" : "text-muted-foreground"}`}>{selected?.label || placeholder}</span>
+        <span className="flex shrink-0 items-center gap-2">
+          {selected?.hint && <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">{selected.hint}</span>}
+          <ChevronDown className={`h-3.5 w-3.5 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
+        </span>
       </button>
-      {open && (
-        <div className="absolute z-20 mt-1 w-full min-w-[160px] bg-card border border-border rounded-lg shadow-lg py-1 max-h-[200px] overflow-y-auto">
-          {options.map((opt) => (
-            <button key={opt.value} onClick={() => { onChange(opt.value); setOpen(false); }} className={`w-full text-left px-3 py-1.5 text-sm hover:bg-muted transition-colors ${value === opt.value ? "text-brand-700 dark:text-brand-200 font-medium bg-brand-50/50 dark:bg-brand-500/15" : "text-foreground"}`}>
-              {opt.label}
-            </button>
-          ))}
-        </div>
+      {/* El menú va en un portal con posición fija: ningún contenedor con scroll lo recorta. */}
+      {open && pos && createPortal(
+        <motion.div
+          ref={menuRef}
+          className="fixed z-[70] flex flex-col overflow-hidden rounded-lg border border-border bg-card shadow-lg"
+          style={{ left: pos.left, width: pos.width, top: pos.top, bottom: pos.bottom, maxHeight: pos.maxHeight, transformOrigin: pos.up ? "bottom" : "top" }}
+          initial={{ opacity: 0, y: pos.up ? 6 : -6, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+        >
+          {searchable && (
+            <div className="relative shrink-0 border-b border-border p-2">
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              <input
+                ref={inputRef}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={onSearchKey}
+                placeholder={searchPlaceholder || "Buscar…"}
+                aria-label={searchPlaceholder || "Buscar"}
+                className="w-full rounded-md border border-border bg-background py-1.5 pl-8 pr-7 text-sm text-foreground placeholder:text-muted-foreground focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
+              />
+              {query && (
+                <button type="button" onClick={() => { setQuery(""); inputRef.current?.focus(); }} aria-label="Limpiar búsqueda" className="absolute right-4 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground">
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          )}
+          <div ref={listRef} role="listbox" className="flex-1 overflow-y-auto py-1">
+            {filtered.length === 0 ? (
+              <div className="flex flex-col items-center gap-1 px-3 py-6 text-center">
+                <Search className="h-5 w-5 text-muted-foreground" />
+                <p className="text-sm font-medium text-foreground">Sin resultados</p>
+                <p className="text-[11px] text-muted-foreground">Prueba con otro nombre o con el código (por ejemplo «es_CO»).</p>
+              </div>
+            ) : (
+              filtered.map((opt, i) => {
+                const isSel = value === opt.value;
+                const isActive = active === i;
+                const header = showGroups && opt.group && filtered[i - 1]?.group !== opt.group;
+                return (
+                  <div key={opt.value}>
+                    {header && <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{opt.group}</p>}
+                    <button
+                      type="button" role="option" aria-selected={isSel} data-idx={i}
+                      onClick={() => pick(opt.value)}
+                      onMouseEnter={() => setActive(i)}
+                      className={`flex w-full items-center justify-between gap-3 px-3 py-1.5 text-left text-sm transition-colors ${isActive ? "bg-muted" : ""} ${isSel ? "font-medium text-brand-800 dark:text-brand-200" : "text-foreground"}`}
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        {isSel ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" /> : <span className="h-3.5 w-3.5 shrink-0" />}
+                        <span className="truncate">{opt.label}</span>
+                      </span>
+                      {opt.hint && <span className="shrink-0 font-mono text-[10px] text-muted-foreground">{opt.hint}</span>}
+                    </button>
+                  </div>
+                );
+              })
+            )}
+          </div>
+          {searchable && filtered.length > 0 && (
+            <p className="shrink-0 border-t border-border px-3 py-1.5 text-[10px] text-muted-foreground">
+              {query.trim() ? `${filtered.length} de ${options.length}` : `${options.length} idiomas`} · ↑↓ para moverte, Enter para elegir
+            </p>
+          )}
+        </motion.div>,
+        document.body,
       )}
     </div>
   );
 }
-
 // === TOOLTIP ===
 function Tooltip({ text }: { text: string }) {
   const [show, setShow] = useState(false);
@@ -170,7 +329,7 @@ function TemplatePreview({ headerType, headerText, bodyText, footerText, buttons
           {headerType === "image" && (headerMediaPreview ? <img src={headerMediaPreview} alt="Header" className="w-full h-28 object-cover rounded" /> : <div className="h-28 bg-gray-200 rounded flex items-center justify-center text-xs text-muted-foreground">[Imagen]</div>)}
           {headerType === "video" && <div className="h-28 bg-gray-200 rounded flex items-center justify-center text-xs text-muted-foreground">[Video]</div>}
           {headerType === "document" && <div className="h-12 bg-muted rounded flex items-center justify-center text-xs text-muted-foreground">[Documento]</div>}
-          {previewBody ? <p className="text-[13px] text-foreground whitespace-pre-wrap">{previewBody}</p> : <p className="text-[13px] text-muted-foreground italic">Cuerpo del mensaje...</p>}
+          {previewBody ? <p className="text-[13px] text-foreground whitespace-pre-wrap break-words">{renderWhatsAppText(previewBody)}</p> : <p className="text-[13px] text-muted-foreground italic">Cuerpo del mensaje...</p>}
           {footerText && <p className="text-[11px] text-muted-foreground">{footerText}</p>}
           <p className="text-[10px] text-muted-foreground text-right">11:59</p>
         </div>
@@ -197,6 +356,15 @@ function TemplatePreview({ headerType, headerText, bodyText, footerText, buttons
   );
 }
 
+// Entrada de cada paso del asistente: solo opacidad y desplazamiento (barato para la GPU).
+const stepAnim = {
+  initial: { opacity: 0, x: 14 },
+  animate: { opacity: 1, x: 0 },
+  transition: { duration: 0.28, ease: [0.22, 1, 0.36, 1] as [number, number, number, number] },
+};
+const wizardInput =
+  "w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200";
+
 // === CREATE TEMPLATE STEPPER ===
 function CreateTemplateModal({ inboxId, onClose, onCreated }: { inboxId: string; onClose: () => void; onCreated: () => void }) {
   const [step, setStep] = useState(1);
@@ -215,6 +383,24 @@ function CreateTemplateModal({ inboxId, onClose, onCreated }: { inboxId: string;
   const [headerMediaUploading, setHeaderMediaUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  // Aviso breve cuando se quita algo que Meta no admite (emojis, formato, variables).
+  const [notice, setNotice] = useState<{ key: string; msg: string } | null>(null);
+  const noticeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const clean = (kind: FieldKind, key: string, raw: string): string => {
+    const r = sanitizeField(kind, raw);
+    const msg = sanitizeNotice(kind, r);
+    if (msg) {
+      setNotice({ key, msg });
+      clearTimeout(noticeTimer.current);
+      noticeTimer.current = setTimeout(() => setNotice(null), 3500);
+    }
+    return r.value;
+  };
+  const noticeFor = (id: string) => notice?.key === id ? (
+    <motion.p initial={{ opacity: 0, y: -3 }} animate={{ opacity: 1, y: 0 }} className="mt-1.5 flex items-start gap-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-300" role="status">
+      <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" /> {notice.msg}
+    </motion.p>
+  ) : null;
   const handleAddButton = (type: string) => {
     if (buttons.length >= 10) return;
     if (type === "URL") setButtons([...buttons, { type: "URL", text: "", url: "" }]);
@@ -224,16 +410,15 @@ function CreateTemplateModal({ inboxId, onClose, onCreated }: { inboxId: string;
   };
   const handleRemoveButton = (i: number) => setButtons(buttons.filter((_, idx) => idx !== i));
   const handleUpdateButton = (i: number, field: string, value: string) => {
-    const updated = [...buttons]; (updated[i] as any)[field] = value; setButtons(updated);
-  };
-  const insertVariable = () => {
-    const vars = bodyText.match(/\{\{\d+\}\}/g) || [];
-    const next = vars.length + 1;
-    setBodyText(bodyText + `{{${next}}}`);
-    setBodyExamples([...bodyExamples, ""]);
+    const updated = [...buttons];
+    // El código de «Copiar código» es libre (puede llevar _): solo se limpia el texto de los demás botones.
+    (updated[i] as any)[field] = field === "text" && updated[i].type !== "COPY_CODE" ? clean("button", `button-${i}`, value) : value;
+    setButtons(updated);
   };
   const canGoStep2 = name.trim().length > 0;
-  const canGoStep3 = bodyText.trim().length > 0;
+  const bodyIssues = analyzeBody(bodyText);
+  const headerIssues = headerType === "text" ? analyzeHeader(headerText) : { errors: [], warnings: [] };
+  const canGoStep3 = bodyText.trim().length > 0 && bodyIssues.errors.length === 0 && headerIssues.errors.length === 0;
 
   const handleCreate = async () => {
     setError(""); setSaving(true);
@@ -277,6 +462,27 @@ function CreateTemplateModal({ inboxId, onClose, onCreated }: { inboxId: string;
     } finally { setSaving(false); }
   };
 
+  const varCount = (bodyText.match(/\{\{\d+\}\}/g) || []).length;
+  const missingExamples = varCount > 0 && Array.from({ length: varCount }).some((_, i) => !(bodyExamples[i] || "").trim());
+  const emptyButtons = buttons.some((b) => !b.text.trim());
+  const reviewChecks: CheckItem[] = [
+    { ok: name.trim().length > 0, label: "Nombre y categoría definidos" },
+    { ok: bodyText.trim().length > 0, label: "El mensaje tiene cuerpo" },
+    varCount === 0
+      ? { ok: true, label: "Sin variables: no hacen falta ejemplos" }
+      : missingExamples
+        ? { ok: false, warn: true, label: "Faltan ejemplos de variables", hint: "Vuelve al paso 2 y escribe un valor realista para cada variable. Sin ejemplos, Meta suele rechazarla." }
+        : { ok: true, label: "Ejemplos de variables completos" },
+    ...(["image", "video", "document"].includes(headerType) && !headerMediaHandle
+      ? [{ ok: false, warn: true, label: "Falta el archivo de ejemplo del encabezado", hint: "Meta lo pide para aprobar plantillas con imagen, video o documento." } as CheckItem]
+      : []),
+    buttons.length === 0
+      ? { ok: true, label: "Sin botones (opcional)" }
+      : emptyButtons
+        ? { ok: false, warn: true, label: "Hay botones sin texto", hint: "Escribe el texto de cada botón o quítalo." }
+        : { ok: true, label: `${buttons.length} ${buttons.length === 1 ? "botón configurado" : "botones configurados"}` },
+  ];
+  const nextHint = step === 1 && !canGoStep2 ? "Escribe un nombre para continuar" : step === 2 && !canGoStep3 ? (!bodyText.trim() ? "Escribe el cuerpo del mensaje para continuar" : "Corrige los errores marcados para continuar") : "";
   const STEPS = [
     { n: 1, label: "Configurar plantilla" },
     { n: 2, label: "Editar plantilla" },
@@ -284,16 +490,17 @@ function CreateTemplateModal({ inboxId, onClose, onCreated }: { inboxId: string;
   ];
 
   return (
-    <div className="fixed inset-0 z-50 bg-card flex flex-col">
+    <MotionConfig reducedMotion="user">
+    <motion.div className="fixed inset-0 z-50 bg-card flex flex-col" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}>
       {/* Header with stepper */}
       <div className="border-b border-border px-6 py-3 flex items-center justify-between shrink-0">
         <h2 className="text-sm font-semibold text-foreground">Crear plantilla</h2>
         <div className="flex items-center gap-0">
           {STEPS.map(({ n, label }, idx) => (
             <div key={n} className="flex items-center">
-              {idx > 0 && <div className="w-4 h-px bg-gray-300 mx-1" />}
+              {idx > 0 && <div className={`mx-1 h-0.5 w-6 rounded-full transition-colors duration-300 ${step >= n ? "bg-green-600" : "bg-border"}`} />}
               <button onClick={() => { if (n < step) setStep(n); }} className={`flex items-center gap-1.5 px-2 py-1 rounded-md transition-colors ${step === n ? "" : "hover:bg-muted"}`}>
-                <span className={`h-5 w-5 rounded-full flex items-center justify-center text-[11px] font-semibold ${step === n ? "bg-gray-900 text-white" : step > n ? "bg-green-600 text-white" : "bg-gray-200 text-muted-foreground"}`}>
+                <span className={`h-5 w-5 rounded-full flex items-center justify-center text-[11px] font-semibold ${step === n ? "bg-brand-800 text-white" : step > n ? "bg-green-600 text-white" : "bg-muted text-muted-foreground"}`}>
                   {step > n ? <CheckCircle2 className="h-3 w-3" /> : n}
                 </span>
                 <span className={`text-xs font-medium hidden md:inline ${step === n ? "text-foreground" : "text-muted-foreground"}`}>{label}</span>
@@ -310,62 +517,88 @@ function CreateTemplateModal({ inboxId, onClose, onCreated }: { inboxId: string;
           <div className="max-w-2xl mx-auto">
             {/* Step 1 */}
             {step === 1 && (
-              <div className="space-y-6">
-                <div>
-                  <h3 className="text-lg font-semibold text-foreground mb-1">Configura tu plantilla</h3>
-                  <p className="text-sm text-muted-foreground">Elige la categoría y el nombre para tu plantilla de mensaje.</p>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-3">Categoría</label>
-                  <div className="grid grid-cols-3 gap-3">
-                    {([
-                      { id: "MARKETING", label: "Marketing", icon: Megaphone, desc: "Contenido promocional y ofertas para captar clientes.", color: "text-purple-600" },
-                      { id: "UTILITY", label: "Utilidad", icon: Wrench, desc: "Actualizaciones de transacciones, pedidos o alertas.", color: "text-blue-600" },
-                      { id: "AUTHENTICATION", label: "Autenticación", icon: ShieldCheck, desc: "Códigos de verificación de identidad.", color: "text-amber-600" },
-                    ]).map((cat) => {
-                      const Icon = cat.icon;
-                      return (
-                        <button key={cat.id} onClick={() => setCategory(cat.id)} className={`p-4 rounded-xl border-2 text-left transition-all ${category === cat.id ? "border-brand-500 bg-brand-50/50 ring-1 ring-brand-200" : "border-border hover:border-border"}`}>
-                          <Icon className={`h-5 w-5 ${cat.color}`} />
-                          <p className="text-sm font-semibold text-foreground mt-2">{cat.label}</p>
-                          <p className="text-[11px] text-muted-foreground mt-1">{cat.desc}</p>
-                        </button>
-                      );
-                    })}
+              <motion.div key="step1" {...stepAnim} className="space-y-7">
+                <StepIntro icon={Settings2} title="Configura tu plantilla">
+                  Dos decisiones rápidas: para qué la usarás y cómo se llamará.
+                </StepIntro>
+                <InfoBanner icon={Info} title="¿Qué es una plantilla?">
+                  Es un mensaje que Meta aprueba antes de poder usarse. La necesitas para escribirle primero a un cliente o cuando pasaron más de 24 horas desde su último mensaje. Puede llevar variables (como el nombre) que se llenan con los datos de cada contacto.
+                </InfoBanner>
+                <section>
+                  <SectionTitle n={1} icon={Megaphone} title="¿Para qué es esta plantilla?" required />
+                  <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    {CATEGORIES.map((c) => (
+                      <CategoryCard key={c.id} info={c} selected={category === c.id} onSelect={() => setCategory(c.id)} />
+                    ))}
                   </div>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-foreground mb-1">Nombre de la plantilla</label>
-                    <input type="text" value={name} onChange={(e) => setName(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "_"))} placeholder="mi_plantilla" className="w-full px-3 py-2.5 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
-                    <p className="text-[11px] text-muted-foreground mt-1">Minúsculas, números y guiones bajos.</p>
+                  <motion.div key={category} className="mt-3" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }}>
+                    <InfoBanner icon={Lightbulb} tone="accent" title={`Con ${categoryInfo(category).label}`}>
+                      {categoryInfo(category).explain}
+                    </InfoBanner>
+                  </motion.div>
+                </section>
+                <section>
+                  <SectionTitle n={2} icon={Tag} title="Nombre e idioma" required />
+                  <div className="mt-3 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-foreground" htmlFor="tpl-name">Nombre de la plantilla</label>
+                      <div className="relative">
+                        <Tag className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <input id="tpl-name" type="text" value={name} onChange={(e) => setName(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "_"))} placeholder="mi_plantilla" className={`${wizardInput} pl-9 font-mono`} />
+                      </div>
+                      {name.trim() ? (
+                        <p className="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-green-700 dark:text-green-400">
+                          <CheckCircle2 className="h-3.5 w-3.5" /> Nombre válido
+                        </p>
+                      ) : (
+                        <p className="mt-1.5 text-[11px] text-muted-foreground">Solo minúsculas, números y guiones bajos. Es el identificador interno: no podrás cambiarlo después.</p>
+                      )}
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        <span className="text-[10px] text-muted-foreground">Ideas:</span>
+                        {categoryInfo(category).names.map((n) => (
+                          <button key={n} type="button" onClick={() => setName(n)} className="rounded-full border border-border bg-card px-2 py-0.5 font-mono text-[10px] text-muted-foreground transition-colors hover:border-brand-300 hover:text-brand-800">{n}</button>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-foreground">Idioma</label>
+                      <CustomSelect value={language} onChange={setLanguage} options={LANGUAGE_OPTIONS} placeholder="Selecciona idioma" searchable searchPlaceholder="Buscar idioma o código…" />
+                      <p className="mt-1.5 flex items-start gap-1.5 text-[11px] text-muted-foreground">
+                        <Globe className="mt-px h-3.5 w-3.5 shrink-0" />
+                        Escribe para buscar entre {LANGUAGES.length} idiomas. Si atiendes en varios, crea después la misma plantilla en cada idioma.
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium text-foreground mb-1">Idioma</label>
-                    <CustomSelect value={language} onChange={setLanguage} options={LANGUAGES.map(l => ({ value: l.code, label: l.label }))} placeholder="Selecciona idioma" />
-                  </div>
-                </div>
-              </div>
+                </section>
+              </motion.div>
             )}
-
             {/* Step 2 */}
             {step === 2 && (
-              <div className="space-y-5">
-                <div className="flex items-center gap-3">
-                  <div className="h-8 w-8 rounded-lg bg-green-100 dark:bg-green-500/15 flex items-center justify-center"><FileText className="h-4 w-4 text-green-600 dark:text-green-400" /></div>
-                  <div>
-                    <h3 className="text-base font-semibold text-foreground">{name}</h3>
-                    <p className="text-[11px] text-muted-foreground">{category} · {LANGUAGES.find(l => l.code === language)?.label}</p>
-                  </div>
+              <motion.div key="step2" {...stepAnim} className="space-y-5">
+                <StepIntro icon={PenLine} title="Redacta tu mensaje">
+                  Escribe lo que verá tu cliente. A la derecha ves cómo se verá en WhatsApp.
+                </StepIntro>
+                <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium ${categoryInfo(category).tile}`}>
+                    {(() => { const I = categoryInfo(category).icon; return <I className="h-3.5 w-3.5" />; })()}
+                    {categoryInfo(category).label}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 font-mono font-medium text-foreground"><Tag className="h-3.5 w-3.5 text-muted-foreground" />{name}</span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 font-medium text-foreground"><Globe className="h-3.5 w-3.5 text-muted-foreground" />{LANGUAGES.find(l => l.code === language)?.label}</span>
                 </div>
-
+                {!bodyText.trim() && (
+                  <div className="flex items-center gap-3 rounded-xl border border-dashed border-brand-300 bg-brand-50 p-3.5 dark:bg-brand-500/10">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-800 text-white"><Sparkles className="h-4 w-4" /></span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[13px] font-semibold text-foreground">¿No sabes por dónde empezar?</p>
+                      <p className="text-[11px] text-muted-foreground">Carga un ejemplo de {categoryInfo(category).label.toLowerCase()} y edítalo a tu gusto.</p>
+                    </div>
+                    <button type="button" onClick={() => { const smp = categoryInfo(category).sample; setBodyText(smp.body); setBodyExamples(smp.examples); if (smp.footer && !footerText) setFooterText(smp.footer); }} className="shrink-0 rounded-lg bg-brand-800 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-brand-700">Usar ejemplo</button>
+                  </div>
+                )}
                 {/* Header section */}
                 <div className="bg-card rounded-xl border border-border p-5">
-                  <div className="flex items-center gap-1.5 mb-1">
-                    <label className="text-sm font-medium text-foreground">Encabezado</label>
-                    <span className="text-xs text-muted-foreground font-normal">· Opcional</span>
-                    <Tooltip text="El encabezado aparece en la parte superior del mensaje. Puede ser texto corto o contenido multimedia que capture la atención." />
-                  </div>
+                  <SectionTitle n={1} icon={ImageIcon} title="Encabezado" optional tooltip={<Tooltip text="El encabezado aparece en la parte superior del mensaje. Puede ser texto corto o contenido multimedia que capture la atención." />} />
                   <p className="text-[11px] text-muted-foreground mb-3">Agrega un título o contenido multimedia que se muestra encima del cuerpo del mensaje.</p>
                   <div className="flex gap-2 mb-3 flex-wrap">
                     {([
@@ -383,15 +616,18 @@ function CreateTemplateModal({ inboxId, onClose, onCreated }: { inboxId: string;
                   </div>
                   {headerType === "text" && (
                     <div>
-                      <input type="text" value={headerText} onChange={(e) => setHeaderText(e.target.value)} placeholder="Ej: ¡Hola! Tenemos una oferta para ti" maxLength={60} className="w-full px-3 py-2.5 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                      <input type="text" value={headerText} onChange={(e) => setHeaderText(clean("header", "header", e.target.value))} placeholder="Ej: ¡Hola! Tenemos una oferta para ti" maxLength={60} className="w-full px-3 py-2.5 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
                       <div className="flex justify-between mt-1">
                         <p className="text-[10px] text-muted-foreground">Texto breve y llamativo. Máximo 60 caracteres.</p>
                         <span className="text-[10px] text-muted-foreground">{headerText.length}/60</span>
                       </div>
+                      {noticeFor("header")}
+                      {headerIssues.errors.map((it) => <p key={it.message} className="mt-1.5 flex items-start gap-1.5 text-[11px] font-medium text-red-600 dark:text-red-400"><XCircle className="mt-px h-3.5 w-3.5 shrink-0" /> {it.message}</p>)}
+                      <p className="mt-1 text-[10px] text-muted-foreground">Sin emojis ni formato (* _ ~): el encabezado se muestra como texto simple.</p>
                       {headerText.match(/\{\{\d+\}\}/g) && (
                         <div className="mt-2 flex items-center gap-2">
                           <span className="text-[11px] text-muted-foreground font-mono shrink-0">{"{{1}}"}</span>
-                          <input type="text" value={headerExample} onChange={(e) => setHeaderExample(e.target.value)} placeholder="Ejemplo para la variable del encabezado" className="flex-1 px-2.5 py-1.5 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                          <input type="text" value={headerExample} onChange={(e) => setHeaderExample(clean("header", "header", e.target.value))} placeholder="Ejemplo para la variable del encabezado" className="flex-1 px-2.5 py-1.5 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
                         </div>
                       )}
                     </div>
@@ -447,28 +683,21 @@ function CreateTemplateModal({ inboxId, onClose, onCreated }: { inboxId: string;
 
                 {/* Body section */}
                 <div className="bg-card rounded-xl border border-border p-5">
-                  <div className="flex items-center gap-1.5 mb-1">
-                    <label className="text-sm font-medium text-foreground">Cuerpo</label>
-                    <span className="text-xs text-red-500">*</span>
-                    <Tooltip text="El cuerpo es el contenido principal que verá tu cliente. Usa variables como {{1}} para personalizar cada mensaje con datos del contacto (nombre, número de pedido, etc)." />
-                  </div>
+                  <SectionTitle n={2} icon={Type} title="Cuerpo" required tooltip={<Tooltip text="El cuerpo es el contenido principal que verá tu cliente. Usa variables como {{1}} para personalizar cada mensaje con datos del contacto (nombre, número de pedido, etc)." />} />
                   <p className="text-[11px] text-muted-foreground mb-3">Escribe el contenido principal de tu mensaje. Usa variables para personalizar con datos de cada contacto.</p>
-                  <div className="relative">
-                    <textarea value={bodyText} onChange={(e) => setBodyText(e.target.value)} placeholder="Ej: Hola {{1}}, tu pedido #{{2}} está listo para recoger en nuestra tienda. ¡Te esperamos!" rows={6} maxLength={1024} className="w-full px-3 py-2.5 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none" />
-                    <span className="absolute bottom-2 right-2 text-[10px] text-muted-foreground">{bodyText.length}/1024</span>
-                  </div>
-                  <div className="flex items-center justify-between mt-2">
-                    <div className="flex items-center gap-1">
-                      <button className="p-1.5 rounded hover:bg-muted text-muted-foreground" title="Negrita: *texto*"><Bold className="h-3.5 w-3.5" /></button>
-                      <button className="p-1.5 rounded hover:bg-muted text-muted-foreground" title="Cursiva: _texto_"><Italic className="h-3.5 w-3.5" /></button>
-                      <button className="p-1.5 rounded hover:bg-muted text-muted-foreground" title="Tachado: ~texto~"><Strikethrough className="h-3.5 w-3.5" /></button>
-                      <button className="p-1.5 rounded hover:bg-muted text-muted-foreground" title="Código: ```texto```"><Code className="h-3.5 w-3.5" /></button>
-                      <button className="p-1.5 rounded hover:bg-muted text-muted-foreground" title="Insertar emoji"><Smile className="h-3.5 w-3.5" /></button>
-                    </div>
-                    <button onClick={insertVariable} className="text-xs text-brand-600 dark:text-brand-300 hover:text-brand-700 dark:hover:text-brand-200 font-medium flex items-center gap-1">
-                      <Plus className="h-3 w-3" /> Agregar variable
-                    </button>
-                  </div>
+                  <Tip>Una variable como <span className="font-mono font-semibold text-foreground">{"{{1}}"}</span> se reemplaza por un dato de cada contacto (por ejemplo su nombre). «Agregar variable» la inserta donde tienes el cursor. No pueden ir al principio ni al final del mensaje.</Tip>
+                  <BodyEditor
+                    value={bodyText}
+                    analysis={bodyIssues}
+                    placeholder="Ej: Hola {{1}}, tu pedido #{{2}} está listo para recoger en nuestra tienda. ¡Te esperamos!"
+                    onChange={(v, meta) => {
+                      setBodyText(v);
+                      if (meta?.insertedVarIndex !== undefined) {
+                        const at = meta.insertedVarIndex;
+                        setBodyExamples((prev) => { const next = [...prev]; next.splice(at, 0, ""); return next; });
+                      }
+                    }}
+                  />
                   {bodyText.match(/\{\{\d+\}\}/g) && (
                     <div className="mt-3 p-3 rounded-lg bg-blue-50 dark:bg-blue-500/10 border border-blue-100 dark:border-blue-500/25 space-y-2">
                       <p className="text-[11px] text-blue-800 dark:text-blue-300 font-medium">Valores de ejemplo para las variables</p>
@@ -493,27 +722,23 @@ function CreateTemplateModal({ inboxId, onClose, onCreated }: { inboxId: string;
 
                 {/* Footer section */}
                 <div className="bg-card rounded-xl border border-border p-5">
-                  <div className="flex items-center gap-1.5 mb-1">
-                    <label className="text-sm font-medium text-foreground">Pie de página</label>
-                    <span className="text-xs text-muted-foreground font-normal">· Opcional</span>
-                    <Tooltip text="El pie de página aparece debajo del cuerpo en texto gris pequeño. Útil para disclaimers o información legal." />
-                  </div>
+                  <SectionTitle n={3} icon={Info} title="Pie de página" optional tooltip={<Tooltip text="El pie de página aparece debajo del cuerpo en texto gris pequeño. Útil para disclaimers o información legal." />} />
                   <p className="text-[11px] text-muted-foreground mb-3">Texto breve que aparece al final del mensaje en gris. Ideal para notas o avisos legales.</p>
-                  <input type="text" value={footerText} onChange={(e) => setFooterText(e.target.value)} placeholder="Ej: No responder a este mensaje" maxLength={60} className="w-full px-3 py-2.5 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
-                  <div className="text-right text-[10px] text-muted-foreground mt-1">{footerText.length}/60</div>
+                  <input type="text" value={footerText} onChange={(e) => setFooterText(clean("footer", "footer", e.target.value))} placeholder="Ej: No responder a este mensaje" maxLength={60} className="w-full px-3 py-2.5 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                  <div className="flex items-start justify-between gap-3 mt-1">
+                    <div>{noticeFor("footer")}<p className="text-[10px] text-muted-foreground">Texto simple, sin variables.</p></div>
+                    <span className="text-[10px] text-muted-foreground">{footerText.length}/60</span>
+                  </div>
                 </div>
 
                 {/* Buttons section */}
                 <div className="bg-card rounded-xl border border-border p-5">
-                  <div className="flex items-center gap-1.5 mb-1">
-                    <label className="text-sm font-medium text-foreground">Botones</label>
-                    <span className="text-xs text-muted-foreground font-normal">· Opcional</span>
-                    <Tooltip text="Los botones permiten al cliente realizar acciones con un solo toque: responder, visitar un sitio web, llamar, copiar un código de oferta." />
-                  </div>
-                  <p className="text-[11px] text-muted-foreground mb-3">Crea botones para que los clientes puedan responder tu mensaje o realizar una acción. Si agregas más de 3, aparecerán en forma de lista.</p>
+                  <SectionTitle n={4} icon={ExternalLink} title="Botones" optional tooltip={<Tooltip text="Los botones permiten al cliente realizar acciones con un solo toque: responder, visitar un sitio web, llamar, copiar un código de oferta." />} />
+                  <p className="text-[11px] text-muted-foreground mb-3">Crea botones para que los clientes puedan responder tu mensaje o realizar una acción. Si agregas más de 3, aparecerán en forma de lista. El texto de los botones va sin emojis ni formato.</p>
                   <div className="space-y-3">
                     {buttons.map((btn, i) => (
                       <div key={i} className="p-3 rounded-lg border border-border bg-muted/30">
+                        {noticeFor(`button-${i}`)}
                         {/* URL Button */}
                         {btn.type === "URL" && (
                           <div>
@@ -618,58 +843,77 @@ function CreateTemplateModal({ inboxId, onClose, onCreated }: { inboxId: string;
                   </div>
                   {buttons.length < 10 && <AddButtonDropdown onAdd={handleAddButton} />}
                 </div>
-              </div>
+              </motion.div>
             )}
 
             {/* Step 3 */}
             {step === 3 && (
-              <div className="space-y-6">
-                <div>
-                  <h3 className="text-lg font-semibold text-foreground mb-1">Enviar para revisión</h3>
-                  <p className="text-sm text-muted-foreground">Revisa tu plantilla. Meta la revisará y te notificará cuando esté aprobada.</p>
-                </div>
-                <div className="bg-card rounded-xl border border-border p-5 space-y-3">
-                  <h4 className="text-sm font-semibold text-foreground">Resumen</h4>
-                  <div className="grid grid-cols-2 gap-3 text-sm">
-                    <div><span className="text-muted-foreground">Nombre:</span> <span className="font-medium">{name}</span></div>
-                    <div><span className="text-muted-foreground">Categoría:</span> <span className={`px-1.5 py-0.5 rounded text-[11px] font-medium ${CATEGORY_COLORS[category]}`}>{category}</span></div>
-                    <div><span className="text-muted-foreground">Idioma:</span> <span className="font-medium">{LANGUAGES.find(l => l.code === language)?.label}</span></div>
-                    <div><span className="text-muted-foreground">Botones:</span> <span className="font-medium">{buttons.length}</span></div>
+              <motion.div key="step3" {...stepAnim} className="space-y-6">
+                <StepIntro icon={Rocket} title="Revisa y envía">
+                  Último vistazo. Al enviarla, Meta la revisa y verás el resultado en tu lista de plantillas.
+                </StepIntro>
+                <div className="rounded-xl border border-border bg-card p-5">
+                  <h4 className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground"><ListChecks className="h-4 w-4 text-muted-foreground" /> Resumen</h4>
+                  <div className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
+                    <div><p className="text-[11px] text-muted-foreground">Nombre</p><p className="font-mono font-medium text-foreground">{name}</p></div>
+                    <div><p className="text-[11px] text-muted-foreground">Categoría</p><span className={`mt-0.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${categoryInfo(category).tile}`}>{categoryInfo(category).label}</span></div>
+                    <div><p className="text-[11px] text-muted-foreground">Idioma</p><p className="font-medium text-foreground">{LANGUAGES.find(l => l.code === language)?.label}</p></div>
+                    <div><p className="text-[11px] text-muted-foreground">Botones</p><p className="font-medium text-foreground">{buttons.length}</p></div>
                   </div>
                 </div>
-                <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/25 rounded-xl p-4">
-                  <p className="text-xs text-amber-800 dark:text-amber-300"><strong>Nota:</strong> La revisión generalmente tarda unos minutos, pero puede tomar hasta 24 horas.</p>
+                <div className="rounded-xl border border-border bg-card p-5">
+                  <h4 className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground"><CheckCircle2 className="h-4 w-4 text-muted-foreground" /> Lista de verificación</h4>
+                  <Checklist items={reviewChecks} />
                 </div>
-                {error && <div className="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/25 rounded-xl p-4"><p className="text-xs text-red-700 dark:text-red-300">{error}</p></div>}
-              </div>
+                <div>
+                  <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Qué pasa después</h4>
+                  <NextSteps />
+                </div>
+                <InfoBanner icon={AlertTriangle} tone="warn" title="Motivos comunes de rechazo">
+                  <ul className="list-disc space-y-0.5 pl-4">
+                    {REJECTION_TIPS.map((t) => <li key={t}>{t}</li>)}
+                  </ul>
+                </InfoBanner>
+                {error && <div className="rounded-xl border border-red-200 bg-red-50 p-4 dark:border-red-500/25 dark:bg-red-500/10"><p className="text-xs text-red-700 dark:text-red-300">{error}</p></div>}
+              </motion.div>
             )}
           </div>
         </div>
-        {/* Right panel: Preview */}
-        {step >= 2 && (
-          <div className="w-[320px] border-l border-border bg-muted p-5 shrink-0 hidden lg:flex flex-col">
-            <h4 className="text-xs font-semibold text-muted-foreground uppercase mb-3">Vista previa</h4>
-            <TemplatePreview headerType={headerType} headerText={headerText} bodyText={bodyText} footerText={footerText} buttons={buttons} bodyExamples={bodyExamples} headerExample={headerExample} headerMediaPreview={headerMediaPreview} />
-          </div>
-        )}
+        {/* Right panel: proceso (paso 1) y vista previa (pasos 2 y 3) */}
+        <div className="w-[320px] border-l border-border bg-muted p-5 shrink-0 hidden lg:flex flex-col overflow-y-auto">
+          {step === 1 ? (
+            <ProcessTimeline />
+          ) : (
+            <>
+              <h4 className="text-xs font-semibold text-muted-foreground uppercase mb-3">Vista previa</h4>
+              <TemplatePreview headerType={headerType} headerText={headerText} bodyText={bodyText} footerText={footerText} buttons={buttons} bodyExamples={bodyExamples} headerExample={headerExample} headerMediaPreview={headerMediaPreview} />
+              <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">Así lo verá tu cliente. Las variables muestran tus ejemplos.</p>
+            </>
+          )}
+        </div>
       </div>
-
       {/* Footer */}
       <div className="border-t border-border px-6 py-3 flex items-center justify-between shrink-0">
         <button onClick={onClose} className="px-4 py-2 rounded-lg border border-border text-sm text-foreground hover:bg-muted font-medium">Descartar</button>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
+          {nextHint && (
+            <motion.p key={nextHint} className="hidden items-center gap-1.5 text-xs text-muted-foreground md:flex" initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }}>
+              <Info className="h-3.5 w-3.5" /> {nextHint}
+            </motion.p>
+          )}
           {step > 1 && <button onClick={() => setStep(step - 1)} className="px-4 py-2 rounded-lg border border-border text-sm text-foreground hover:bg-muted font-medium">Anterior</button>}
           {step < 3 ? (
-            <button onClick={() => setStep(step + 1)} disabled={step === 1 ? !canGoStep2 : !canGoStep3} className="px-5 py-2 rounded-lg bg-brand-700 text-white text-sm font-medium hover:bg-brand-600 disabled:opacity-50">Siguiente</button>
+            <button onClick={() => setStep(step + 1)} disabled={step === 1 ? !canGoStep2 : !canGoStep3} className="flex items-center gap-1.5 px-5 py-2 rounded-lg bg-brand-800 text-white text-sm font-medium hover:bg-brand-700 disabled:opacity-50">Siguiente <ArrowRight className="h-3.5 w-3.5" /></button>
           ) : (
             <button onClick={handleCreate} disabled={saving} className="px-5 py-2 rounded-lg bg-green-600 text-white text-sm font-medium hover:bg-green-700 disabled:opacity-50 flex items-center gap-1.5">
-              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
+              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
               Enviar para revisión
             </button>
           )}
         </div>
       </div>
-    </div>
+    </motion.div>
+    </MotionConfig>
   );
 }
 
