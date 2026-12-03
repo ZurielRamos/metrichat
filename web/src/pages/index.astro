@@ -1,0 +1,380 @@
+---
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+import InboxMockup from "../components/InboxMockup.astro";
+import ChannelCarousel from "../components/ChannelCarousel.astro";
+import { SITE } from "../config";
+
+const trust = ["WhatsApp Business API oficial", "10M+ mensajes/mes", "Acompañamiento dedicado"];
+const problems = [
+  { icon: "chat", t: "Una bandeja para todo", d: "Todos los canales unificados, con asignación a agentes y métricas. Se acabó WhatsApp Web y cuatro apps sueltas." },
+  { icon: "bot", t: "Bots con IA que venden 24/7", d: "Responden, cualifican y capturan datos fuera de horario y en fines de semana. Ningún lead se enfría." },
+  { icon: "chart", t: "Atribución automática", d: "Conecta Meta, Google y TikTok Ads y sabe qué campaña generó cada venta." },
+];
+const features = [
+  { icon: "chat", t: "Bandeja omnicanal", d: "WhatsApp, Messenger, Instagram, email y SMS en un solo inbox. Asigna, etiqueta y responde en tiempo real.", wide: true, chips: ["WhatsApp", "Messenger", "Instagram", "SMS", "Email"] },
+  { icon: "bot", t: "Bots con IA", d: "Asistentes que hablan como tu marca, recopilan datos y escalan a humanos." },
+  { icon: "megaphone", t: "Campañas multicanal", d: "WhatsApp masivo, SMS, email y llamadas con texto a voz. Segmenta, programa y mide." },
+  { icon: "users", t: "CRM de contactos", d: "Pipeline visual, lead scoring, campos personalizados, importación masiva y segmentación avanzada.", wide: true, chips: ["Lead", "Interesado", "Negociación", "Cliente"] },
+  { icon: "target", t: "Atribución", d: "Eventos CAPI hacia Meta, Google y TikTok. Sabe qué anuncio generó cada lead." },
+  { icon: "plug", t: "API e integraciones", d: "REST API, webhooks en tiempo real, WooCommerce, formularios públicos y widget de chat.", wide: true, chips: ["REST", "Webhooks", "WooCommerce", "Widget"] },
+];
+const botBullets = ["Responde preguntas frecuentes con tu base de conocimiento", "Captura nombre, email, teléfono y datos personalizados", "Consulta precios, stock o estado de pedidos", "Cualifica leads con scoring automático", "Transfiere a un vendedor en el momento exacto"];
+const campaign = [
+  { icon: "phone", t: "Plantillas de WhatsApp", d: "Aprobadas por Meta, con variables dinámicas del CRM." },
+  { icon: "mail", t: "Email builder", d: "Editor visual drag & drop, sin escribir HTML." },
+  { icon: "phone", t: "Llamadas con IA", d: "Texto a voz en español, reintentos y buzón automático." },
+  { icon: "target", t: "Segmentación inteligente", d: "Combina ciudad, score, canal y última actividad." },
+];
+const steps = [
+  { icon: "calendar", t: "Diagnóstico y demo", d: "Analizamos tu operación actual y te mostramos en vivo cómo Metri.chat resuelve tus puntos de dolor." },
+  { icon: "rocket", t: "Implementación asistida", d: "Conectamos canales, importamos tu base de datos y configuramos bots y campañas. Tú no tocas nada técnico." },
+  { icon: "chart", t: "Operación y optimización", d: "Acompañamiento permanente. Ajustamos campañas, entrenamos bots y escalamos lo que funciona." },
+];
+const industries = [
+  { id: "ecommerce", n: "E-commerce", d: "Recupera carritos abandonados por WhatsApp, notifica despachos y atribuye ventas a Meta y Google Ads.", f: ["Campañas", "WooCommerce", "Conversiones"] },
+  { id: "financiero", n: "Servicios financieros", d: "Recordatorios de pago automatizados, cobranza por WhatsApp y bot de consulta de saldo.", f: ["Campañas", "Bots", "CRM"] },
+  { id: "inmobiliarias", n: "Inmobiliarias", d: "Cualifica leads 24/7 con un bot que captura presupuesto, zona y tipo de inmueble.", f: ["Bots", "CRM", "Formularios"] },
+  { id: "salud", n: "Salud", d: "Confirmación y recordatorio de citas por WhatsApp y atención por bot fuera de horario.", f: ["Campañas", "Bots"] },
+  { id: "educacion", n: "Educación", d: "Campañas de inscripción segmentadas y un bot que resuelve dudas del programa académico.", f: ["Campañas", "Bots", "Conversiones"] },
+];
+const testimonials = [
+  { q: "Metri.chat nos permitió centralizar toda la comunicación con nuestros clientes. La eficiencia de nuestro equipo aumentó un 40% en el primer trimestre.", n: "Carlos Mendoza", r: "Director de Operaciones", c: "SuperGiros" },
+  { q: "La API es robusta y bien documentada. Integramos Metri.chat con nuestro ERP en menos de una semana.", n: "Andrea López", r: "CTO", c: "Grupo Financiero del Valle" },
+  { q: "El soporte es excepcional. Siempre tienen respuestas rápidas y soluciones a medida.", n: "Roberto Sánchez", r: "Gerente de Tecnología", c: "Redes & Servicios" },
+];
+const plans = [
+  { n: "Starter", p: "$99", s: "Para equipos de 1-3 personas que empiezan con comunicación digital", f: ["5,000 contactos", "1 canal de WhatsApp", "3 usuarios", "Campañas básicas", "Bot con 1,000 créditos IA", "Acompañamiento por email"] },
+  { n: "Business", p: "$299", pop: true, s: "Para empresas con operación activa de ventas y soporte", f: ["50,000 contactos", "3 canales", "10 usuarios", "Campañas avanzadas", "Bots ilimitados", "Conversiones y API", "Acompañamiento prioritario"] },
+  { n: "Enterprise", p: "A medida", s: "Para grandes operaciones con necesidades específicas", f: ["Contactos, canales y usuarios ilimitados", "SLA dedicado", "Account manager", "Onboarding personalizado", "Integraciones custom"] },
+];
+const integrations = ["WhatsApp Business API", "Messenger", "Instagram DM", "Meta Ads (CAPI)", "Google Ads", "TikTok Ads", "WooCommerce", "REST API", "Webhooks", "Zapier (próximamente)"];
+const support = ["Diseña tu estrategia de comunicación y ventas", "Configura e implementa toda la plataforma por ti", "Entrena y optimiza los bots con datos reales", "Lanza y ajusta campañas según resultados", "Te acompaña cada semana con revisiones y mejoras"];
+---
+<Base>
+  <!-- Hero -->
+  <section class="relative overflow-hidden bg-gradient-to-b from-brand-50 via-white to-white">
+    <div class="pointer-events-none absolute -left-24 top-10 h-80 w-80 animate-blob rounded-full bg-brand-300/50 blur-3xl"></div>
+    <div class="pointer-events-none absolute -right-20 top-32 h-72 w-72 animate-blob rounded-full bg-accent-300/40 blur-3xl [animation-delay:-6s]"></div>
+    <div class="pointer-events-none absolute inset-0 opacity-60 [background-image:radial-gradient(var(--color-brand-200)_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]"></div>
+    <div class="relative mx-auto max-w-6xl px-6 pb-20 pt-16 text-center md:pt-24">
+      <div data-reveal><ChannelCarousel /></div>
+      <span class="tag mt-4 inline-flex items-center gap-2" data-reveal style="--d:50ms">
+        <span class="relative flex h-2 w-2"><span class="absolute inline-flex h-full w-full animate-[ping-slow_1.6s_ease-out_infinite] rounded-full bg-accent-500"></span><span class="relative inline-flex h-2 w-2 rounded-full bg-accent-500"></span></span>
+        Plataforma de comunicación y ventas con IA
+      </span>
+      <h1 class="mx-auto mt-6 max-w-4xl text-4xl font-extrabold tracking-tight text-slate-900 md:text-7xl" data-reveal style="--d:100ms">
+        Convierte cada conversación en una <span class="text-gradient">oportunidad de negocio</span>
+      </h1>
+      <p class="mx-auto mt-6 max-w-2xl text-lg text-slate-600" data-reveal style="--d:200ms">WhatsApp, Messenger, Instagram, SMS, email y llamadas en una sola plataforma. Con bots inteligentes que venden 24/7 y un equipo que te acompaña en cada paso.</p>
+      <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row" data-reveal style="--d:300ms">
+        <a href={SITE.demoUrl} class="btn btn-accent !px-8 !py-4 text-base">Agendar demostración <Icon name="arrow" class="h-4 w-4" /></a>
+        <a href="#proceso" class="btn btn-outline !px-8 !py-4 text-base">Ver cómo funciona</a>
+      </div>
+      <p class="mt-4 text-xs text-slate-500" data-reveal style="--d:350ms">Demo de 15 minutos · Sin compromiso</p>
+
+      <div class="relative mx-auto mt-16 max-w-5xl" data-reveal="zoom" style="--d:400ms">
+        <div class="absolute -left-4 top-16 z-10 hidden animate-float items-center gap-3 rounded-2xl bg-white px-4 py-3 text-left shadow-xl ring-1 ring-slate-200 lg:flex">
+          <span class="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-100 text-emerald-600"><Icon name="chat" class="h-5 w-5" /></span>
+          <span class="text-xs"><strong class="block text-sm text-slate-900">Nuevo lead</strong>desde WhatsApp · hace 2 s</span>
+        </div>
+        <div class="absolute -right-4 bottom-24 z-10 hidden animate-float items-center gap-3 rounded-2xl bg-white px-4 py-3 text-left shadow-xl ring-1 ring-slate-200 [animation-delay:-3s] lg:flex">
+          <span class="flex h-9 w-9 items-center justify-center rounded-full bg-accent-100 text-accent-600"><Icon name="chart" class="h-5 w-5" /></span>
+          <span class="text-xs"><strong class="block text-sm text-slate-900">Venta cerrada · $1,240</strong>atribuida a Meta Ads</span>
+        </div>
+        <div class="absolute -right-2 -top-6 z-10 hidden animate-float items-center gap-2 rounded-full bg-brand-800 px-4 py-2 text-xs font-bold text-white shadow-xl [animation-delay:-1.5s] lg:flex"><Icon name="bot" class="h-4 w-4" /> Bot respondiendo</div>
+        <div class="transition-transform duration-200 ease-out" data-tilt><InboxMockup /></div>
+      </div>
+
+      <ul class="mt-12 flex flex-wrap justify-center gap-x-8 gap-y-3 text-sm font-medium text-slate-600" data-reveal>
+        {trust.map((t) => <li class="flex items-center gap-2"><Icon name="check" class="h-4 w-4 text-accent-600" />{t}</li>)}
+      </ul>
+    </div>
+  </section>
+
+  <!-- Indicadores -->
+  <section class="relative overflow-hidden bg-brand-900 text-white">
+    <div class="pointer-events-none absolute inset-0 opacity-40 [background-image:linear-gradient(rgb(255_255_255/.06)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/.06)_1px,transparent_1px)] [background-size:48px_48px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]"></div>
+    <div class="pointer-events-none absolute -left-24 top-0 h-80 w-80 animate-blob rounded-full bg-brand-600/40 blur-3xl"></div>
+    <div class="pointer-events-none absolute -right-24 bottom-0 h-80 w-80 animate-blob rounded-full bg-accent-500/25 blur-3xl [animation-delay:-7s]"></div>
+
+    <div class="relative mx-auto max-w-6xl px-6 py-20 md:py-24">
+      <div class="mx-auto max-w-2xl text-center" data-reveal>
+        <span class="inline-block rounded-full bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-accent-300 ring-1 ring-white/15">Resultados</span>
+        <h2 class="mt-4 text-3xl font-extrabold tracking-tight md:text-5xl">Una operación que <span class="text-accent-400">no se detiene</span></h2>
+        <p class="mt-4 text-brand-200">Cifras reales de las operaciones que corren hoy sobre Metri.chat.</p>
+      </div>
+
+      <div class="mt-14 grid gap-6 md:grid-cols-3">
+        <!-- Mensajes -->
+        <article class="spot group rounded-3xl bg-white/[0.06] p-8 ring-1 ring-white/10 backdrop-blur transition duration-300 hover:-translate-y-2 hover:bg-white/10 hover:ring-accent-400/50" data-reveal style="--d:0ms">
+          <div class="flex items-center justify-between">
+            <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-400 text-brand-900"><Icon name="chat" class="h-5 w-5" /></span>
+            <span class="text-xs font-semibold text-brand-300">cada mes</span>
+          </div>
+          <p class="mt-6 text-6xl font-extrabold tracking-tight"><span data-count="10">10</span><span class="text-accent-400">M+</span></p>
+          <p class="mt-2 text-brand-200">mensajes procesados entre WhatsApp, SMS, email y más.</p>
+          <div class="mt-8 flex h-16 items-end gap-1.5" aria-hidden="true">
+            {[28, 38, 34, 50, 44, 62, 56, 74, 68, 86, 80, 100].map((h, i) => (
+              <span class="bar flex-1 origin-bottom rounded-t bg-gradient-to-t from-brand-600 to-accent-400" style={`height:${h}%;--i:${i}`}></span>
+            ))}
+          </div>
+        </article>
+
+        <!-- Resolución sin humano -->
+        <article class="spot group rounded-3xl bg-white/[0.06] p-8 ring-1 ring-white/10 backdrop-blur transition duration-300 hover:-translate-y-2 hover:bg-white/10 hover:ring-accent-400/50" data-reveal style="--d:120ms">
+          <div class="flex items-center justify-between">
+            <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-400 text-brand-900"><Icon name="bot" class="h-5 w-5" /></span>
+            <span class="text-xs font-semibold text-brand-300">con bots de IA</span>
+          </div>
+          <div class="mt-6 flex items-center gap-6">
+            <div class="relative h-28 w-28 shrink-0">
+              <svg viewBox="0 0 100 100" class="h-full w-full -rotate-90" aria-hidden="true">
+                <circle cx="50" cy="50" r="42" fill="none" stroke="rgb(255 255 255 / .12)" stroke-width="10" />
+                <circle class="ring" cx="50" cy="50" r="42" fill="none" stroke="url(#ringGrad)" stroke-width="10" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="79" />
+                <defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8441" /><stop offset="1" stop-color="#ffc9a6" /></linearGradient></defs>
+              </svg>
+              <span class="absolute inset-0 flex items-center justify-center text-accent-300"><Icon name="bot" class="h-8 w-8" /></span>
+            </div>
+            <p class="text-6xl font-extrabold tracking-tight">+<span data-count="70">70</span><span class="text-accent-400">%</span></p>
+          </div>
+          <p class="mt-6 text-brand-200">de las conversaciones se resuelven sin intervención humana.</p>
+        </article>
+
+        <!-- 24/7 -->
+        <article class="spot group rounded-3xl bg-white/[0.06] p-8 ring-1 ring-white/10 backdrop-blur transition duration-300 hover:-translate-y-2 hover:bg-white/10 hover:ring-accent-400/50" data-reveal style="--d:240ms">
+          <div class="flex items-center justify-between">
+            <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-400 text-brand-900"><Icon name="rocket" class="h-5 w-5" /></span>
+            <span class="flex items-center gap-2 text-xs font-semibold text-emerald-300"><span class="relative flex h-2 w-2"><span class="absolute inline-flex h-full w-full animate-[ping-slow_1.6s_ease-out_infinite] rounded-full bg-emerald-400"></span><span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-400"></span></span>en vivo</span>
+          </div>
+          <p class="mt-6 text-6xl font-extrabold tracking-tight"><span data-count="24">24</span><span class="text-accent-400">/7</span></p>
+          <p class="mt-2 text-brand-200">atención y cualificación de leads, de día, de noche y en fines de semana.</p>
+          <div class="mt-8 grid grid-cols-12 gap-1.5" aria-hidden="true">
+            {Array.from({ length: 24 }, (_, i) => <span class="tick h-2 rounded-full bg-accent-400" style={`--i:${i}`}></span>)}
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Problema -> Solución -->
+  <section class="section">
+    <div class="mx-auto max-w-2xl text-center" data-reveal><span class="tag">Por qué Metri.chat</span><h2 class="h2 mt-4">Tu operación de ventas merece mejor tecnología</h2></div>
+    <div class="mt-14 grid gap-6 md:grid-cols-3">
+      {problems.map((p, i) => (
+        <article class="spot group rounded-3xl border border-slate-200 bg-white p-8 transition duration-300 hover:-translate-y-2 hover:border-accent-300 hover:shadow-2xl hover:shadow-accent-500/10" data-reveal style={`--d:${i * 120}ms`}>
+          <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-800 transition duration-300 group-hover:rotate-6 group-hover:scale-110 group-hover:bg-accent-400 group-hover:text-brand-900"><Icon name={p.icon} class="h-7 w-7" /></span>
+          <h3 class="mt-5 text-xl font-bold text-slate-900">{p.t}</h3>
+          <p class="mt-2 text-slate-600">{p.d}</p>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <!-- Features bento -->
+  <section id="funcionalidades" class="bg-slate-50">
+    <div class="section">
+      <div class="mx-auto max-w-2xl text-center" data-reveal>
+        <span class="tag">Todo en uno</span>
+        <h2 class="h2 mt-4">Todo lo que necesitas para escalar tu operación</h2>
+        <p class="mt-4 text-slate-600">Una plataforma completa con acompañamiento experto. Sin curvas de aprendizaje.</p>
+      </div>
+      <div class="mt-14 grid gap-5 md:grid-cols-3">
+        {features.map((f, i) => (
+          <article class={`spot group flex flex-col rounded-3xl bg-white p-8 shadow-sm ring-1 ring-slate-200/70 transition duration-300 hover:-translate-y-1 hover:shadow-xl ${f.wide ? "md:col-span-2" : ""}`} data-reveal style={`--d:${(i % 3) * 100}ms`}>
+            <span class="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-brand-800 to-brand-600 text-white transition duration-300 group-hover:scale-110 group-hover:from-accent-500 group-hover:to-accent-400"><Icon name={f.icon} class="h-6 w-6" /></span>
+            <h3 class="mt-5 text-xl font-bold text-slate-900">{f.t}</h3>
+            <p class="mt-2 text-slate-600">{f.d}</p>
+            {f.chips && (
+              <ul class="mt-auto flex flex-wrap gap-2 pt-6">
+                {f.chips.map((c, j) => <li class="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-800 transition group-hover:bg-accent-50 group-hover:text-accent-600" style={`transition-delay:${j * 50}ms`}>{c}</li>)}
+              </ul>
+            )}
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Spotlight bots -->
+  <section class="section grid items-center gap-14 md:grid-cols-2">
+    <div data-reveal="left">
+      <span class="tag">Inteligencia artificial</span>
+      <h2 class="h2 mt-4">Un agente virtual que vende mientras tu equipo descansa</h2>
+      <ul class="mt-6 space-y-3">
+        {botBullets.map((b, i) => <li class="flex gap-3 text-slate-700" data-reveal style={`--d:${i * 90}ms`}><span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent-100 text-accent-600"><Icon name="check" class="h-3.5 w-3.5" /></span>{b}</li>)}
+      </ul>
+      <a href={SITE.demoUrl} class="btn btn-primary mt-8">Conocer los bots <Icon name="arrow" class="h-4 w-4" /></a>
+    </div>
+    <div class="relative" data-reveal="right">
+      <div class="absolute -inset-4 -z-10 rounded-[2rem] bg-gradient-to-br from-accent-300/40 to-brand-300/40 blur-2xl"></div>
+      <div class="rounded-3xl bg-gradient-to-br from-brand-800 to-brand-900 p-6 text-sm shadow-2xl shadow-brand-800/30">
+        <div class="mb-4 flex items-center gap-3 border-b border-white/10 pb-4 text-white">
+          <span class="flex h-10 w-10 items-center justify-center rounded-full bg-accent-400 text-brand-900"><Icon name="bot" class="h-5 w-5" /></span>
+          <div><p class="font-bold">Asistente inmobiliario</p><p class="flex items-center gap-1.5 text-xs text-brand-200"><span class="h-2 w-2 rounded-full bg-emerald-400"></span>En línea 24/7</p></div>
+        </div>
+        <div class="flex min-h-[290px] flex-col gap-3" data-chat>
+          <div data-msg="in" class="max-w-[85%] rounded-2xl rounded-bl-sm bg-white/10 p-3 text-white">Hola, busco un apartamento de 2 habitaciones en el norte.</div>
+          <div data-msg="out" class="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-white p-3 text-slate-800"><span class="t-dots"><i></i><i></i><i></i></span><span class="t-text">¡Claro! ¿Cuál es tu presupuesto aproximado y para cuándo lo necesitas?</span></div>
+          <div data-msg="in" class="max-w-[85%] rounded-2xl rounded-bl-sm bg-white/10 p-3 text-white">Hasta 400 millones, para este trimestre.</div>
+          <div data-msg="out" class="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-white p-3 text-slate-800"><span class="t-dots"><i></i><i></i><i></i></span><span class="t-text">Perfecto. Te conecto con Laura, asesora de zona norte. <span class="mt-1 inline-block rounded-full bg-accent-100 px-2 py-0.5 text-xs font-bold text-accent-600">Lead cualificado · score 82</span></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Spotlight campañas -->
+  <section class="relative overflow-hidden bg-brand-50">
+    <div class="pointer-events-none absolute -right-20 -top-20 h-72 w-72 animate-blob rounded-full bg-accent-200/50 blur-3xl"></div>
+    <div class="section relative grid items-center gap-14 md:grid-cols-2">
+      <div class="order-2 grid gap-4 sm:grid-cols-2 md:order-1">
+        {campaign.map((c, i) => (
+          <div class="spot group rounded-2xl bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1.5 hover:shadow-xl" data-reveal="zoom" style={`--d:${i * 110}ms`}>
+            <span class="text-brand-800 transition group-hover:text-accent-600"><Icon name={c.icon} class="h-7 w-7" /></span>
+            <h3 class="mt-3 font-bold text-slate-900">{c.t}</h3>
+            <p class="mt-1 text-sm text-slate-600">{c.d}</p>
+          </div>
+        ))}
+      </div>
+      <div class="order-1 md:order-2" data-reveal="right">
+        <span class="tag">Campañas masivas</span>
+        <h2 class="h2 mt-4">El mensaje correcto, a la persona correcta, en el canal correcto</h2>
+        <p class="mt-4 text-slate-600">Programa, personaliza y mide cada mensaje: entregado, leído o fallido.</p>
+        <div class="mt-6 space-y-3 rounded-2xl bg-white p-5 shadow-sm">
+          {[["Entregados", "98%", "w-[98%]"], ["Leídos", "86%", "w-[86%]"], ["Respondidos", "34%", "w-[34%]"]].map(([l, v, w]) => (
+            <div>
+              <div class="flex justify-between text-xs font-semibold text-slate-600"><span>{l}</span><span>{v}</span></div>
+              <div class="mt-1 h-2 overflow-hidden rounded-full bg-slate-100"><div class={`h-full rounded-full bg-gradient-to-r from-brand-800 to-accent-500 ${w}`}></div></div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Proceso -->
+  <section id="proceso" class="section">
+    <div class="mx-auto max-w-2xl text-center" data-reveal>
+      <span class="tag">Nuestro proceso</span>
+      <h2 class="h2 mt-4">Acompañamiento de principio a fin</h2>
+      <p class="mt-4 text-slate-600">No solo te damos la herramienta. Diseñamos, implementamos y optimizamos tu operación.</p>
+    </div>
+    <ol class="relative mt-16 grid gap-10 md:grid-cols-3">
+      <div class="absolute left-[16%] right-[16%] top-8 hidden h-0.5 bg-gradient-to-r from-brand-800 via-accent-500 to-brand-800 md:block" data-reveal="zoom"></div>
+      {steps.map((s, i) => (
+        <li class="relative text-center" data-reveal style={`--d:${i * 180}ms`}>
+          <span class="relative z-10 mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-brand-800 text-white shadow-xl shadow-brand-800/30 ring-8 ring-white"><Icon name={s.icon} class="h-7 w-7" /><span class="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-accent-400 text-xs font-extrabold text-brand-900">{i + 1}</span></span>
+          <h3 class="mt-6 text-xl font-bold text-slate-900">{s.t}</h3>
+          <p class="mx-auto mt-2 max-w-xs text-slate-600">{s.d}</p>
+        </li>
+      ))}
+    </ol>
+    <div class="mt-12 text-center" data-reveal><a href={SITE.demoUrl} class="btn btn-accent">Agendar mi demostración <Icon name="arrow" class="h-4 w-4" /></a></div>
+  </section>
+
+  <!-- Industrias -->
+  <section id="industrias" class="bg-slate-50">
+    <div class="section" data-tabs>
+      <div class="mx-auto max-w-2xl text-center" data-reveal><span class="tag">Soluciones por industria</span><h2 class="h2 mt-4">Construido para empresas que necesitan resultados</h2></div>
+      <div class="mt-10 flex flex-wrap justify-center gap-2" role="tablist" data-reveal>
+        {industries.map((x, i) => (
+          <button role="tab" type="button" data-tab={x.id} aria-selected={i === 0} class="rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:border-brand-800 aria-selected:border-accent-400 aria-selected:bg-accent-400 aria-selected:text-brand-900 aria-selected:shadow-lg aria-selected:shadow-accent-500/30">{x.n}</button>
+        ))}
+      </div>
+      {industries.map((x, i) => (
+        <div role="tabpanel" data-panel={x.id} hidden={i !== 0} class="tab-panel mx-auto mt-8 max-w-3xl rounded-3xl bg-white p-10 text-center shadow-xl shadow-brand-800/5 ring-1 ring-slate-200">
+          <h3 class="text-2xl font-extrabold text-slate-900">{x.n}</h3>
+          <p class="mt-3 text-lg text-slate-600">{x.d}</p>
+          <ul class="mt-6 flex flex-wrap justify-center gap-2">{x.f.map((f) => <li class="rounded-full bg-brand-50 px-4 py-1.5 text-sm font-semibold text-brand-800">{f}</li>)}</ul>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <!-- Testimonios -->
+  <section class="section">
+    <h2 class="h2 text-center" data-reveal>Empresas que confían en Metri.chat</h2>
+    <div class="mt-14 grid gap-6 md:grid-cols-3">
+      {testimonials.map((t, i) => (
+        <figure class="spot relative flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-8 transition duration-300 hover:-translate-y-2 hover:shadow-2xl hover:shadow-brand-800/10" data-reveal style={`--d:${i * 130}ms`}>
+          <span class="absolute right-6 top-2 text-8xl font-extrabold leading-none text-accent-100" aria-hidden="true">”</span>
+          <blockquote class="relative text-slate-700">{t.q}</blockquote>
+          <figcaption class="mt-6 flex items-center gap-3 text-sm">
+            <span class="flex h-10 w-10 items-center justify-center rounded-full bg-brand-800 font-bold text-white">{t.n[0]}</span>
+            <span><strong class="block text-slate-900">{t.n}</strong><span class="text-slate-500">{t.r}, {t.c}</span></span>
+          </figcaption>
+        </figure>
+      ))}
+    </div>
+  </section>
+
+  <!-- Precios -->
+  <section id="precios" class="bg-slate-50">
+    <div class="section">
+      <div class="mx-auto max-w-2xl text-center" data-reveal>
+        <span class="tag">Precios</span>
+        <h2 class="h2 mt-4">Inversión con retorno medible</h2>
+        <p class="mt-4 text-slate-600">Cada plan incluye acompañamiento. No estás solo.</p>
+      </div>
+      <div class="mt-16 grid items-stretch gap-6 lg:grid-cols-3">
+        {plans.map((p, i) => (
+          <article class={`relative flex flex-col rounded-3xl p-8 transition duration-300 hover:-translate-y-2 ${p.pop ? "bg-gradient-to-b from-brand-800 to-brand-900 text-white shadow-2xl shadow-brand-800/40 ring-2 ring-accent-400 lg:-my-5 lg:py-12" : "bg-white ring-1 ring-slate-200 hover:shadow-xl"}`} data-reveal style={`--d:${i * 130}ms`}>
+            {p.pop && <span class="absolute -top-3.5 left-1/2 -translate-x-1/2 rounded-full bg-accent-400 px-4 py-1 text-xs font-extrabold text-brand-900 shadow-lg shadow-accent-500/40">★ Más popular</span>}
+            <h3 class="text-lg font-bold">{p.n}</h3>
+            <p class={`mt-1 text-sm ${p.pop ? "text-brand-200" : "text-slate-500"}`}>{p.s}</p>
+            <p class="mt-6 text-5xl font-extrabold">{p.p}{p.p.startsWith("$") && <span class={`text-sm font-medium ${p.pop ? "text-brand-200" : "text-slate-500"}`}> USD/mes</span>}</p>
+            <ul class="mt-6 flex-1 space-y-3 text-sm">
+              {p.f.map((f) => <li class="flex gap-2"><Icon name="check" class={`h-5 w-5 shrink-0 ${p.pop ? "text-accent-400" : "text-accent-600"}`} />{f}</li>)}
+            </ul>
+            <a href={SITE.demoUrl} class={`btn mt-8 ${p.pop ? "btn-accent" : "btn-primary"}`}>Agendar demo</a>
+          </article>
+        ))}
+      </div>
+      <p class="mt-12 text-center text-sm text-slate-500" data-reveal>Todos los planes incluyen SSL, backups diarios, soporte en español, implementación asistida y acceso completo a la plataforma.</p>
+    </div>
+  </section>
+
+  <!-- Integraciones -->
+  <section class="py-20 text-center">
+    <h2 class="h2 px-6" data-reveal>Se conecta con tu ecosistema</h2>
+    <p class="mx-auto mt-4 max-w-xl px-6 text-slate-600" data-reveal>Integraciones nativas y API abierta para conectar cualquier sistema.</p>
+    <div class="marquee mt-10">
+      <div class="marquee-track rev">
+        {[0, 1].map((k) => integrations.concat(integrations).map((i) => (
+          <span aria-hidden={k === 1 ? "true" : undefined} class="whitespace-nowrap rounded-full border border-slate-200 bg-white px-6 py-3 text-sm font-bold text-slate-700 shadow-sm transition hover:border-accent-400 hover:text-accent-600">{i}</span>
+        )))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Diferenciador -->
+  <section class="relative overflow-hidden bg-brand-800 text-white">
+    <div class="pointer-events-none absolute -left-20 bottom-0 h-80 w-80 animate-blob rounded-full bg-accent-500/25 blur-3xl"></div>
+    <div class="section relative grid items-center gap-12 md:grid-cols-2">
+      <div data-reveal="left">
+        <h2 class="text-3xl font-extrabold tracking-tight md:text-5xl">No solo software. <span class="text-accent-400">Acompañamiento real.</span></h2>
+        <p class="mt-4 text-brand-100">A diferencia de otras plataformas donde estás solo con tutoriales y tickets, con Metri.chat tienes un equipo dedicado.</p>
+        <a href={SITE.demoUrl} class="btn btn-accent mt-8">Agenda tu diagnóstico gratuito <Icon name="arrow" class="h-4 w-4" /></a>
+      </div>
+      <ul class="space-y-3">
+        {support.map((s, i) => <li class="flex gap-3 rounded-2xl bg-white/10 p-4 backdrop-blur transition duration-300 hover:translate-x-2 hover:bg-white/15" data-reveal="right" style={`--d:${i * 100}ms`}><Icon name="shield" class="h-6 w-6 shrink-0 text-accent-400" />{s}</li>)}
+      </ul>
+    </div>
+  </section>
+
+  <!-- CTA final -->
+  <section class="px-6 py-20">
+    <div class="relative mx-auto max-w-5xl overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-brand-800 via-brand-900 to-brand-800 px-8 py-20 text-center text-white shadow-2xl shadow-brand-800/40" data-reveal="zoom">
+      <div class="pointer-events-none absolute -left-10 -top-10 h-64 w-64 animate-blob rounded-full bg-accent-500/40 blur-3xl"></div>
+      <div class="pointer-events-none absolute -bottom-16 -right-10 h-72 w-72 animate-blob rounded-full bg-brand-400/40 blur-3xl [animation-delay:-8s]"></div>
+      <div class="relative">
+        <h2 class="mx-auto max-w-2xl text-3xl font-extrabold tracking-tight md:text-5xl">¿Listo para escalar tu operación de ventas?</h2>
+        <p class="mx-auto mt-4 max-w-xl text-brand-100">Agenda una demostración de 15 minutos. Te mostramos cómo Metri.chat se adapta a tu negocio.</p>
+        <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <a href={SITE.demoUrl} class="btn btn-accent !px-8 !py-4 text-base">Agendar demostración <Icon name="arrow" class="h-4 w-4" /></a>
+          <a href={SITE.whatsappUrl} class="btn border border-white/30 text-white hover:bg-white/10 !px-8 !py-4 text-base">Hablar por WhatsApp</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>

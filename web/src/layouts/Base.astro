@@ -1,0 +1,123 @@
+---
+import "../styles/global.css";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+interface Props { title?: string; description?: string }
+const {
+  title = "Metri.chat | WhatsApp, CRM y bots con IA para ventas",
+  description = "Unifica WhatsApp, Messenger, Instagram, SMS y email en una plataforma con bots de IA, CRM y campañas. Con un equipo que te acompaña.",
+} = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline>document.documentElement.classList.add("js");</script>
+  </head>
+  <body>
+    <div id="progress" class="fixed inset-x-0 top-0 z-[60] h-[3px] origin-left scale-x-0 bg-gradient-to-r from-brand-800 to-accent-500"></div>
+    <Header />
+    <main><slot /></main>
+    <Footer />
+    <script>
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+      // Barra de progreso de scroll
+      const bar = document.getElementById("progress")!;
+      const onScroll = () => {
+        const h = document.documentElement;
+        bar.style.transform = `scaleX(${h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight)})`;
+      };
+      addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+
+      // Revelado al hacer scroll
+      const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+        if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+      }), { threshold: 0.15, rootMargin: "0px 0px -40px 0px" });
+      document.querySelectorAll("[data-reveal]").forEach((el) => io.observe(el));
+
+      // Contadores
+      document.querySelectorAll<HTMLElement>("[data-count]").forEach((el) => {
+        const target = Number(el.dataset.count);
+        const final = el.textContent;
+        if (reduce) return;
+        const co = new IntersectionObserver(([e]) => {
+          if (!e.isIntersecting) return;
+          co.disconnect();
+          const t0 = performance.now();
+          const tick = (t: number) => {
+            const p = Math.min(1, (t - t0) / 1600);
+            el.textContent = String(Math.round(target * (1 - Math.pow(1 - p, 3))));
+            if (p < 1) requestAnimationFrame(tick); else el.textContent = final;
+          };
+          requestAnimationFrame(tick);
+        }, { threshold: 0.6 });
+        co.observe(el);
+      });
+
+      // Luz que sigue el cursor en tarjetas
+      document.querySelectorAll<HTMLElement>(".spot").forEach((el) =>
+        el.addEventListener("pointermove", (ev) => {
+          const r = el.getBoundingClientRect();
+          el.style.setProperty("--x", `${ev.clientX - r.left}px`);
+          el.style.setProperty("--y", `${ev.clientY - r.top}px`);
+        }),
+      );
+
+      // Inclinación 3D del mockup
+      document.querySelectorAll<HTMLElement>("[data-tilt]").forEach((el) => {
+        if (reduce) return;
+        el.addEventListener("pointermove", (ev) => {
+          const r = el.getBoundingClientRect();
+          const x = (ev.clientX - r.left) / r.width - 0.5;
+          const y = (ev.clientY - r.top) / r.height - 0.5;
+          el.style.transform = `perspective(1200px) rotateY(${x * 5}deg) rotateX(${-y * 5}deg)`;
+        });
+        el.addEventListener("pointerleave", () => (el.style.transform = ""));
+      });
+
+      // Chats que se escriben solos
+      document.querySelectorAll<HTMLElement>("[data-chat]").forEach((box) => {
+        if (reduce) return;
+        const msgs = [...box.querySelectorAll<HTMLElement>("[data-msg]")];
+        let visible = false;
+        new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(box);
+        (async () => {
+          for (;;) {
+            msgs.forEach((m) => m.classList.remove("show", "typing"));
+            box.classList.add("armed");
+            await sleep(500);
+            for (const m of msgs) {
+              while (!visible) await sleep(300);
+              if (m.dataset.msg === "out") { m.classList.add("typing", "show"); await sleep(1200); m.classList.remove("typing"); }
+              else { await sleep(900); m.classList.add("show"); }
+            }
+            await sleep(4500);
+          }
+        })();
+      });
+
+      // Pestañas
+      document.querySelectorAll<HTMLElement>("[data-tabs]").forEach((root) => {
+        const tabs = root.querySelectorAll<HTMLButtonElement>("[data-tab]");
+        const panels = root.querySelectorAll<HTMLElement>("[data-panel]");
+        tabs.forEach((tab) => tab.addEventListener("click", () => {
+          tabs.forEach((t) => t.setAttribute("aria-selected", String(t === tab)));
+          panels.forEach((p) => (p.hidden = p.dataset.panel !== tab.dataset.tab));
+        }));
+      });
+    </script>
+  </body>
+</html>
