@@ -1,22 +1,22 @@
 ---
 import { SITE } from "../config";
 const cols = [
-  { title: "Producto", links: ["Bandeja omnicanal", "CRM", "Campañas", "Bots con IA", "Conversiones"] },
-  { title: "Soluciones", links: ["E-commerce", "Financiero", "Inmobiliarias", "Salud", "Educación"] },
-  { title: "Legal", links: ["Privacidad", "Términos", "Eliminación de datos"] },
+  { title: "Producto", links: [["Bandeja omnicanal", "/producto/bandeja-omnicanal/"], ["Bots con IA", "/producto/bots-ia/"], ["Campañas masivas", "/producto/campanas-masivas/"], ["CRM y pipeline", "/producto/crm-pipeline/"], ["Atribución", "/producto/atribucion-conversiones/"], ["Ver todo", "/producto/"]] },
+  { title: "Industrias", links: [["E-commerce", "/industrias/ecommerce/"], ["Servicios financieros", "/industrias/servicios-financieros/"], ["Inmobiliarias", "/industrias/inmobiliarias/"], ["Salud", "/industrias/salud/"], ["Educación", "/industrias/universidades/"], ["Ver todas", "/industrias/"]] },
+  { title: "Legal", links: [["Privacidad", "#"], ["Términos", "#"], ["Eliminación de datos", "#"]] },
 ];
 ---
 <footer class="bg-brand-900 text-brand-100">
   <div class="mx-auto max-w-6xl px-6 py-16">
     <div class="grid gap-10 md:grid-cols-4">
       <div>
-        <img src="/logo-dark.png" alt="Metri.chat" class="h-7 w-auto" width="130" height="28" />
+        <img src="/logo-white.svg" alt="Metri.chat" class="h-8 w-auto" width="149" height="32" />
         <p class="mt-4 text-sm text-brand-200">Plataforma de comunicación y ventas con IA. Acompañamiento completo para tu operación digital.</p>
       </div>
       {cols.map((c) => (
         <div>
           <h3 class="text-sm font-bold text-white">{c.title}</h3>
-          <ul class="mt-4 space-y-2 text-sm">{c.links.map((l) => <li><a href="#" class="hover:text-white">{l}</a></li>)}</ul>
+          <ul class="mt-4 space-y-2 text-sm">{c.links.map(([label, href]) => <li><a href={href} class="hover:text-white">{label}</a></li>)}</ul>
         </div>
       ))}
     </div>

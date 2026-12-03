@@ -1,0 +1,56 @@
+---
+import Base from "../../layouts/Base.astro";
+import Icon from "../../components/Icon.astro";
+import Illustration from "../../components/Illustration.astro";
+import CtaPanel from "../../components/CtaPanel.astro";
+import ChannelCarousel from "../../components/ChannelCarousel.astro";
+import { PRODUCT } from "../../data/product";
+import { FEATURE_PAGES } from "../../data/features";
+
+const ilOf = (slug: string) => FEATURE_PAGES.find((f) => f.slug === slug)!.il;
+---
+<Base title="Producto | Metri.chat" description="Capta, automatiza, escala y analiza tus conversaciones de ventas: bandeja omnicanal, bots con IA, campañas, CRM y atribución en una sola plataforma.">
+  <section class="relative overflow-hidden bg-gradient-to-b from-brand-50 via-white to-white">
+    <div class="pointer-events-none absolute -left-24 top-10 h-80 w-80 animate-blob rounded-full bg-brand-300/50 blur-3xl"></div>
+    <div class="pointer-events-none absolute -right-20 top-32 h-72 w-72 animate-blob rounded-full bg-accent-300/40 blur-3xl [animation-delay:-6s]"></div>
+    <div class="pointer-events-none absolute inset-0 opacity-60 [background-image:radial-gradient(var(--color-brand-200)_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]"></div>
+    <div class="relative mx-auto max-w-6xl px-6 pb-20 pt-16 text-center md:pt-24">
+      <div data-reveal><ChannelCarousel /></div>
+      <span class="tag mt-4" data-reveal style="--d:60ms">Producto</span>
+      <h1 class="mx-auto mt-6 max-w-4xl text-4xl font-extrabold tracking-tight text-slate-900 md:text-7xl" data-reveal style="--d:120ms">
+        Todo para <span class="text-gradient">vender por chat</span>, en una sola plataforma
+      </h1>
+      <p class="mx-auto mt-6 max-w-2xl text-lg text-slate-600" data-reveal style="--d:200ms">Capta a tus clientes, automatiza la atención, escala tu operación y analiza qué funciona. Cada función con acompañamiento de nuestro equipo.</p>
+      <ul class="mt-10 flex flex-wrap justify-center gap-2" data-reveal style="--d:280ms">
+        {PRODUCT.map((g) => (
+          <li><a href={`#${g.slug}`} class="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white/80 px-5 py-2.5 text-sm font-semibold text-slate-700 backdrop-blur transition hover:-translate-y-0.5 hover:border-accent-400 hover:bg-accent-400 hover:text-brand-900"><Icon name={g.icon} class="h-4 w-4" />{g.name}</a></li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  {PRODUCT.map((g, gi) => (
+    <section id={g.slug} class={gi % 2 ? "bg-slate-50" : "bg-white"}>
+      <div class="section">
+        <div class="flex items-center gap-4" data-reveal>
+          <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-800 text-white shadow-lg shadow-brand-800/30"><Icon name={g.icon} class="h-7 w-7" /></span>
+          <div>
+            <h2 class="text-3xl font-extrabold tracking-tight text-slate-900 md:text-4xl">{g.name}</h2>
+            <p class="mt-1 max-w-2xl text-slate-600">{g.tagline}</p>
+          </div>
+        </div>
+        <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {g.items.map((it, i) => (
+            <a href={it.href} class="spot group rounded-3xl bg-white p-5 ring-1 ring-slate-200 transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:ring-accent-400" data-reveal style={`--d:${i * 100}ms`}>
+              <div class="h-36 rounded-2xl bg-brand-50 p-2 transition group-hover:bg-accent-50"><Illustration name={ilOf(it.slug)} /></div>
+              <h3 class="mt-4 flex items-center justify-between text-lg font-bold text-slate-900">{it.name}<Icon name="arrow" class="h-4 w-4 shrink-0 text-brand-800 transition group-hover:translate-x-1" /></h3>
+              <p class="mt-1 text-sm text-slate-600">{it.desc}</p>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+  ))}
+
+  <CtaPanel title="¿Quieres ver la plataforma en acción?" text="Agenda una demostración de 15 minutos y te mostramos cada función con tu caso." />
+</Base>

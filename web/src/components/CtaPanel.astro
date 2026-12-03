@@ -1,0 +1,26 @@
+---
+import Icon from "./Icon.astro";
+import { SITE } from "../config";
+const {
+  title = "¿Listo para escalar tu operación de ventas?",
+  text = "Agenda una demostración de 15 minutos. Te mostramos cómo Metri.chat se adapta a tu negocio.",
+} = Astro.props;
+---
+<section class="px-6 py-20">
+  <div class="relative mx-auto max-w-5xl overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-brand-800 via-brand-900 to-brand-800 px-8 py-20 text-center text-white shadow-2xl shadow-brand-800/40" data-reveal="zoom">
+    <div class="pointer-events-none absolute -left-10 -top-10 h-64 w-64 animate-blob rounded-full bg-accent-500/40 blur-3xl"></div>
+    <div class="pointer-events-none absolute -bottom-16 -right-10 h-72 w-72 animate-blob rounded-full bg-brand-400/40 blur-3xl [animation-delay:-8s]"></div>
+    <span class="il-float absolute left-[8%] top-[22%] h-5 w-5 rounded-full bg-accent-400" style="--a:10px"></span>
+    <span class="il-float absolute right-[10%] top-[18%] h-6 w-6 rotate-12 rounded-md bg-brand-300" style="--a:12px;--d:-1s"></span>
+    <span class="il-float absolute bottom-[20%] left-[12%] h-4 w-4 rotate-45 rounded-sm bg-white/70" style="--a:8px;--d:-2s"></span>
+    <span class="il-float absolute bottom-[24%] right-[8%] h-5 w-5 rounded-full border-4 border-accent-400" style="--a:10px;--d:-3s"></span>
+    <div class="relative">
+      <h2 class="mx-auto max-w-2xl text-3xl font-extrabold tracking-tight md:text-5xl">{title}</h2>
+      <p class="mx-auto mt-4 max-w-xl text-brand-100">{text}</p>
+      <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+        <a href={SITE.demoUrl} class="btn btn-accent !px-8 !py-4 text-base">Agendar demostración <Icon name="arrow" class="h-4 w-4" /></a>
+        <a href={SITE.whatsappUrl} class="btn border border-white/30 text-white hover:bg-white/10 !px-8 !py-4 text-base">Hablar por WhatsApp</a>
+      </div>
+    </div>
+  </div>
+</section>

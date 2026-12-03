@@ -1,0 +1,408 @@
+---
+// Ilustraciones planas y animadas. Una metáfora visual por idea.
+// Paleta: índigo #454898, acento #ff6a1f, WhatsApp #25D366.
+interface Props { name: string; class?: string }
+const { name, class: cls = "h-full w-full" } = Astro.props;
+
+const bubbles = [
+  { x: 28, y: 26, c: "#25D366", tx: 72, ty: 50, d: 0 },
+  { x: 172, y: 26, c: "#d62976", tx: -72, ty: 50, d: 0.7 },
+  { x: 28, y: 122, c: "#0866ff", tx: 72, ty: -46, d: 1.4 },
+  { x: 172, y: 122, c: "#26a5e4", tx: -72, ty: -46, d: 2.1 },
+];
+const bars = [
+  { x: 34, h: 28, c: "#c9cbef" }, { x: 64, h: 48, c: "#a9ade4" },
+  { x: 94, h: 68, c: "#7479cb" }, { x: 124, h: 92, c: "#454898" },
+];
+const sats = [
+  { x: 36, y: 28, c: "#ff6a1f" }, { x: 164, y: 28, c: "#25D366" },
+  { x: 36, y: 112, c: "#0866ff" }, { x: 164, y: 112, c: "#a9ade4" },
+];
+const cols = [
+  { x: 10, c: "#a9ade4" }, { x: 72, c: "#454898" }, { x: 134, c: "#ff6a1f" },
+];
+const winRows = [0, 1, 2, 3];
+---
+<svg viewBox="0 0 200 140" class={`il ${cls}`} aria-hidden="true" focusable="false">
+  {name === "inbox" && (<>
+    <rect x="62" y="50" width="76" height="52" rx="12" fill="#454898" />
+    <rect x="74" y="62" width="52" height="8" rx="4" fill="#a9ade4" />
+    <rect x="74" y="76" width="36" height="8" rx="4" fill="#a9ade4" />
+    <circle cx="138" cy="52" r="12" fill="#ff6a1f" class="il-pulse" />
+    <text x="138" y="57" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">1</text>
+    {bubbles.map((b) => (
+      <g transform={`translate(${b.x} ${b.y})`}>
+        <g class="il-travel" style={`--tx:${b.tx}px;--ty:${b.ty}px;--d:${b.d}s`}>
+          <rect x="-12" y="-9" width="24" height="18" rx="6" fill={b.c} />
+          <rect x="-6" y="-4" width="12" height="3" rx="1.5" fill="#fff" />
+          <rect x="-6" y="2" width="8" height="3" rx="1.5" fill="#fff" />
+        </g>
+      </g>
+    ))}
+  </>)}
+
+  {name === "bot24" && (<>
+    <g class="il-spin" style="transform-box:view-box;transform-origin:100px 70px">
+      <circle cx="100" cy="14" r="8" fill="#ff6a1f" />
+      <circle cx="100" cy="126" r="8" fill="#a9ade4" />
+      <circle cx="97" cy="124" r="2" fill="#8f94d8" /><circle cx="103" cy="129" r="1.6" fill="#8f94d8" />
+    </g>
+    <g class="il-float" style="--a:4px">
+      <rect x="57" y="62" width="8" height="22" rx="4" fill="#7479cb" />
+      <rect x="135" y="62" width="8" height="22" rx="4" fill="#7479cb" />
+      <line x1="100" y1="42" x2="100" y2="54" stroke="#454898" stroke-width="4" stroke-linecap="round" />
+      <circle cx="100" cy="38" r="6" fill="#ff6a1f" class="il-pulse" />
+      <rect x="65" y="52" width="70" height="56" rx="18" fill="#454898" />
+      <g class="il-blink"><circle cx="85" cy="76" r="8" fill="#fff" /><circle cx="115" cy="76" r="8" fill="#fff" /></g>
+      <circle cx="85" cy="77" r="3.5" fill="#2d2f66" /><circle cx="115" cy="77" r="3.5" fill="#2d2f66" />
+      <rect x="91" y="93" width="18" height="5" rx="2.5" fill="#fff" />
+    </g>
+    <g class="il-float" style="--d:-1s;--a:3px">
+      <rect x="140" y="100" width="48" height="24" rx="12" fill="#ff6a1f" />
+      <text x="164" y="117" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">24/7</text>
+    </g>
+  </>)}
+
+  {name === "attrib" && (<>
+    <rect x="22" y="118" width="146" height="5" rx="2.5" fill="#c9cbef" />
+    {bars.map((b, i) => <rect class="il-rise" style={`--d:${i * 0.25}s`} x={b.x} y={118 - b.h} width="22" height={b.h} rx="5" fill={b.c} />)}
+    <polyline points="40,88 72,72 104,58 136,34" fill="none" stroke="#ff6a1f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" class="il-dash" />
+    <polygon points="128,30 146,26 140,44" fill="#ff6a1f" />
+    <g class="il-float" style="--a:8px">
+      <circle cx="166" cy="48" r="17" fill="#ff6a1f" />
+      <circle cx="166" cy="48" r="12" fill="none" stroke="#fff" stroke-width="2" />
+      <text x="166" y="54" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">$</text>
+    </g>
+  </>)}
+
+  {name === "chat" && (<>
+    <g class="il-pop" style="--p:5.5s;--d:0s;transform-origin:0% 50%"><rect x="16" y="14" width="96" height="26" rx="13" fill="#e1e2f6" /><rect x="28" y="23" width="56" height="7" rx="3.5" fill="#a9ade4" /></g>
+    <g class="il-pop" style="--p:5.5s;--d:.7s;transform-origin:100% 50%"><rect x="70" y="48" width="114" height="26" rx="13" fill="#454898" /><rect x="84" y="57" width="70" height="7" rx="3.5" fill="#c9cbef" /></g>
+    <g class="il-pop" style="--p:5.5s;--d:1.4s;transform-origin:0% 50%"><rect x="16" y="82" width="84" height="26" rx="13" fill="#e1e2f6" /><rect x="28" y="91" width="44" height="7" rx="3.5" fill="#a9ade4" /></g>
+    <g class="il-pop" style="--p:5.5s;--d:2.1s;transform-origin:100% 50%"><rect x="118" y="112" width="66" height="22" rx="11" fill="#ff6a1f" />
+      <circle class="il-dot" cx="139" cy="123" r="3" fill="#fff" /><circle class="il-dot" style="--d:.15s" cx="151" cy="123" r="3" fill="#fff" /><circle class="il-dot" style="--d:.3s" cx="163" cy="123" r="3" fill="#fff" /></g>
+  </>)}
+
+  {name === "pipeline" && (<>
+    {cols.map((c) => (<>
+      <rect x={c.x} y="14" width="56" height="112" rx="10" fill="#fff" />
+      <rect x={c.x + 8} y="22" width="26" height="6" rx="3" fill={c.c} />
+    </>))}
+    {[40, 64].map((y) => <rect x="18" y={y} width="40" height="16" rx="5" fill="#f1f2fb" stroke="#c9cbef" stroke-width="1.5" />)}
+    <rect x="80" y="40" width="40" height="16" rx="5" fill="#f1f2fb" stroke="#c9cbef" stroke-width="1.5" />
+    <rect x="142" y="40" width="40" height="16" rx="5" fill="#f1f2fb" stroke="#c9cbef" stroke-width="1.5" />
+    <g class="il-move"><rect x="18" y="92" width="40" height="16" rx="5" fill="#ff6a1f" /><rect x="24" y="97" width="18" height="3" rx="1.5" fill="#fff" /><rect x="24" y="102" width="12" height="3" rx="1.5" fill="#ffe5d3" /></g>
+  </>)}
+
+  {name === "api" && (<>
+    {sats.map((s) => <line x1="100" y1="70" x2={s.x} y2={s.y} stroke="#a9ade4" stroke-width="3" class="il-dash" />)}
+    {sats.map((s, i) => (
+      <g transform="translate(100 70)"><circle r="4.5" fill="#ff6a1f" class="il-travel" style={`--tx:${s.x - 100}px;--ty:${s.y - 70}px;--d:${i * 0.5}s`} /></g>
+    ))}
+    {sats.map((s) => <><circle cx={s.x} cy={s.y} r="14" fill={s.c} /><circle cx={s.x} cy={s.y} r="5" fill="#fff" /></>)}
+    <circle cx="100" cy="70" r="22" fill="none" stroke="#454898" stroke-width="3" class="il-wave" />
+    <circle cx="100" cy="70" r="22" fill="#454898" />
+    <text x="100" y="75" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">API</text>
+  </>)}
+
+  {name === "megaphone" && (<>
+    <g transform="translate(104 70)">
+      {[0, 0.8, 1.6].map((d) => <circle r="16" fill="none" stroke="#ff6a1f" stroke-width="4" class="il-wave" style={`--d:${d}s`} />)}
+    </g>
+    <g class="il-float" style="--a:4px">
+      <rect x="28" y="56" width="20" height="30" rx="5" fill="#a9ade4" />
+      <polygon points="46,56 100,34 100,106 46,86" fill="#454898" />
+      <rect x="54" y="84" width="14" height="28" rx="5" fill="#2d2f66" />
+      <rect x="96" y="44" width="10" height="52" rx="5" fill="#ff6a1f" />
+    </g>
+    {[{ tx: 78, ty: -34, d: 0 }, { tx: 88, ty: 0, d: 0.9 }, { tx: 76, ty: 38, d: 1.8 }].map((e) => (
+      <g transform="translate(112 70)"><g class="il-travel" style={`--tx:${e.tx}px;--ty:${e.ty}px;--d:${e.d}s`}>
+        <rect x="-11" y="-8" width="22" height="16" rx="3" fill="#ffe5d3" stroke="#ff6a1f" stroke-width="2" />
+        <polyline points="-10,-6 0,2 10,-6" fill="none" stroke="#ff6a1f" stroke-width="2" stroke-linejoin="round" />
+      </g></g>
+    ))}
+  </>)}
+
+  {name === "calendar" && (<>
+    <rect x="52" y="28" width="96" height="88" rx="12" fill="#fff" stroke="#454898" stroke-width="4" />
+    <path d="M52 40a12 12 0 0 1 12-12h72a12 12 0 0 1 12 12v14H52z" fill="#454898" />
+    <rect x="74" y="18" width="7" height="18" rx="3.5" fill="#2d2f66" /><rect x="120" y="18" width="7" height="18" rx="3.5" fill="#2d2f66" />
+    {[62, 84].map((y) => [66, 88, 110, 132].map((x) => <rect x={x} y={y} width="14" height="14" rx="4" fill={x === 110 && y === 84 ? "#ff6a1f" : "#e1e2f6"} class={x === 110 && y === 84 ? "il-pulse" : ""} />))}
+    <g class="il-pop" style="--p:3.6s">
+      <circle cx="146" cy="108" r="17" fill="#25D366" />
+      <polyline points="138,108 144,114 155,102" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+    </g>
+  </>)}
+
+  {name === "rocket" && (<>
+    {[[30, 30], [168, 24], [40, 102], [172, 96]].map(([x, y], i) => <circle cx={x} cy={y} r="3" fill="#ff6a1f" class="il-twinkle" style={`--d:${i * 0.4}s`} />)}
+    <ellipse cx="46" cy="118" rx="24" ry="8" fill="#e1e2f6" class="il-drift" />
+    <ellipse cx="156" cy="112" rx="20" ry="7" fill="#e1e2f6" class="il-drift" style="--d:-3s" />
+    <g class="il-float" style="--a:8px">
+      <path d="M92 94 L100 126 L108 94z" fill="#ff6a1f" class="il-flame" />
+      <path d="M100 22 C120 38 122 70 113 96 L87 96 C78 70 80 38 100 22z" fill="#454898" />
+      <path d="M88 76 L68 102 L88 96z" fill="#ff6a1f" /><path d="M112 76 L132 102 L112 96z" fill="#ff6a1f" />
+      <circle cx="100" cy="56" r="10" fill="#fff" /><circle cx="100" cy="56" r="5" fill="#a9ade4" />
+    </g>
+  </>)}
+
+  {name === "growth" && (<>
+    {[40, 70, 100, 130, 158].map((x, i) => <rect class="il-rise" style={`--d:${i * 0.3}s`} x={x} y={116 - (30 + i * 15)} width="18" height={30 + i * 15} rx="5" fill="#e1e2f6" />)}
+    <path d="M24 18V118H182" fill="none" stroke="#c9cbef" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+    <polyline points="34,100 66,84 96,92 128,60 152,50 176,26" fill="none" stroke="#ff6a1f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" class="il-draw" style="--len:190" />
+    <circle cx="176" cy="26" r="8" fill="#454898" class="il-pop" style="--p:3.6s;--d:1.9s" />
+  </>)}
+
+  {name === "ecommerce" && (<>
+    <polyline points="34,36 52,36 66,90 140,90" fill="none" stroke="#2d2f66" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M58 52 H150 L140 90 H66z" fill="#454898" />
+    <circle cx="78" cy="106" r="8" fill="#2d2f66" /><circle cx="130" cy="106" r="8" fill="#2d2f66" />
+    {[{ x: 74, c: "#ff6a1f", d: 0 }, { x: 98, c: "#a9ade4", d: 0.5 }, { x: 122, c: "#25D366", d: 1 }].map((i) => (
+      <rect class="il-drop" style={`--d:${i.d}s`} x={i.x} y="32" width="16" height="16" rx="3" fill={i.c} />
+    ))}
+    <g class="il-float" style="--a:5px;--d:-1s">
+      <rect x="128" y="6" width="62" height="28" rx="12" fill="#25D366" />
+      <polyline points="140,20 146,26 156,14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+      <rect x="162" y="15" width="20" height="4" rx="2" fill="#fff" /><rect x="162" y="22" width="14" height="4" rx="2" fill="#d1fae5" />
+    </g>
+  </>)}
+
+  {name === "finance" && (<>
+    <g class="il-float" style="--a:5px">
+      <rect x="22" y="40" width="102" height="64" rx="10" fill="#454898" />
+      <rect x="22" y="54" width="102" height="13" fill="#2d2f66" />
+      <rect x="34" y="78" width="18" height="13" rx="3" fill="#ffa56f" />
+      <rect x="60" y="82" width="44" height="5" rx="2.5" fill="#a9ade4" />
+    </g>
+    <g class="il-ring">
+      <path d="M156 20c-10 0-16 8-16 18v12l-6 8h44l-6-8V38c0-10-6-18-16-18z" fill="#ff6a1f" />
+      <circle cx="156" cy="64" r="5" fill="#ffa56f" />
+    </g>
+    <g class="il-float" style="--d:-1.4s;--a:6px">
+      <circle cx="150" cy="106" r="15" fill="#ffa56f" />
+      <text x="150" y="112" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">$</text>
+    </g>
+  </>)}
+
+  {name === "realestate" && (<>
+    <rect x="28" y="120" width="144" height="6" rx="3" fill="#c9cbef" />
+    <rect x="120" y="36" width="12" height="24" fill="#454898" />
+    <polygon points="44,72 100,28 156,72" fill="#2d2f66" />
+    <rect x="58" y="70" width="84" height="50" rx="4" fill="#454898" />
+    <rect x="88" y="88" width="24" height="32" rx="4" fill="#fff" /><circle cx="106" cy="105" r="2" fill="#ff6a1f" />
+    <rect x="66" y="80" width="16" height="14" rx="3" fill="#a9ade4" class="il-twinkle" />
+    <rect x="118" y="80" width="16" height="14" rx="3" fill="#a9ade4" class="il-twinkle" style="--d:.9s" />
+    <g class="il-float" style="--a:6px">
+      <path d="M170 14a13 13 0 0 0-13 13c0 10 13 26 13 26s13-16 13-26a13 13 0 0 0-13-13z" fill="#ff6a1f" />
+      <circle cx="170" cy="27" r="5" fill="#fff" />
+    </g>
+  </>)}
+
+  {name === "health" && (<>
+    <rect x="18" y="32" width="136" height="78" rx="14" fill="#454898" />
+    <polyline points="30,72 56,72 66,50 80,94 92,42 104,72 142,72" fill="none" stroke="#7479cb" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+    <polyline points="30,72 56,72 66,50 80,94 92,42 104,72 142,72" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" class="il-ecg" style="--len:225;stroke-dasharray:225" />
+    <g class="il-pulse" style="--s:1.2">
+      <path d="M164 62c-14-10-22-17-22-26a11 11 0 0 1 22-4 11 11 0 0 1 22 4c0 9-8 16-22 26z" fill="#ff6a1f" />
+    </g>
+    <g class="il-pop" style="--p:3.6s">
+      <rect x="116" y="100" width="70" height="26" rx="13" fill="#25D366" />
+      <polyline points="130,113 136,119 146,107" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+      <rect x="152" y="109" width="24" height="5" rx="2.5" fill="#fff" />
+    </g>
+  </>)}
+
+  {name === "education" && (<>
+    <path d="M68 76v20c0 9 64 9 64 0V76l-32 12z" fill="#2d2f66" />
+    <g class="il-float" style="--a:4px">
+      <polygon points="100,34 166,60 100,86 34,60" fill="#454898" />
+      <polygon points="100,34 166,60 100,60" fill="#5256ad" />
+    </g>
+    <g class="il-ring"><line x1="152" y1="64" x2="152" y2="98" stroke="#ff6a1f" stroke-width="3" /><circle cx="152" cy="102" r="6" fill="#ff6a1f" /></g>
+    {[[34, 26], [172, 30], [28, 104], [176, 112]].map(([x, y], i) => (
+      <g transform={`translate(${x} ${y})`}><path d="M0 -8V8M-8 0H8" stroke="#ff6a1f" stroke-width="3.5" stroke-linecap="round" class="il-twinkle" style={`--d:${i * 0.45}s`} /></g>
+    ))}
+  </>)}
+
+  {name === "team" && (<>
+    {[{ x: 38, y: 30, h: "#ffc9a6", d: 0 }, { x: 100, y: 22, h: "#fff", d: 0.8 }, { x: 162, y: 30, h: "#a9ade4", d: 1.6 }].map((a) => (<>
+      <path d={`M${a.x - 22} ${a.y + 42} a22 22 0 0 1 44 0z`} fill="#7479cb" />
+      <circle cx={a.x} cy={a.y} r="14" fill={a.h} />
+      <g transform={`translate(${a.x + 15} ${a.y - 12})`}><g class="il-pop" style={`--p:3.6s;--d:${a.d}s`}><circle r="8" fill="#25D366" /><polyline points="-4,0 -1,3 4,-3" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /></g></g>
+    </>))}
+    <rect x="44" y="76" width="112" height="58" rx="10" fill="#fff" />
+    <circle cx="56" cy="87" r="3" fill="#ff6a1f" /><circle cx="66" cy="87" r="3" fill="#a9ade4" />
+    {[{ x: 60, h: 20, c: "#a9ade4" }, { x: 82, h: 32, c: "#454898" }, { x: 104, h: 26, c: "#a9ade4" }, { x: 126, h: 38, c: "#ff6a1f" }].map((b, i) => <rect class="il-rise" style={`--d:${i * 0.3}s`} x={b.x} y={128 - b.h} width="14" height={b.h} rx="4" fill={b.c} />)}
+  </>)}
+
+  {name === "plane" && (<>
+    <path d="M14 112 Q44 104 66 90" fill="none" stroke="#a9ade4" stroke-width="4" stroke-linecap="round" class="il-dash" />
+    <g class="il-float" style="--a:6px">
+      <polygon points="32,66 172,28 100,80" fill="#7479cb" />
+      <polygon points="172,28 122,112 100,80" fill="#454898" />
+      <polygon points="100,80 122,112 108,92" fill="#ff6a1f" />
+    </g>
+  </>)}
+
+  {name === "building" && (<>
+    <rect x="24" y="122" width="152" height="6" rx="3" fill="#c9cbef" />
+    <rect x="34" y="66" width="34" height="56" rx="4" fill="#7479cb" />
+    <rect x="132" y="52" width="34" height="70" rx="4" fill="#7479cb" />
+    <rect x="70" y="20" width="60" height="102" rx="5" fill="#454898" />
+    {winRows.map((r) => [82, 100, 114].map((x, c) => <rect x={x} y={32 + r * 20} width="10" height="11" rx="2" fill="#a9ade4" class="il-twinkle" style={`--d:${(r + c) * 0.35}s`} />))}
+    <rect x="90" y="102" width="20" height="20" rx="3" fill="#ff6a1f" />
+  </>)}
+
+  {name === "beauty" && (<>
+    <g class="il-snip" style="transform-box:view-box;transform-origin:100px 70px">
+      <polygon points="98,67 176,34 178,42 104,75" fill="#7479cb" />
+      <line x1="76" y1="96" x2="100" y2="72" stroke="#ff6a1f" stroke-width="8" stroke-linecap="round" />
+      <circle cx="62" cy="108" r="15" fill="none" stroke="#ff6a1f" stroke-width="8" />
+    </g>
+    <g class="il-snip2" style="transform-box:view-box;transform-origin:100px 70px">
+      <polygon points="98,73 176,106 178,98 104,65" fill="#a9ade4" />
+      <line x1="76" y1="44" x2="100" y2="68" stroke="#454898" stroke-width="8" stroke-linecap="round" />
+      <circle cx="62" cy="32" r="15" fill="none" stroke="#454898" stroke-width="8" />
+    </g>
+    <circle cx="100" cy="70" r="6" fill="#2d2f66" />
+    {[[40, 70], [166, 70], [150, 20], [150, 124]].map(([x, y], i) => (
+      <g transform={`translate(${x} ${y})`}><path d="M0 -9V9M-9 0H9" stroke="#ff6a1f" stroke-width="3.5" stroke-linecap="round" class="il-twinkle" style={`--d:${i * 0.5}s`} /></g>
+    ))}
+  </>)}
+
+  {name === "fitness" && (<>
+    <rect x="30" y="122" width="140" height="6" rx="3" fill="#c9cbef" />
+    <g class="il-float" style="--a:14px">
+      <rect x="62" y="66" width="76" height="8" rx="4" fill="#7479cb" />
+      <rect x="46" y="48" width="14" height="44" rx="5" fill="#454898" /><rect x="32" y="56" width="10" height="28" rx="4" fill="#a9ade4" />
+      <rect x="140" y="48" width="14" height="44" rx="5" fill="#454898" /><rect x="158" y="56" width="10" height="28" rx="4" fill="#a9ade4" />
+    </g>
+    <g class="il-pulse" style="--s:1.25"><path d="M164 34c-9-6-14-11-14-17a7 7 0 0 1 14-3 7 7 0 0 1 14 3c0 6-5 11-14 17z" fill="#ff6a1f" /></g>
+  </>)}
+
+  {name === "store" && (<>
+    <rect x="44" y="64" width="112" height="58" rx="6" fill="#454898" />
+    {[0, 1, 2, 3, 4].map((i) => <rect x={40 + i * 24} y="38" width="24" height="26" fill={i % 2 ? "#fff" : "#ff6a1f"} />)}
+    {[0, 1, 2, 3, 4].map((i) => <circle cx={52 + i * 24} cy="64" r="12" fill={i % 2 ? "#fff" : "#ff6a1f"} />)}
+    <rect x="86" y="88" width="28" height="34" rx="4" fill="#fff" /><circle cx="108" cy="106" r="2" fill="#454898" />
+    <rect x="52" y="88" width="26" height="20" rx="3" fill="#a9ade4" class="il-twinkle" />
+    <rect x="122" y="88" width="26" height="20" rx="3" fill="#a9ade4" class="il-twinkle" style="--d:1s" />
+    <g class="il-ring"><line x1="168" y1="24" x2="168" y2="42" stroke="#2d2f66" stroke-width="3" /><rect x="154" y="42" width="28" height="22" rx="5" fill="#25D366" /><text x="168" y="58" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">%</text></g>
+  </>)}
+
+  {name === "food" && (<>
+    <rect x="34" y="104" width="132" height="8" rx="4" fill="#c9cbef" />
+    {[0, 0.7, 1.4].map((d, i) => <path d={`M${86 + i * 14} 44q-6 -7 0 -14q6 -7 0 -14`} fill="none" stroke="#a9ade4" stroke-width="4" stroke-linecap="round" class="il-travel" style={`--tx:0px;--ty:-14px;--d:${d}s`} />)}
+    <g class="il-float" style="--a:3px">
+      <path d="M48 104a52 48 0 0 1 104 0z" fill="#454898" />
+      <circle cx="100" cy="52" r="8" fill="#ff6a1f" />
+      <path d="M62 90a40 36 0 0 1 22-28" fill="none" stroke="#7479cb" stroke-width="5" stroke-linecap="round" />
+    </g>
+  </>)}
+
+  {name === "laptop" && (<>
+    <rect x="26" y="102" width="148" height="10" rx="5" fill="#7479cb" />
+    <rect x="42" y="30" width="116" height="72" rx="9" fill="#454898" />
+    <rect x="52" y="42" width="70" height="7" rx="3.5" fill="#ff6a1f" class="il-grow" />
+    <rect x="52" y="56" width="48" height="7" rx="3.5" fill="#a9ade4" class="il-grow" style="--d:.4s" />
+    <rect x="62" y="70" width="64" height="7" rx="3.5" fill="#fff" class="il-grow" style="--d:.8s" />
+    <rect x="52" y="84" width="30" height="7" rx="3.5" fill="#a9ade4" class="il-grow" style="--d:1.2s" />
+    <g class="il-float" style="--a:6px;--d:-1s"><rect x="132" y="14" width="52" height="28" rx="12" fill="#25D366" /><circle cx="148" cy="28" r="3" fill="#fff" class="il-dot" /><circle cx="158" cy="28" r="3" fill="#fff" class="il-dot" style="--d:.15s" /><circle cx="168" cy="28" r="3" fill="#fff" class="il-dot" style="--d:.3s" /></g>
+  </>)}
+
+  {name === "car" && (<>
+    <line x1="20" y1="128" x2="180" y2="128" stroke="#c9cbef" stroke-width="5" stroke-linecap="round" class="il-dash" />
+    {[0, 1.1].map((d) => <rect x="18" y={78 + d * 14} width="22" height="4" rx="2" fill="#a9ade4" class="il-drift" style={`--d:${-d}s`} />)}
+    <g class="il-float" style="--a:3px">
+      <path d="M44 108V92q0-8 8-10l10-18q4-6 12-6h46q8 0 14 6l16 18q10 2 10 12v14z" fill="#454898" />
+      <path d="M66 68h30v20H56z" fill="#a9ade4" /><path d="M102 68h22l16 20h-38z" fill="#a9ade4" />
+      <circle cx="162" cy="96" r="5" fill="#ff6a1f" class="il-pulse" />
+      <g class="il-spin" style="animation-duration:1.2s"><circle cx="72" cy="112" r="14" fill="#2d2f66" /><path d="M72 102v20M62 112h20" stroke="#a9ade4" stroke-width="3" /></g>
+      <g class="il-spin" style="animation-duration:1.2s"><circle cx="140" cy="112" r="14" fill="#2d2f66" /><path d="M140 102v20M130 112h20" stroke="#a9ade4" stroke-width="3" /></g>
+    </g>
+  </>)}
+
+  {name === "travel" && (<>
+    <ellipse cx="40" cy="38" rx="20" ry="7" fill="#e1e2f6" class="il-drift" />
+    <ellipse cx="160" cy="112" rx="22" ry="7" fill="#e1e2f6" class="il-drift" style="--d:-3s" />
+    <g transform="translate(24 28)"><g class="il-travel" style="--tx:140px;--ty:-8px;animation-duration:4.5s"><polygon points="0,0 22,6 0,12 5,6" fill="#ff6a1f" /></g></g>
+    <g class="il-float" style="--a:4px">
+      <path d="M86 62V52a6 6 0 0 1 6-6h16a6 6 0 0 1 6 6v10" fill="none" stroke="#2d2f66" stroke-width="5" />
+      <rect x="62" y="60" width="76" height="60" rx="10" fill="#454898" />
+      <rect x="78" y="60" width="8" height="60" fill="#2d2f66" /><rect x="114" y="60" width="8" height="60" fill="#2d2f66" />
+      <circle cx="100" cy="90" r="9" fill="#ff6a1f" /><path d="M96 90l3 3 6-6" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+    </g>
+  </>)}
+
+  {name === "form" && (<>
+    <g class="il-float" style="--a:4px">
+      <rect x="44" y="14" width="112" height="112" rx="14" fill="#fff" stroke="#454898" stroke-width="4" />
+      <rect x="58" y="30" width="84" height="14" rx="7" fill="#e1e2f6" /><rect x="58" y="30" width="84" height="14" rx="7" fill="#a9ade4" class="il-grow" />
+      <rect x="58" y="54" width="84" height="14" rx="7" fill="#e1e2f6" /><rect x="58" y="54" width="84" height="14" rx="7" fill="#a9ade4" class="il-grow" style="--d:.6s" />
+      <rect x="58" y="78" width="60" height="14" rx="7" fill="#e1e2f6" /><rect x="58" y="78" width="60" height="14" rx="7" fill="#a9ade4" class="il-grow" style="--d:1.2s" />
+      <rect x="58" y="102" width="84" height="16" rx="8" fill="#ff6a1f" class="il-pulse" />
+    </g>
+    <g class="il-pop" style="--p:3.6s"><circle cx="160" cy="26" r="16" fill="#25D366" /><polyline points="152,26 158,32 169,20" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" /></g>
+  </>)}
+
+  {name === "widget" && (<>
+    <rect x="20" y="16" width="160" height="108" rx="12" fill="#fff" stroke="#c9cbef" stroke-width="4" />
+    <rect x="20" y="16" width="160" height="20" rx="12" fill="#e1e2f6" />
+    <circle cx="34" cy="26" r="3.5" fill="#ff6a1f" /><circle cx="45" cy="26" r="3.5" fill="#a9ade4" /><circle cx="56" cy="26" r="3.5" fill="#a9ade4" />
+    <rect x="34" y="50" width="70" height="8" rx="4" fill="#e1e2f6" /><rect x="34" y="66" width="50" height="8" rx="4" fill="#e1e2f6" /><rect x="34" y="82" width="62" height="8" rx="4" fill="#e1e2f6" />
+    <g class="il-pop" style="--p:4s;transform-origin:100% 100%"><rect x="96" y="48" width="70" height="46" rx="12" fill="#454898" /><rect x="106" y="58" width="44" height="6" rx="3" fill="#c9cbef" /><rect x="106" y="70" width="30" height="6" rx="3" fill="#a9ade4" /></g>
+    <g class="il-pulse"><circle cx="156" cy="106" r="15" fill="#ff6a1f" /><path d="M150 102h12v8h-7l-4 4z" fill="#fff" /></g>
+  </>)}
+
+  {name === "flow" && (<>
+    <line x1="40" y1="70" x2="64" y2="70" stroke="#a9ade4" stroke-width="3" class="il-dash" />
+    <line x1="98" y1="70" x2="116" y2="70" stroke="#a9ade4" stroke-width="3" class="il-dash" />
+    <polyline points="150,70 160,70 160,36 168,36" fill="none" stroke="#a9ade4" stroke-width="3" class="il-dash" />
+    <polyline points="150,70 160,70 160,104 168,104" fill="none" stroke="#a9ade4" stroke-width="3" class="il-dash" />
+    <circle cx="28" cy="70" r="12" fill="#25D366" /><polygon points="25,64 25,76 34,70" fill="#fff" />
+    <rect x="62" y="52" width="38" height="36" rx="9" fill="#454898" /><rect x="70" y="62" width="22" height="5" rx="2.5" fill="#c9cbef" /><rect x="70" y="72" width="14" height="5" rx="2.5" fill="#a9ade4" />
+    <polygon points="134,48 156,70 134,92 112,70" fill="#ff6a1f" class="il-pulse" style="--s:1.08" />
+    <rect x="168" y="24" width="24" height="24" rx="7" fill="#a9ade4" /><rect x="168" y="92" width="24" height="24" rx="7" fill="#7479cb" />
+    <g transform="translate(28 70)"><circle r="5" fill="#ff6a1f" class="il-travel" style="--tx:106px;--ty:0px;animation-duration:3s" /></g>
+  </>)}
+
+  {name === "template" && (<>
+    <g class="il-float" style="--a:4px">
+      <rect x="34" y="16" width="132" height="108" rx="14" fill="#fff" stroke="#25D366" stroke-width="4" />
+      <path d="M34 30a14 14 0 0 1 14-14h104a14 14 0 0 1 14 14v10H34z" fill="#25D366" />
+      <rect x="48" y="24" width="50" height="8" rx="4" fill="#fff" />
+      <rect x="48" y="52" width="104" height="8" rx="4" fill="#e1e2f6" />
+      <rect x="48" y="68" width="66" height="22" rx="11" fill="#ffe5d3" class="il-pulse" style="--s:1.07" /><text x="81" y="83" text-anchor="middle" font-size="12" font-weight="800" fill="#d9480f">{"{{nombre}}"}</text>
+      <rect x="48" y="98" width="104" height="16" rx="8" fill="#e1e2f6" /><rect x="68" y="103" width="64" height="6" rx="3" fill="#a9ade4" />
+    </g>
+    <g class="il-pop" style="--p:3.6s"><circle cx="164" cy="22" r="16" fill="#454898" /><polyline points="156,22 162,28 173,16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" /></g>
+  </>)}
+
+  {name === "import" && (<>
+    <g class="il-float" style="--a:3px">
+      <path d="M22 36a6 6 0 0 1 6-6h30l12 12v52a6 6 0 0 1-6 6H28a6 6 0 0 1-6-6z" fill="#e1e2f6" />
+      <path d="M58 30v12h12z" fill="#a9ade4" />
+      <rect x="32" y="56" width="28" height="6" rx="3" fill="#a9ade4" /><rect x="32" y="68" width="28" height="6" rx="3" fill="#a9ade4" /><rect x="32" y="80" width="20" height="6" rx="3" fill="#a9ade4" />
+    </g>
+    {[0, 0.9, 1.8].map((d) => <g transform="translate(76 70)"><rect x="-10" y="-5" width="20" height="10" rx="3" fill="#ff6a1f" class="il-travel" style={`--tx:34px;--ty:0px;--d:${d}s`} /></g>)}
+    <rect x="108" y="26" width="72" height="88" rx="10" fill="#fff" stroke="#454898" stroke-width="4" />
+    {[40, 56, 72, 88].map((y, i) => <rect x="118" y={y} width="52" height="10" rx="5" fill={i === 2 ? "#ffe5d3" : "#e1e2f6"} class={i === 2 ? "il-twinkle" : ""} />)}
+    <g class="il-pop" style="--p:3.6s"><circle cx="176" cy="108" r="14" fill="#25D366" /><polyline points="169,108 174,113 183,103" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" /></g>
+  </>)}
+
+  {name === "timeline" && (<>
+    <line x1="52" y1="26" x2="52" y2="116" stroke="#c9cbef" stroke-width="4" stroke-linecap="round" />
+    {[26, 58, 90, 116].map((y, i) => (<>
+      <g class="il-pop" style={`--p:5s;--d:${i * 0.6}s`}><circle cx="52" cy={y} r="9" fill={i === 3 ? "#25D366" : i === 0 ? "#ff6a1f" : "#454898"} /></g>
+      <rect x="72" y={y - 9} width={[96, 78, 90, 70][i]} height="18" rx="9" fill={i === 3 ? "#d1fae5" : "#e1e2f6"} class="il-grow" style={`--d:${i * 0.6}s`} />
+    </>))}
+  </>)}
+
+  {name === "report" && (<>
+    <rect x="16" y="18" width="168" height="104" rx="14" fill="#fff" stroke="#e1e2f6" stroke-width="3" />
+    <circle cx="62" cy="70" r="26" fill="none" stroke="#e1e2f6" stroke-width="12" />
+    <circle cx="62" cy="70" r="26" fill="none" stroke="#ff6a1f" stroke-width="12" stroke-linecap="round" class="il-draw" style="transform:rotate(-90deg);--len:163;stroke-dasharray:115 163" />
+    {[{ h: 28, c: "#a9ade4" }, { h: 52, c: "#454898" }, { h: 38, c: "#7479cb" }].map((b, i) => <rect class="il-rise" style={`--d:${i * 0.3}s`} x={108 + i * 22} y={108 - b.h} width="14" height={b.h} rx="4" fill={b.c} />)}
+    <rect x="106" y="108" width="62" height="3" rx="1.5" fill="#c9cbef" />
+  </>)}
+</svg>

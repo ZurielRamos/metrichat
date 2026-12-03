@@ -1,0 +1,143 @@
+---
+import Icon from "./Icon.astro";
+import { SITE, PRICING } from "../config";
+
+const { periods, copPerUsd, defaultMonths } = PRICING;
+const first = periods.find((x) => x.months === defaultMonths) ?? periods[0];
+const priceOf = (monthly: number, factor: number) => Math.round(monthly * factor * 100) / 100;
+const plans = PRICING.plans.map((p) => ({
+  ...p,
+  prices: Object.fromEntries(periods.map((x) => [x.months, priceOf(p.monthly, x.factor)])) as Record<number, number>,
+}));
+const labels = Object.fromEntries(periods.map((x) => [x.months, x.label]));
+
+const money = (v: number, cur: "USD" | "COP") =>
+  cur === "USD"
+    ? new Intl.NumberFormat("es-CO", { maximumFractionDigits: 2 }).format(v)
+    : new Intl.NumberFormat("es-CO", { maximumFractionDigits: 0 }).format(Math.round(v * copPerUsd));
+const credits = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
+---
+<section id="precios" class="bg-slate-50">
+  <div class="section" data-pricing data-rate={copPerUsd} data-default={first.months} data-labels={JSON.stringify(labels)}>
+    <div class="mx-auto max-w-2xl text-center" data-reveal>
+      <span class="tag">Precios</span>
+      <h2 class="h2 mt-4">Elige tu plan. Un solo sistema de créditos para todo.</h2>
+      <p class="mt-4 text-slate-600">Precio por usuario al mes. Mientras más largo el período, menos pagas por mes.</p>
+    </div>
+
+    <!-- Selector de período y moneda -->
+    <div class="mt-12 flex flex-col items-stretch justify-between gap-4 sm:flex-row sm:items-center" data-reveal>
+      <div class="flex flex-wrap gap-1 rounded-full bg-white p-1.5 shadow-sm ring-1 ring-slate-200" role="group" aria-label="Período de facturación">
+        {periods.map((p) => (
+          <button type="button" data-period={p.months} aria-pressed={p.months === first.months} class="flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:text-brand-800 aria-pressed:bg-accent-400 aria-pressed:text-brand-900 aria-pressed:shadow-md aria-pressed:shadow-accent-500/30">
+            {p.label}
+            {p.factor < 1 && <span class="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-700">-{Math.round((1 - p.factor) * 100)}%</span>}
+          </button>
+        ))}
+      </div>
+      <label class="relative inline-flex items-center self-end sm:self-auto">
+        <span class="sr-only">Moneda</span>
+        <select data-currency class="cursor-pointer appearance-none rounded-full border-2 border-brand-800 bg-white py-2.5 pl-6 pr-11 text-sm font-extrabold text-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
+          <option value="USD">$ USD</option>
+          <option value="COP">$ COP</option>
+        </select>
+        <Icon name="chevron" class="pointer-events-none absolute right-4 h-4 w-4 text-brand-800" />
+      </label>
+    </div>
+
+    <!-- Planes -->
+    <div class="mt-8 grid items-stretch gap-5 md:grid-cols-2 lg:grid-cols-4">
+      {plans.map((p, i) => (
+        <article data-plan data-prices={JSON.stringify(p.prices)} class={`relative flex flex-col rounded-3xl p-7 transition duration-300 hover:-translate-y-1 ${p.popular ? "bg-gradient-to-b from-brand-800 to-brand-900 text-white shadow-2xl shadow-brand-800/40 ring-2 ring-accent-400" : "bg-white ring-1 ring-slate-200 hover:shadow-xl"}`} data-reveal style={`--d:${i * 100}ms`}>
+          {p.popular && <span class="absolute -top-3.5 left-1/2 -translate-x-1/2 rounded-full bg-accent-400 px-4 py-1 text-xs font-extrabold text-brand-900 shadow-lg shadow-accent-500/40">★ Más popular</span>}
+          <h3 class="text-2xl font-extrabold">{p.name}</h3>
+          <p class={`mt-2 min-h-[4.5rem] text-sm ${p.popular ? "text-brand-200" : "text-slate-500"}`}>{p.desc}</p>
+
+          <p class="mt-6 flex items-baseline gap-1.5">
+            <span class="text-4xl font-extrabold tracking-tight xl:text-5xl" data-price>{money(p.prices[first.months], "USD")}</span>
+            <span class={`text-sm font-bold ${p.popular ? "text-accent-300" : "text-accent-600"}`} data-cur>USD</span>
+          </p>
+          <p class={`text-sm ${p.popular ? "text-brand-200" : "text-slate-500"}`}>Por usuario/mes</p>
+          <p class={`mt-3 min-h-[2.5rem] text-xs ${p.popular ? "text-brand-300" : "text-slate-500"}`}>
+            Pago por adelantado: <strong data-total class={p.popular ? "text-white" : "text-slate-700"}>${money(p.prices[first.months] * first.months, "USD")}</strong> <span data-total-cur>USD</span> por usuario (<span data-period-label>{first.label}</span>)
+          </p>
+
+          <hr class={`my-6 ${p.popular ? "border-white/15" : "border-slate-100"}`} />
+
+          <div class="flex items-start gap-3">
+            <span class={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${p.popular ? "bg-accent-400 text-brand-900" : "bg-accent-50 text-accent-600"}`}><Icon name="sparkle" class="h-4 w-4" /></span>
+            <div>
+              <p class="text-xl font-extrabold leading-tight">{credits(p.credits)}</p>
+              <p class={`text-xs ${p.popular ? "text-brand-200" : "text-slate-500"}`}>créditos/usuario/mes</p>
+            </div>
+          </div>
+          <p class={`mt-4 flex gap-2 text-xs ${p.popular ? "text-brand-200" : "text-slate-500"}`}><Icon name="check" class={`h-4 w-4 shrink-0 ${p.popular ? "text-accent-400" : "text-accent-600"}`} />Un solo saldo de créditos para todas las funciones</p>
+          {(p.perks ?? []).map((perk: string) => (
+            <p class={`mt-2 flex gap-2 text-xs ${p.popular ? "text-brand-200" : "text-slate-500"}`}><Icon name="check" class={`h-4 w-4 shrink-0 ${p.popular ? "text-accent-400" : "text-accent-600"}`} />{perk}</p>
+          ))}
+
+          <div class="mt-auto pt-8"><a href={SITE.demoUrl} class={`btn w-full ${p.popular ? "btn-accent" : "btn-outline !border-brand-800 !text-brand-900 hover:!bg-brand-50"}`}>Agendar demo</a></div>
+        </article>
+      ))}
+
+      <!-- Empresarial -->
+      <article class="relative flex flex-col rounded-3xl bg-white p-7 ring-1 ring-slate-200 transition duration-300 hover:-translate-y-1 hover:shadow-xl" data-reveal style="--d:300ms">
+        <h3 class="text-2xl font-extrabold">Empresarial</h3>
+        <p class="mt-2 min-h-[4.5rem] text-sm text-slate-500">Plataforma personalizada con IA, seguridad y soporte premium</p>
+        <p class="mt-6 whitespace-nowrap text-3xl font-extrabold tracking-tight xl:text-4xl">A la medida</p>
+        <p class="text-sm text-slate-500">Según tu configuración</p>
+        <p class="mt-3 min-h-[2.5rem] text-xs text-slate-500">Cotización según usuarios, volumen y necesidades.</p>
+        <hr class="my-6 border-slate-100" />
+        <p class="text-lg font-bold leading-snug text-brand-500">Ve más allá de los límites estándar</p>
+        <ul class="mt-4 space-y-2 text-xs text-slate-500">
+          <li class="flex gap-2"><Icon name="check" class="h-4 w-4 shrink-0 text-accent-600" />Créditos a tu medida</li>
+          <li class="flex gap-2"><Icon name="check" class="h-4 w-4 shrink-0 text-accent-600" />SLA dedicado y account manager</li>
+          <li class="flex gap-2"><Icon name="check" class="h-4 w-4 shrink-0 text-accent-600" />Integraciones a medida</li>
+        </ul>
+        <div class="mt-auto pt-8"><a href={SITE.demoUrl} class="btn btn-outline w-full !border-brand-800 !text-brand-900 hover:!bg-brand-50">Habla con nosotros</a></div>
+      </article>
+    </div>
+
+    <p class="mt-10 text-center text-sm text-slate-500" data-reveal>
+      Todos los planes incluyen SSL, backups diarios y soporte en español.
+      <span data-cop-note hidden class="mt-1 block text-xs">Los valores en COP son una referencia calculada con un tipo de cambio aproximado.</span>
+    </p>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-pricing]").forEach((root) => {
+    const rate = Number(root.dataset.rate);
+    const buttons = root.querySelectorAll<HTMLButtonElement>("[data-period]");
+    const select = root.querySelector<HTMLSelectElement>("[data-currency]")!;
+    const note = root.querySelector<HTMLElement>("[data-cop-note]")!;
+    const labels: Record<string, string> = JSON.parse(root.dataset.labels!);
+    let months = root.dataset.default!;
+
+    const fmt = (v: number, cur: string) =>
+      new Intl.NumberFormat("es-CO", { maximumFractionDigits: cur === "USD" ? 2 : 0 }).format(cur === "USD" ? v : Math.round(v * rate));
+
+    const render = () => {
+      const cur = select.value;
+      note.hidden = cur !== "COP";
+      root.querySelectorAll<HTMLElement>("[data-plan]").forEach((card) => {
+        const price = JSON.parse(card.dataset.prices!)[months] as number;
+        const set = (sel: string, text: string) => (card.querySelector(sel)!.textContent = text);
+        set("[data-price]", fmt(price, cur));
+        set("[data-cur]", cur);
+        set("[data-total]", (cur === "USD" ? "$" : "") + fmt(price * Number(months), cur));
+        set("[data-total-cur]", cur);
+        set("[data-period-label]", labels[months]);
+      });
+    };
+
+    buttons.forEach((b) =>
+      b.addEventListener("click", () => {
+        months = b.dataset.period!;
+        buttons.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        render();
+      }),
+    );
+    select.addEventListener("change", render);
+  });
+</script>

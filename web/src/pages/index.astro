@@ -3,21 +3,23 @@ import Base from "../layouts/Base.astro";
 import Icon from "../components/Icon.astro";
 import InboxMockup from "../components/InboxMockup.astro";
 import ChannelCarousel from "../components/ChannelCarousel.astro";
+import Illustration from "../components/Illustration.astro";
+import Pricing from "../components/Pricing.astro";
 import { SITE } from "../config";
 
 const trust = ["WhatsApp Business API oficial", "10M+ mensajes/mes", "Acompañamiento dedicado"];
 const problems = [
-  { icon: "chat", t: "Una bandeja para todo", d: "Todos los canales unificados, con asignación a agentes y métricas. Se acabó WhatsApp Web y cuatro apps sueltas." },
-  { icon: "bot", t: "Bots con IA que venden 24/7", d: "Responden, cualifican y capturan datos fuera de horario y en fines de semana. Ningún lead se enfría." },
-  { icon: "chart", t: "Atribución automática", d: "Conecta Meta, Google y TikTok Ads y sabe qué campaña generó cada venta." },
+  { il: "inbox", icon: "chat", t: "Una bandeja para todo", d: "Todos los canales unificados, con asignación a agentes y métricas. Se acabó WhatsApp Web y cuatro apps sueltas." },
+  { il: "bot24", icon: "bot", t: "Bots con IA que venden 24/7", d: "Responden, cualifican y capturan datos fuera de horario y en fines de semana. Ningún lead se enfría." },
+  { il: "attrib", icon: "chart", t: "Atribución automática", d: "Conecta Meta, Google y TikTok Ads y sabe qué campaña generó cada venta." },
 ];
 const features = [
-  { icon: "chat", t: "Bandeja omnicanal", d: "WhatsApp, Messenger, Instagram, email y SMS en un solo inbox. Asigna, etiqueta y responde en tiempo real.", wide: true, chips: ["WhatsApp", "Messenger", "Instagram", "SMS", "Email"] },
+  { icon: "chat", t: "Bandeja omnicanal", d: "WhatsApp, Messenger, Instagram, email y SMS en un solo inbox. Asigna, etiqueta y responde en tiempo real.", wide: true, il: "chat", chips: ["WhatsApp", "Messenger", "Instagram", "SMS", "Email"] },
   { icon: "bot", t: "Bots con IA", d: "Asistentes que hablan como tu marca, recopilan datos y escalan a humanos." },
   { icon: "megaphone", t: "Campañas multicanal", d: "WhatsApp masivo, SMS, email y llamadas con texto a voz. Segmenta, programa y mide." },
-  { icon: "users", t: "CRM de contactos", d: "Pipeline visual, lead scoring, campos personalizados, importación masiva y segmentación avanzada.", wide: true, chips: ["Lead", "Interesado", "Negociación", "Cliente"] },
+  { icon: "users", t: "CRM de contactos", d: "Pipeline visual, lead scoring, campos personalizados, importación masiva y segmentación avanzada.", wide: true, il: "pipeline", chips: ["Lead", "Interesado", "Negociación", "Cliente"] },
   { icon: "target", t: "Atribución", d: "Eventos CAPI hacia Meta, Google y TikTok. Sabe qué anuncio generó cada lead." },
-  { icon: "plug", t: "API e integraciones", d: "REST API, webhooks en tiempo real, WooCommerce, formularios públicos y widget de chat.", wide: true, chips: ["REST", "Webhooks", "WooCommerce", "Widget"] },
+  { icon: "plug", t: "API e integraciones", d: "REST API, webhooks en tiempo real, WooCommerce, formularios públicos y widget de chat.", wide: true, il: "api", chips: ["REST", "Webhooks", "WooCommerce", "Widget"] },
 ];
 const botBullets = ["Responde preguntas frecuentes con tu base de conocimiento", "Captura nombre, email, teléfono y datos personalizados", "Consulta precios, stock o estado de pedidos", "Cualifica leads con scoring automático", "Transfiere a un vendedor en el momento exacto"];
 const campaign = [
@@ -27,26 +29,21 @@ const campaign = [
   { icon: "target", t: "Segmentación inteligente", d: "Combina ciudad, score, canal y última actividad." },
 ];
 const steps = [
-  { icon: "calendar", t: "Diagnóstico y demo", d: "Analizamos tu operación actual y te mostramos en vivo cómo Metri.chat resuelve tus puntos de dolor." },
-  { icon: "rocket", t: "Implementación asistida", d: "Conectamos canales, importamos tu base de datos y configuramos bots y campañas. Tú no tocas nada técnico." },
-  { icon: "chart", t: "Operación y optimización", d: "Acompañamiento permanente. Ajustamos campañas, entrenamos bots y escalamos lo que funciona." },
+  { il: "calendar", icon: "calendar", t: "Diagnóstico y demo", d: "Analizamos tu operación actual y te mostramos en vivo cómo Metri.chat resuelve tus puntos de dolor." },
+  { il: "rocket", icon: "rocket", t: "Implementación asistida", d: "Conectamos canales, importamos tu base de datos y configuramos bots y campañas. Tú no tocas nada técnico." },
+  { il: "growth", icon: "chart", t: "Operación y optimización", d: "Acompañamiento permanente. Ajustamos campañas, entrenamos bots y escalamos lo que funciona." },
 ];
 const industries = [
-  { id: "ecommerce", n: "E-commerce", d: "Recupera carritos abandonados por WhatsApp, notifica despachos y atribuye ventas a Meta y Google Ads.", f: ["Campañas", "WooCommerce", "Conversiones"] },
-  { id: "financiero", n: "Servicios financieros", d: "Recordatorios de pago automatizados, cobranza por WhatsApp y bot de consulta de saldo.", f: ["Campañas", "Bots", "CRM"] },
-  { id: "inmobiliarias", n: "Inmobiliarias", d: "Cualifica leads 24/7 con un bot que captura presupuesto, zona y tipo de inmueble.", f: ["Bots", "CRM", "Formularios"] },
-  { id: "salud", n: "Salud", d: "Confirmación y recordatorio de citas por WhatsApp y atención por bot fuera de horario.", f: ["Campañas", "Bots"] },
-  { id: "educacion", n: "Educación", d: "Campañas de inscripción segmentadas y un bot que resuelve dudas del programa académico.", f: ["Campañas", "Bots", "Conversiones"] },
+  { id: "ecommerce", href: "/industrias/ecommerce/", il: "ecommerce", n: "E-commerce", d: "Recupera carritos abandonados por WhatsApp, notifica despachos y atribuye ventas a Meta y Google Ads.", f: ["Campañas", "WooCommerce", "Conversiones"] },
+  { id: "financiero", href: "/industrias/servicios-financieros/", il: "finance", n: "Servicios financieros", d: "Recordatorios de pago automatizados, cobranza por WhatsApp y bot de consulta de saldo.", f: ["Campañas", "Bots", "CRM"] },
+  { id: "inmobiliarias", href: "/industrias/inmobiliarias/", il: "realestate", n: "Inmobiliarias", d: "Cualifica leads 24/7 con un bot que captura presupuesto, zona y tipo de inmueble.", f: ["Bots", "CRM", "Formularios"] },
+  { id: "salud", href: "/industrias/salud/", il: "health", n: "Salud", d: "Confirmación y recordatorio de citas por WhatsApp y atención por bot fuera de horario.", f: ["Campañas", "Bots"] },
+  { id: "educacion", href: "/industrias/universidades/", il: "education", n: "Educación", d: "Campañas de inscripción segmentadas y un bot que resuelve dudas del programa académico.", f: ["Campañas", "Bots", "Conversiones"] },
 ];
 const testimonials = [
   { q: "Metri.chat nos permitió centralizar toda la comunicación con nuestros clientes. La eficiencia de nuestro equipo aumentó un 40% en el primer trimestre.", n: "Carlos Mendoza", r: "Director de Operaciones", c: "SuperGiros" },
   { q: "La API es robusta y bien documentada. Integramos Metri.chat con nuestro ERP en menos de una semana.", n: "Andrea López", r: "CTO", c: "Grupo Financiero del Valle" },
   { q: "El soporte es excepcional. Siempre tienen respuestas rápidas y soluciones a medida.", n: "Roberto Sánchez", r: "Gerente de Tecnología", c: "Redes & Servicios" },
-];
-const plans = [
-  { n: "Starter", p: "$99", s: "Para equipos de 1-3 personas que empiezan con comunicación digital", f: ["5,000 contactos", "1 canal de WhatsApp", "3 usuarios", "Campañas básicas", "Bot con 1,000 créditos IA", "Acompañamiento por email"] },
-  { n: "Business", p: "$299", pop: true, s: "Para empresas con operación activa de ventas y soporte", f: ["50,000 contactos", "3 canales", "10 usuarios", "Campañas avanzadas", "Bots ilimitados", "Conversiones y API", "Acompañamiento prioritario"] },
-  { n: "Enterprise", p: "A medida", s: "Para grandes operaciones con necesidades específicas", f: ["Contactos, canales y usuarios ilimitados", "SLA dedicado", "Account manager", "Onboarding personalizado", "Integraciones custom"] },
 ];
 const integrations = ["WhatsApp Business API", "Messenger", "Instagram DM", "Meta Ads (CAPI)", "Google Ads", "TikTok Ads", "WooCommerce", "REST API", "Webhooks", "Zapier (próximamente)"];
 const support = ["Diseña tu estrategia de comunicación y ventas", "Configura e implementa toda la plataforma por ti", "Entrena y optimiza los bots con datos reales", "Lanza y ajusta campañas según resultados", "Te acompaña cada semana con revisiones y mejoras"];
@@ -107,7 +104,7 @@ const support = ["Diseña tu estrategia de comunicación y ventas", "Configura e
 
       <div class="mt-14 grid gap-6 md:grid-cols-3">
         <!-- Mensajes -->
-        <article class="spot group rounded-3xl bg-white/[0.06] p-8 ring-1 ring-white/10 backdrop-blur transition duration-300 hover:-translate-y-2 hover:bg-white/10 hover:ring-accent-400/50" data-reveal style="--d:0ms">
+        <article class="spot group rounded-3xl bg-white/[0.06] p-8 ring-1 ring-white/10 backdrop-blur transition duration-300 hover:-translate-y-1 hover:bg-white/10 hover:ring-accent-400/50" data-reveal style="--d:0ms">
           <div class="flex items-center justify-between">
             <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-400 text-brand-900"><Icon name="chat" class="h-5 w-5" /></span>
             <span class="text-xs font-semibold text-brand-300">cada mes</span>
@@ -122,7 +119,7 @@ const support = ["Diseña tu estrategia de comunicación y ventas", "Configura e
         </article>
 
         <!-- Resolución sin humano -->
-        <article class="spot group rounded-3xl bg-white/[0.06] p-8 ring-1 ring-white/10 backdrop-blur transition duration-300 hover:-translate-y-2 hover:bg-white/10 hover:ring-accent-400/50" data-reveal style="--d:120ms">
+        <article class="spot group rounded-3xl bg-white/[0.06] p-8 ring-1 ring-white/10 backdrop-blur transition duration-300 hover:-translate-y-1 hover:bg-white/10 hover:ring-accent-400/50" data-reveal style="--d:120ms">
           <div class="flex items-center justify-between">
             <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-400 text-brand-900"><Icon name="bot" class="h-5 w-5" /></span>
             <span class="text-xs font-semibold text-brand-300">con bots de IA</span>
@@ -142,7 +139,7 @@ const support = ["Diseña tu estrategia de comunicación y ventas", "Configura e
         </article>
 
         <!-- 24/7 -->
-        <article class="spot group rounded-3xl bg-white/[0.06] p-8 ring-1 ring-white/10 backdrop-blur transition duration-300 hover:-translate-y-2 hover:bg-white/10 hover:ring-accent-400/50" data-reveal style="--d:240ms">
+        <article class="spot group rounded-3xl bg-white/[0.06] p-8 ring-1 ring-white/10 backdrop-blur transition duration-300 hover:-translate-y-1 hover:bg-white/10 hover:ring-accent-400/50" data-reveal style="--d:240ms">
           <div class="flex items-center justify-between">
             <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-400 text-brand-900"><Icon name="rocket" class="h-5 w-5" /></span>
             <span class="flex items-center gap-2 text-xs font-semibold text-emerald-300"><span class="relative flex h-2 w-2"><span class="absolute inline-flex h-full w-full animate-[ping-slow_1.6s_ease-out_infinite] rounded-full bg-emerald-400"></span><span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-400"></span></span>en vivo</span>
@@ -162,9 +159,9 @@ const support = ["Diseña tu estrategia de comunicación y ventas", "Configura e
     <div class="mx-auto max-w-2xl text-center" data-reveal><span class="tag">Por qué Metri.chat</span><h2 class="h2 mt-4">Tu operación de ventas merece mejor tecnología</h2></div>
     <div class="mt-14 grid gap-6 md:grid-cols-3">
       {problems.map((p, i) => (
-        <article class="spot group rounded-3xl border border-slate-200 bg-white p-8 transition duration-300 hover:-translate-y-2 hover:border-accent-300 hover:shadow-2xl hover:shadow-accent-500/10" data-reveal style={`--d:${i * 120}ms`}>
-          <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-800 transition duration-300 group-hover:rotate-6 group-hover:scale-110 group-hover:bg-accent-400 group-hover:text-brand-900"><Icon name={p.icon} class="h-7 w-7" /></span>
-          <h3 class="mt-5 text-xl font-bold text-slate-900">{p.t}</h3>
+        <article class="spot group rounded-3xl border border-slate-200 bg-white p-8 transition duration-300 hover:-translate-y-1 hover:border-accent-300 hover:shadow-xl hover:shadow-accent-500/10" data-reveal style={`--d:${i * 120}ms`}>
+          <div class="h-44 rounded-2xl bg-brand-50 p-2 transition duration-300 group-hover:bg-accent-50"><Illustration name={p.il} /></div>
+          <h3 class="mt-6 text-xl font-bold text-slate-900">{p.t}</h3>
           <p class="mt-2 text-slate-600">{p.d}</p>
         </article>
       ))}
@@ -181,15 +178,18 @@ const support = ["Diseña tu estrategia de comunicación y ventas", "Configura e
       </div>
       <div class="mt-14 grid gap-5 md:grid-cols-3">
         {features.map((f, i) => (
-          <article class={`spot group flex flex-col rounded-3xl bg-white p-8 shadow-sm ring-1 ring-slate-200/70 transition duration-300 hover:-translate-y-1 hover:shadow-xl ${f.wide ? "md:col-span-2" : ""}`} data-reveal style={`--d:${(i % 3) * 100}ms`}>
-            <span class="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-brand-800 to-brand-600 text-white transition duration-300 group-hover:scale-110 group-hover:from-accent-500 group-hover:to-accent-400"><Icon name={f.icon} class="h-6 w-6" /></span>
-            <h3 class="mt-5 text-xl font-bold text-slate-900">{f.t}</h3>
-            <p class="mt-2 text-slate-600">{f.d}</p>
-            {f.chips && (
-              <ul class="mt-auto flex flex-wrap gap-2 pt-6">
-                {f.chips.map((c, j) => <li class="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-800 transition group-hover:bg-accent-50 group-hover:text-accent-600" style={`transition-delay:${j * 50}ms`}>{c}</li>)}
-              </ul>
-            )}
+          <article class={`spot group flex flex-col rounded-3xl bg-white p-8 shadow-sm ring-1 ring-slate-200/70 transition duration-300 hover:-translate-y-0.5 hover:shadow-xl ${f.wide ? "gap-6 md:col-span-2 md:flex-row md:items-center" : ""}`} data-reveal style={`--d:${(i % 3) * 100}ms`}>
+            <div class="flex flex-1 flex-col self-stretch">
+              <span class="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-brand-800 to-brand-600 text-white transition duration-300 group-hover:scale-105 group-hover:from-accent-500 group-hover:to-accent-400"><Icon name={f.icon} class="h-6 w-6" /></span>
+              <h3 class="mt-5 text-xl font-bold text-slate-900">{f.t}</h3>
+              <p class="mt-2 text-slate-600">{f.d}</p>
+              {f.chips && (
+                <ul class="mt-auto flex flex-wrap gap-2 pt-6">
+                  {f.chips.map((c, j) => <li class="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-800 transition group-hover:bg-accent-50 group-hover:text-accent-600" style={`transition-delay:${j * 50}ms`}>{c}</li>)}
+                </ul>
+              )}
+            </div>
+            {f.il && <div class="h-44 w-full shrink-0 rounded-2xl bg-brand-50 p-2 transition duration-300 group-hover:bg-accent-50 md:w-60"><Illustration name={f.il} /></div>}
           </article>
         ))}
       </div>
@@ -197,7 +197,7 @@ const support = ["Diseña tu estrategia de comunicación y ventas", "Configura e
   </section>
 
   <!-- Spotlight bots -->
-  <section class="section grid items-center gap-14 md:grid-cols-2">
+  <section id="bots" class="section grid items-center gap-14 md:grid-cols-2">
     <div data-reveal="left">
       <span class="tag">Inteligencia artificial</span>
       <h2 class="h2 mt-4">Un agente virtual que vende mientras tu equipo descansa</h2>
@@ -224,12 +224,12 @@ const support = ["Diseña tu estrategia de comunicación y ventas", "Configura e
   </section>
 
   <!-- Spotlight campañas -->
-  <section class="relative overflow-hidden bg-brand-50">
+  <section id="campanas" class="relative overflow-hidden bg-brand-50">
     <div class="pointer-events-none absolute -right-20 -top-20 h-72 w-72 animate-blob rounded-full bg-accent-200/50 blur-3xl"></div>
     <div class="section relative grid items-center gap-14 md:grid-cols-2">
       <div class="order-2 grid gap-4 sm:grid-cols-2 md:order-1">
         {campaign.map((c, i) => (
-          <div class="spot group rounded-2xl bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1.5 hover:shadow-xl" data-reveal="zoom" style={`--d:${i * 110}ms`}>
+          <div class="spot group rounded-2xl bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-xl" data-reveal="zoom" style={`--d:${i * 110}ms`}>
             <span class="text-brand-800 transition group-hover:text-accent-600"><Icon name={c.icon} class="h-7 w-7" /></span>
             <h3 class="mt-3 font-bold text-slate-900">{c.t}</h3>
             <p class="mt-1 text-sm text-slate-600">{c.d}</p>
@@ -240,6 +240,7 @@ const support = ["Diseña tu estrategia de comunicación y ventas", "Configura e
         <span class="tag">Campañas masivas</span>
         <h2 class="h2 mt-4">El mensaje correcto, a la persona correcta, en el canal correcto</h2>
         <p class="mt-4 text-slate-600">Programa, personaliza y mide cada mensaje: entregado, leído o fallido.</p>
+        <div class="mt-6 h-44 rounded-2xl bg-white p-2 shadow-sm"><Illustration name="megaphone" /></div>
         <div class="mt-6 space-y-3 rounded-2xl bg-white p-5 shadow-sm">
           {[["Entregados", "98%", "w-[98%]"], ["Leídos", "86%", "w-[86%]"], ["Respondidos", "34%", "w-[34%]"]].map(([l, v, w]) => (
             <div>
@@ -260,10 +261,13 @@ const support = ["Diseña tu estrategia de comunicación y ventas", "Configura e
       <p class="mt-4 text-slate-600">No solo te damos la herramienta. Diseñamos, implementamos y optimizamos tu operación.</p>
     </div>
     <ol class="relative mt-16 grid gap-10 md:grid-cols-3">
-      <div class="absolute left-[16%] right-[16%] top-8 hidden h-0.5 bg-gradient-to-r from-brand-800 via-accent-500 to-brand-800 md:block" data-reveal="zoom"></div>
+      <div class="absolute left-[16%] right-[16%] z-0 top-[5.5rem] hidden h-1 rounded bg-gradient-to-r from-brand-800 via-accent-500 to-brand-800 md:block" data-reveal="zoom"></div>
       {steps.map((s, i) => (
-        <li class="relative text-center" data-reveal style={`--d:${i * 180}ms`}>
-          <span class="relative z-10 mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-brand-800 text-white shadow-xl shadow-brand-800/30 ring-8 ring-white"><Icon name={s.icon} class="h-7 w-7" /><span class="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-accent-400 text-xs font-extrabold text-brand-900">{i + 1}</span></span>
+        <li class="relative z-10 text-center" data-reveal style={`--d:${i * 180}ms`}>
+          <div class="relative mx-auto h-44 max-w-xs rounded-3xl bg-brand-50 p-3 ring-1 ring-brand-100">
+            <Illustration name={s.il} />
+            <span class="absolute -left-3 -top-3 flex h-9 w-9 items-center justify-center rounded-full bg-accent-400 text-sm font-extrabold text-brand-900 shadow-lg shadow-accent-500/30">{i + 1}</span>
+          </div>
           <h3 class="mt-6 text-xl font-bold text-slate-900">{s.t}</h3>
           <p class="mx-auto mt-2 max-w-xs text-slate-600">{s.d}</p>
         </li>
@@ -282,10 +286,14 @@ const support = ["Diseña tu estrategia de comunicación y ventas", "Configura e
         ))}
       </div>
       {industries.map((x, i) => (
-        <div role="tabpanel" data-panel={x.id} hidden={i !== 0} class="tab-panel mx-auto mt-8 max-w-3xl rounded-3xl bg-white p-10 text-center shadow-xl shadow-brand-800/5 ring-1 ring-slate-200">
-          <h3 class="text-2xl font-extrabold text-slate-900">{x.n}</h3>
-          <p class="mt-3 text-lg text-slate-600">{x.d}</p>
-          <ul class="mt-6 flex flex-wrap justify-center gap-2">{x.f.map((f) => <li class="rounded-full bg-brand-50 px-4 py-1.5 text-sm font-semibold text-brand-800">{f}</li>)}</ul>
+        <div role="tabpanel" data-panel={x.id} hidden={i !== 0} class="tab-panel mx-auto mt-8 grid max-w-4xl items-center gap-8 rounded-3xl bg-white p-8 text-left shadow-xl shadow-brand-800/5 ring-1 ring-slate-200 md:grid-cols-2">
+          <div>
+            <h3 class="text-2xl font-extrabold text-slate-900">{x.n}</h3>
+            <p class="mt-3 text-lg text-slate-600">{x.d}</p>
+            <ul class="mt-6 flex flex-wrap gap-2">{x.f.map((f) => <li class="rounded-full bg-brand-50 px-4 py-1.5 text-sm font-semibold text-brand-800">{f}</li>)}</ul>
+            <a href={x.href} class="btn btn-primary mt-6 !py-2.5">Ver cómo funciona en {x.n.toLowerCase()} <Icon name="arrow" class="h-4 w-4" /></a>
+          </div>
+          <div class="h-56 rounded-2xl bg-brand-50 p-3"><Illustration name={x.il} /></div>
         </div>
       ))}
     </div>
@@ -296,8 +304,11 @@ const support = ["Diseña tu estrategia de comunicación y ventas", "Configura e
     <h2 class="h2 text-center" data-reveal>Empresas que confían en Metri.chat</h2>
     <div class="mt-14 grid gap-6 md:grid-cols-3">
       {testimonials.map((t, i) => (
-        <figure class="spot relative flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-8 transition duration-300 hover:-translate-y-2 hover:shadow-2xl hover:shadow-brand-800/10" data-reveal style={`--d:${i * 130}ms`}>
+        <figure class="spot relative flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-8 transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-brand-800/10" data-reveal style={`--d:${i * 130}ms`}>
           <span class="absolute right-6 top-2 text-8xl font-extrabold leading-none text-accent-100" aria-hidden="true">”</span>
+          <div class="relative mb-3 flex gap-1" aria-label="5 de 5 estrellas">
+            {[0, 1, 2, 3, 4].map((k) => <svg viewBox="0 0 24 24" class="il-twinkle h-5 w-5 fill-accent-500" style={`--d:${k * 0.25}s`} aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.7 1.6 7.2L12 17.8 6.7 21.5l1.6-7.2L3 9.6 10 9z" /></svg>)}
+          </div>
           <blockquote class="relative text-slate-700">{t.q}</blockquote>
           <figcaption class="mt-6 flex items-center gap-3 text-sm">
             <span class="flex h-10 w-10 items-center justify-center rounded-full bg-brand-800 font-bold text-white">{t.n[0]}</span>
@@ -308,31 +319,7 @@ const support = ["Diseña tu estrategia de comunicación y ventas", "Configura e
     </div>
   </section>
 
-  <!-- Precios -->
-  <section id="precios" class="bg-slate-50">
-    <div class="section">
-      <div class="mx-auto max-w-2xl text-center" data-reveal>
-        <span class="tag">Precios</span>
-        <h2 class="h2 mt-4">Inversión con retorno medible</h2>
-        <p class="mt-4 text-slate-600">Cada plan incluye acompañamiento. No estás solo.</p>
-      </div>
-      <div class="mt-16 grid items-stretch gap-6 lg:grid-cols-3">
-        {plans.map((p, i) => (
-          <article class={`relative flex flex-col rounded-3xl p-8 transition duration-300 hover:-translate-y-2 ${p.pop ? "bg-gradient-to-b from-brand-800 to-brand-900 text-white shadow-2xl shadow-brand-800/40 ring-2 ring-accent-400 lg:-my-5 lg:py-12" : "bg-white ring-1 ring-slate-200 hover:shadow-xl"}`} data-reveal style={`--d:${i * 130}ms`}>
-            {p.pop && <span class="absolute -top-3.5 left-1/2 -translate-x-1/2 rounded-full bg-accent-400 px-4 py-1 text-xs font-extrabold text-brand-900 shadow-lg shadow-accent-500/40">★ Más popular</span>}
-            <h3 class="text-lg font-bold">{p.n}</h3>
-            <p class={`mt-1 text-sm ${p.pop ? "text-brand-200" : "text-slate-500"}`}>{p.s}</p>
-            <p class="mt-6 text-5xl font-extrabold">{p.p}{p.p.startsWith("$") && <span class={`text-sm font-medium ${p.pop ? "text-brand-200" : "text-slate-500"}`}> USD/mes</span>}</p>
-            <ul class="mt-6 flex-1 space-y-3 text-sm">
-              {p.f.map((f) => <li class="flex gap-2"><Icon name="check" class={`h-5 w-5 shrink-0 ${p.pop ? "text-accent-400" : "text-accent-600"}`} />{f}</li>)}
-            </ul>
-            <a href={SITE.demoUrl} class={`btn mt-8 ${p.pop ? "btn-accent" : "btn-primary"}`}>Agendar demo</a>
-          </article>
-        ))}
-      </div>
-      <p class="mt-12 text-center text-sm text-slate-500" data-reveal>Todos los planes incluyen SSL, backups diarios, soporte en español, implementación asistida y acceso completo a la plataforma.</p>
-    </div>
-  </section>
+  <Pricing />
 
   <!-- Integraciones -->
   <section class="py-20 text-center">
@@ -355,9 +342,10 @@ const support = ["Diseña tu estrategia de comunicación y ventas", "Configura e
         <h2 class="text-3xl font-extrabold tracking-tight md:text-5xl">No solo software. <span class="text-accent-400">Acompañamiento real.</span></h2>
         <p class="mt-4 text-brand-100">A diferencia de otras plataformas donde estás solo con tutoriales y tickets, con Metri.chat tienes un equipo dedicado.</p>
         <a href={SITE.demoUrl} class="btn btn-accent mt-8">Agenda tu diagnóstico gratuito <Icon name="arrow" class="h-4 w-4" /></a>
+        <div class="mt-10 h-52 max-w-sm rounded-3xl bg-white/10 p-3"><Illustration name="team" /></div>
       </div>
       <ul class="space-y-3">
-        {support.map((s, i) => <li class="flex gap-3 rounded-2xl bg-white/10 p-4 backdrop-blur transition duration-300 hover:translate-x-2 hover:bg-white/15" data-reveal="right" style={`--d:${i * 100}ms`}><Icon name="shield" class="h-6 w-6 shrink-0 text-accent-400" />{s}</li>)}
+        {support.map((s, i) => <li class="flex gap-3 rounded-2xl bg-white/10 p-4 backdrop-blur transition duration-300 hover:translate-x-1 hover:bg-white/15" data-reveal="right" style={`--d:${i * 100}ms`}><Icon name="shield" class="h-6 w-6 shrink-0 text-accent-400" />{s}</li>)}
       </ul>
     </div>
   </section>
@@ -367,6 +355,10 @@ const support = ["Diseña tu estrategia de comunicación y ventas", "Configura e
     <div class="relative mx-auto max-w-5xl overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-brand-800 via-brand-900 to-brand-800 px-8 py-20 text-center text-white shadow-2xl shadow-brand-800/40" data-reveal="zoom">
       <div class="pointer-events-none absolute -left-10 -top-10 h-64 w-64 animate-blob rounded-full bg-accent-500/40 blur-3xl"></div>
       <div class="pointer-events-none absolute -bottom-16 -right-10 h-72 w-72 animate-blob rounded-full bg-brand-400/40 blur-3xl [animation-delay:-8s]"></div>
+      <span class="il-float absolute left-[8%] top-[22%] h-5 w-5 rounded-full bg-accent-400" style="--a:10px"></span>
+      <span class="il-float absolute right-[10%] top-[18%] h-6 w-6 rotate-12 rounded-md bg-brand-300" style="--a:12px;--d:-1s"></span>
+      <span class="il-float absolute bottom-[20%] left-[12%] h-4 w-4 rotate-45 rounded-sm bg-white/70" style="--a:8px;--d:-2s"></span>
+      <span class="il-float absolute bottom-[24%] right-[8%] h-5 w-5 rounded-full border-4 border-accent-400" style="--a:10px;--d:-3s"></span>
       <div class="relative">
         <h2 class="mx-auto max-w-2xl text-3xl font-extrabold tracking-tight md:text-5xl">¿Listo para escalar tu operación de ventas?</h2>
         <p class="mx-auto mt-4 max-w-xl text-brand-100">Agenda una demostración de 15 minutos. Te mostramos cómo Metri.chat se adapta a tu negocio.</p>
