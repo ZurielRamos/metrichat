@@ -55,7 +55,7 @@ export class EmailService {
         },
       });
 
-      const from = `"${smtpConfig.fromName || 'Smartee'}" <${smtpConfig.fromEmail || smtpConfig.user}>`;
+      const from = `"${smtpConfig.fromName || 'Metri.chat'}" <${smtpConfig.fromEmail || smtpConfig.user}>`;
 
       const info = await transporter.sendMail({
         from,

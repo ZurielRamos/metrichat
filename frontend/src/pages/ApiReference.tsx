@@ -65,7 +65,7 @@ const SIDEBAR: SidebarSection[] = [
               { name: "sortOrder", type: "ASC|DESC", description: "Dirección del orden (default: DESC por createdAt)" },
             ],
             curl: `const response = await fetch(
-  "https://smarter.strategee.us/api/v1/supergiros/records?page=1&limit=25&sortBy=createdAt&sortOrder=DESC",
+  "https://crm.metri.chat/api/v1/supergiros/records?page=1&limit=25&sortBy=createdAt&sortOrder=DESC",
   {
     method: "GET",
     headers: {
@@ -122,7 +122,7 @@ const data = await response.json();`,
               { name: "id", type: "uuid", required: true, description: "ID único del contacto" },
             ],
             curl: `const response = await fetch(
-  "https://smarter.strategee.us/api/v1/supergiros/records/a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "https://crm.metri.chat/api/v1/supergiros/records/a1b2c3d4-e5f6-7890-abcd-ef1234567890",
   {
     method: "GET",
     headers: {
@@ -196,7 +196,7 @@ const contact = await response.json();`,
   }
 }`,
             curl: `const response = await fetch(
-  "https://smarter.strategee.us/api/v1/supergiros/records",
+  "https://crm.metri.chat/api/v1/supergiros/records",
   {
     method: "POST",
     headers: {
@@ -268,7 +268,7 @@ const newContact = await response.json();`,
   }
 }`,
             curl: `const response = await fetch(
-  "https://smarter.strategee.us/api/v1/supergiros/records/f7e8d9c0-b1a2-3456-7890-abcdef123456",
+  "https://crm.metri.chat/api/v1/supergiros/records/f7e8d9c0-b1a2-3456-7890-abcdef123456",
   {
     method: "PUT",
     headers: {
@@ -314,7 +314,7 @@ const updated = await response.json();`,
               { name: "id", type: "uuid", required: true, description: "ID único del contacto a eliminar" },
             ],
             curl: `const response = await fetch(
-  "https://smarter.strategee.us/api/v1/supergiros/records/f7e8d9c0-b1a2-3456-7890-abcdef123456",
+  "https://crm.metri.chat/api/v1/supergiros/records/f7e8d9c0-b1a2-3456-7890-abcdef123456",
   {
     method: "DELETE",
     headers: {
@@ -344,7 +344,7 @@ const result = await response.json();`,
               { name: "offset", type: "integer", description: "Desplazamiento para paginación (default: 0)" },
             ],
             curl: `const response = await fetch(
-  "https://smarter.strategee.us/api/v1/supergiros/conversations?limit=15&offset=0",
+  "https://crm.metri.chat/api/v1/supergiros/conversations?limit=15&offset=0",
   {
     method: "GET",
     headers: {
@@ -410,7 +410,7 @@ const data = await response.json();`,
               { name: "id", type: "uuid", required: true, description: "ID de la conversación" },
             ],
             curl: `const response = await fetch(
-  "https://smarter.strategee.us/api/v1/supergiros/conversations/c1d2e3f4-a5b6-7890-cdef-1234567890ab",
+  "https://crm.metri.chat/api/v1/supergiros/conversations/c1d2e3f4-a5b6-7890-cdef-1234567890ab",
   {
     method: "GET",
     headers: {
@@ -470,7 +470,7 @@ const conversation = await response.json();`,
 }`,
             bodyDescription: "action puede ser 'add' para agregar o 'remove' para quitar la etiqueta.",
             curl: `const response = await fetch(
-  "https://smarter.strategee.us/api/v1/supergiros/conversations/c1d2e3f4-a5b6-7890-cdef-1234567890ab/labels",
+  "https://crm.metri.chat/api/v1/supergiros/conversations/c1d2e3f4-a5b6-7890-cdef-1234567890ab/labels",
   {
     method: "POST",
     headers: {
@@ -516,7 +516,7 @@ const result = await response.json();`,
               { name: "id", type: "uuid", required: true, description: "ID de la conversación" },
             ],
             curl: `const response = await fetch(
-  "https://smarter.strategee.us/api/v1/supergiros/conversations/c1d2e3f4-a5b6-7890-cdef-1234567890ab/read",
+  "https://crm.metri.chat/api/v1/supergiros/conversations/c1d2e3f4-a5b6-7890-cdef-1234567890ab/read",
   {
     method: "POST",
     headers: {
@@ -540,7 +540,7 @@ const result = await response.json();`,
               { name: "id", type: "uuid", required: true, description: "ID de la conversación" },
             ],
             curl: `const response = await fetch(
-  "https://smarter.strategee.us/api/v1/supergiros/conversations/c1d2e3f4-a5b6-7890-cdef-1234567890ab",
+  "https://crm.metri.chat/api/v1/supergiros/conversations/c1d2e3f4-a5b6-7890-cdef-1234567890ab",
   {
     method: "DELETE",
     headers: {
@@ -570,7 +570,7 @@ const result = await response.json();`,
               { name: "before", type: "uuid", description: "ID del mensaje más antiguo para cargar mensajes anteriores (cursor)" },
             ],
             curl: `const response = await fetch(
-  "https://smarter.strategee.us/api/v1/supergiros/conversations/c1d2e3f4-uuid/messages?limit=50",
+  "https://crm.metri.chat/api/v1/supergiros/conversations/c1d2e3f4-uuid/messages?limit=50",
   {
     method: "GET",
     headers: {
@@ -630,7 +630,7 @@ const data = await response.json();`,
               { name: "id", type: "uuid", required: true, description: "ID del mensaje" },
             ],
             curl: `const response = await fetch(
-  "https://smarter.strategee.us/api/v1/supergiros/conversations/c1d2e3f4-uuid/messages/m1a2b3c4-uuid",
+  "https://crm.metri.chat/api/v1/supergiros/conversations/c1d2e3f4-uuid/messages/m1a2b3c4-uuid",
   {
     method: "GET",
     headers: {
@@ -675,7 +675,7 @@ const message = await response.json();`,
 }`,
             bodyDescription: "messageType es opcional (default: 'text'). replyToExternalId es opcional para responder a un mensaje específico.",
             curl: `const response = await fetch(
-  "https://smarter.strategee.us/api/v1/supergiros/conversations/c1d2e3f4-uuid/messages",
+  "https://crm.metri.chat/api/v1/supergiros/conversations/c1d2e3f4-uuid/messages",
   {
     method: "POST",
     headers: {
@@ -714,7 +714,7 @@ const message = await response.json();`,
   "content": "Cliente VIP, dar prioridad en la atención"
 }`,
             curl: `const response = await fetch(
-  "https://smarter.strategee.us/api/v1/supergiros/conversations/c1d2e3f4-uuid/messages/note",
+  "https://crm.metri.chat/api/v1/supergiros/conversations/c1d2e3f4-uuid/messages/note",
   {
     method: "POST",
     headers: {
@@ -754,7 +754,7 @@ const note = await response.json();`,
 }`,
             bodyDescription: "inboxId: canal de WhatsApp desde la que se envía. to: teléfono del destinatario con código de país. templateName: nombre de la plantilla en Meta. languageCode es opcional (default: 'es') y debe coincidir con el idioma de la plantilla. code: alfanumérico, máximo 15 caracteres.",
             curl: `const response = await fetch(
-  "https://smarter.strategee.us/api/v1/supergiros/whatsapp/auth-template",
+  "https://crm.metri.chat/api/v1/supergiros/whatsapp/auth-template",
   {
     method: "POST",
     headers: {
@@ -790,7 +790,7 @@ const result = await response.json();`,
             path: "/api/v1/{cuenta}/inboxes",
             description: "Lista todos los canales configurados en la cuenta. Incluye nombre, tipo de canal y estado de conexión.",
             curl: `const response = await fetch(
-  "https://smarter.strategee.us/api/v1/supergiros/inboxes",
+  "https://crm.metri.chat/api/v1/supergiros/inboxes",
   {
     method: "GET",
     headers: {
@@ -833,7 +833,7 @@ const data = await response.json();`,
               { name: "id", type: "uuid", required: true, description: "ID de el canal" },
             ],
             curl: `const response = await fetch(
-  "https://smarter.strategee.us/api/v1/supergiros/inboxes/i1j2k3l4-m5n6-7890-opqr-stuvwxyz1234",
+  "https://crm.metri.chat/api/v1/supergiros/inboxes/i1j2k3l4-m5n6-7890-opqr-stuvwxyz1234",
   {
     method: "GET",
     headers: {
@@ -871,7 +871,7 @@ const inbox = await response.json();`,
             path: "/api/v1/{cuenta}/flows",
             description: "Lista los flujos conversacionales de la cuenta con su estado. Solo los flujos con estado active se pueden iniciar.",
             curl: `const response = await fetch(
-  "https://smarter.strategee.us/api/v1/supergiros/flows",
+  "https://crm.metri.chat/api/v1/supergiros/flows",
   {
     method: "GET",
     headers: {
@@ -911,7 +911,7 @@ const flows = await response.json();`,
             bodyDescription:
               "variables quedan disponibles en el flujo como {{pedido}}, y {{trigger_type}} vale api. template solo se usa si la ventana de 24 h está cerrada; params son las variables {{1}}, {{2}}… del cuerpo.",
             curl: `const response = await fetch(
-  "https://smarter.strategee.us/api/v1/supergiros/flows/f064f5b2-2ba2-4f36-8626-a5c34530f6a5/start",
+  "https://crm.metri.chat/api/v1/supergiros/flows/f064f5b2-2ba2-4f36-8626-a5c34530f6a5/start",
   {
     method: "POST",
     headers: {
@@ -949,7 +949,7 @@ const result = await response.json();`,
             path: "/api/v1/{cuenta}/campaigns",
             description: "Lista todas las campañas de la cuenta con su estado, canal y estadísticas básicas.",
             curl: `const response = await fetch(
-  "https://smarter.strategee.us/api/v1/supergiros/campaigns",
+  "https://crm.metri.chat/api/v1/supergiros/campaigns",
   {
     method: "GET",
     headers: {
@@ -1002,7 +1002,7 @@ const data = await response.json();`,
               { name: "id", type: "uuid", required: true, description: "ID de la campaña" },
             ],
             curl: `const response = await fetch(
-  "https://smarter.strategee.us/api/v1/supergiros/campaigns/p1q2r3s4-t5u6-7890-abcd-ef1234567890",
+  "https://crm.metri.chat/api/v1/supergiros/campaigns/p1q2r3s4-t5u6-7890-abcd-ef1234567890",
   {
     method: "GET",
     headers: {
@@ -1053,7 +1053,7 @@ const campaign = await response.json();`,
               { name: "id", type: "uuid", required: true, description: "ID de la campaña" },
             ],
             curl: `const response = await fetch(
-  "https://smarter.strategee.us/api/v1/supergiros/campaigns/p1q2r3s4-t5u6-7890-abcd-ef1234567890/sends",
+  "https://crm.metri.chat/api/v1/supergiros/campaigns/p1q2r3s4-t5u6-7890-abcd-ef1234567890/sends",
   {
     method: "GET",
     headers: {
@@ -1089,7 +1089,7 @@ const sends = await response.json();`,
               { name: "id", type: "uuid", required: true, description: "ID de la campaña a ejecutar" },
             ],
             curl: `const response = await fetch(
-  "https://smarter.strategee.us/api/v1/supergiros/campaigns/p1q2r3s4-t5u6-7890-abcd-ef1234567890/send",
+  "https://crm.metri.chat/api/v1/supergiros/campaigns/p1q2r3s4-t5u6-7890-abcd-ef1234567890/send",
   {
     method: "POST",
     headers: {
@@ -1125,8 +1125,8 @@ const result = await response.json();`,
       },
       {
         id: "conversions", label: "Conversiones", endpoints: [
-          { id: "create-event", method: "POST", label: "Crear evento de conversión", path: "/api/v1/{cuenta}/contact-events", description: "Registra un evento de conversión para un contacto. Si el contacto tiene atribución de ads activa, se notifica automáticamente a las plataformas conectadas (Meta, Google Ads, TikTok). Si no se envía recordId, busca el contacto por teléfono, email o documento. Si no existe, lo crea.", body: `{\n  "type": "purchase",\n  "name": "Compra Plan Premium",\n  "value": 500000,\n  "currency": "COP",\n  "phone": "573001234567",\n  "firstName": "Juan",\n  "lastName": "Pérez",\n  "email": "juan@email.com"\n}`, params: [{ name: "type", type: "string", required: true, description: "Tipo: purchase, appointment, demo, qualified, proposal, registration, subscription, custom" }, { name: "name", type: "string", required: true, description: "Nombre descriptivo del evento" }, { name: "recordId", type: "uuid", required: false, description: "ID del contacto (opcional si se envían datos de contacto)" }, { name: "phone", type: "string", required: false, description: "Teléfono para buscar/crear contacto" }, { name: "email", type: "string", required: false, description: "Email para buscar/crear contacto" }, { name: "firstName", type: "string", required: false, description: "Nombre del contacto (para crear si no existe)" }, { name: "lastName", type: "string", required: false, description: "Apellido del contacto" }, { name: "documentNumber", type: "string", required: false, description: "Número de documento para buscar contacto" }, { name: "value", type: "number", required: false, description: "Valor monetario (se reporta a ads si está configurado)" }, { name: "currency", type: "string", required: false, description: "Moneda: COP, USD, EUR, MXN. Default: COP" }], curl: `const response = await fetch(\n  "https://smarter.strategee.us/api/v1/supergiros/contact-events",\n  {\n    method: "POST",\n    headers: {\n      "x-api-token": "tu_token_de_api"\n    },\n    body: JSON.stringify({\n      type: "purchase",\n      name: "Compra Plan Premium",\n      value: 500000,\n      currency: "COP",\n      phone: "573001234567",\n      firstName: "Juan",\n      lastName: "Pérez"\n    })\n  }\n);\n\nconst event = await response.json();`, response: `{\n  "id": "uuid",\n  "tenantId": "uuid",\n  "recordId": "uuid",\n  "type": "purchase",\n  "name": "Compra Plan Premium",\n  "value": 500000,\n  "currency": "COP",\n  "source": "api",\n  "dispatched": true,\n  "dispatchedAt": "2026-08-05T18:30:00.000Z",\n  "createdAt": "2026-08-05T18:30:00.000Z"\n}` },
-          { id: "list-events", method: "GET", label: "Listar eventos de un contacto", path: "/api/v1/{cuenta}/contact-events", description: "Obtiene el historial de eventos de conversión de un contacto.", params: [{ name: "recordId", type: "uuid", required: true, description: "ID del contacto" }, { name: "limit", type: "number", required: false, description: "Máximo de resultados (default 50)" }, { name: "offset", type: "number", required: false, description: "Offset para paginación" }], curl: `const response = await fetch(\n  "https://smarter.strategee.us/api/v1/supergiros/contact-events?recordId=a1b2c3d4-e5f6-7890-abcd-ef1234567890",\n  {\n    method: "GET",\n    headers: {\n      "x-api-token": "tu_token_de_api"\n    }\n  }\n);\n\nconst { data, total } = await response.json();`, response: `{\n  "data": [\n    {\n      "id": "uuid",\n      "type": "purchase",\n      "name": "Compra Plan Premium",\n      "value": 500000,\n      "currency": "COP",\n      "source": "api",\n      "dispatched": true,\n      "createdAt": "2026-08-05T18:30:00.000Z"\n    }\n  ],\n  "total": 1\n}` },
+          { id: "create-event", method: "POST", label: "Crear evento de conversión", path: "/api/v1/{cuenta}/contact-events", description: "Registra un evento de conversión para un contacto. Si el contacto tiene atribución de ads activa, se notifica automáticamente a las plataformas conectadas (Meta, Google Ads, TikTok). Si no se envía recordId, busca el contacto por teléfono, email o documento. Si no existe, lo crea.", body: `{\n  "type": "purchase",\n  "name": "Compra Plan Premium",\n  "value": 500000,\n  "currency": "COP",\n  "phone": "573001234567",\n  "firstName": "Juan",\n  "lastName": "Pérez",\n  "email": "juan@email.com"\n}`, params: [{ name: "type", type: "string", required: true, description: "Tipo: purchase, appointment, demo, qualified, proposal, registration, subscription, custom" }, { name: "name", type: "string", required: true, description: "Nombre descriptivo del evento" }, { name: "recordId", type: "uuid", required: false, description: "ID del contacto (opcional si se envían datos de contacto)" }, { name: "phone", type: "string", required: false, description: "Teléfono para buscar/crear contacto" }, { name: "email", type: "string", required: false, description: "Email para buscar/crear contacto" }, { name: "firstName", type: "string", required: false, description: "Nombre del contacto (para crear si no existe)" }, { name: "lastName", type: "string", required: false, description: "Apellido del contacto" }, { name: "documentNumber", type: "string", required: false, description: "Número de documento para buscar contacto" }, { name: "value", type: "number", required: false, description: "Valor monetario (se reporta a ads si está configurado)" }, { name: "currency", type: "string", required: false, description: "Moneda: COP, USD, EUR, MXN. Default: COP" }], curl: `const response = await fetch(\n  "https://crm.metri.chat/api/v1/supergiros/contact-events",\n  {\n    method: "POST",\n    headers: {\n      "x-api-token": "tu_token_de_api"\n    },\n    body: JSON.stringify({\n      type: "purchase",\n      name: "Compra Plan Premium",\n      value: 500000,\n      currency: "COP",\n      phone: "573001234567",\n      firstName: "Juan",\n      lastName: "Pérez"\n    })\n  }\n);\n\nconst event = await response.json();`, response: `{\n  "id": "uuid",\n  "tenantId": "uuid",\n  "recordId": "uuid",\n  "type": "purchase",\n  "name": "Compra Plan Premium",\n  "value": 500000,\n  "currency": "COP",\n  "source": "api",\n  "dispatched": true,\n  "dispatchedAt": "2026-08-05T18:30:00.000Z",\n  "createdAt": "2026-08-05T18:30:00.000Z"\n}` },
+          { id: "list-events", method: "GET", label: "Listar eventos de un contacto", path: "/api/v1/{cuenta}/contact-events", description: "Obtiene el historial de eventos de conversión de un contacto.", params: [{ name: "recordId", type: "uuid", required: true, description: "ID del contacto" }, { name: "limit", type: "number", required: false, description: "Máximo de resultados (default 50)" }, { name: "offset", type: "number", required: false, description: "Offset para paginación" }], curl: `const response = await fetch(\n  "https://crm.metri.chat/api/v1/supergiros/contact-events?recordId=a1b2c3d4-e5f6-7890-abcd-ef1234567890",\n  {\n    method: "GET",\n    headers: {\n      "x-api-token": "tu_token_de_api"\n    }\n  }\n);\n\nconst { data, total } = await response.json();`, response: `{\n  "data": [\n    {\n      "id": "uuid",\n      "type": "purchase",\n      "name": "Compra Plan Premium",\n      "value": 500000,\n      "currency": "COP",\n      "source": "api",\n      "dispatched": true,\n      "createdAt": "2026-08-05T18:30:00.000Z"\n    }\n  ],\n  "total": 1\n}` },
         ],
       },
     ],
@@ -1283,7 +1283,7 @@ export function ApiReference() {
 
             <div className="bg-muted rounded-xl border border-border p-5">
               <h3 className="text-sm font-semibold text-foreground mb-2">Base URL</h3>
-              <CodeBlock code="https://smarter.strategee.us/api" />
+              <CodeBlock code="https://crm.metri.chat/api" />
             </div>
 
             <div>
@@ -1352,7 +1352,7 @@ export function ApiReference() {
                 <div>
                   <p className="text-xs font-medium text-foreground mb-2">Opción 1: Header <code className="bg-muted px-1.5 py-0.5 rounded">x-api-token</code> (recomendado)</p>
                   <CodeBlock code={`const response = await fetch(
-  "https://smarter.strategee.us/api/v1/supergiros/records",
+  "https://crm.metri.chat/api/v1/supergiros/records",
   {
     headers: {
       "x-api-token": "a1b2c3d4e5f6...tu_token_aqui"
@@ -1364,7 +1364,7 @@ export function ApiReference() {
                 <div>
                   <p className="text-xs font-medium text-foreground mb-2">Opción 2: Header <code className="bg-muted px-1.5 py-0.5 rounded">Authorization: Bearer</code></p>
                   <CodeBlock code={`const response = await fetch(
-  "https://smarter.strategee.us/api/v1/supergiros/records",
+  "https://crm.metri.chat/api/v1/supergiros/records",
   {
     headers: {
       "Authorization": "Bearer a1b2c3d4e5f6...tu_token_aqui"

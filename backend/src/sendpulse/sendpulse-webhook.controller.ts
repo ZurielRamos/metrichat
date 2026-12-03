@@ -21,7 +21,7 @@ import { mapMessageType, extractContent, phoneMatchKey, normalizePhoneDigits, is
  *
  * URL a configurar en SendPulse (sin prefijo /api porque main.ts excluye
  * `webhooks/(.*)` del global prefix):
- *   https://smarter.strategee.us/webhooks/sendpulse/{inboxId}
+ *   https://crm.metri.chat/webhooks/sendpulse/{inboxId}
  *
  * El payload llega como un array de eventos. Ver estructura en la doc oficial
  * (sección "Incoming messages event").

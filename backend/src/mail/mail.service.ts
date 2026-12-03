@@ -19,7 +19,7 @@ export class MailService {
     });
   }
 
-  /** Logo (blanco) servido por el frontend desde /logo-dark.png. */
+  /** Logo blanco con fondo transparente (para el encabezado morado), servido por el frontend desde /logo-dark.png. */
   private get logoUrl(): string {
     const base = String(this.configService.get('FRONTEND_URL', 'http://localhost:5173')).replace(/\/+$/, '');
     return `${base}/logo-dark.png`;
@@ -27,7 +27,7 @@ export class MailService {
 
   private get from(): string {
     const name = this.configService.get('SMTP_FROM_NAME', 'Metri.chat');
-    const email = this.configService.get('SMTP_FROM_EMAIL', 'notificaciones@strategee.us');
+    const email = this.configService.get('SMTP_FROM_EMAIL', 'notificaciones@metri.chat');
     return `"${name}" <${email}>`;
   }
 

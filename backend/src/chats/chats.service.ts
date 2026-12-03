@@ -1127,7 +1127,7 @@ export class ChatsService {
       });
 
       const senderName =
-        options.fromName?.trim() || smtpConfig.fromName || 'Smartee';
+        options.fromName?.trim() || smtpConfig.fromName || 'Metri.chat';
       const from = `"${senderName}" <${smtpConfig.fromEmail || smtpConfig.user}>`;
       await transporter.sendMail({ from, to: options.to, subject, html });
       return { success: true };
@@ -6040,10 +6040,10 @@ export class ChatsService {
         auth: { user: smtpConfig.user, pass: smtpConfig.pass },
       });
 
-      const from = `"${smtpConfig.fromName || 'Smartee'}" <${smtpConfig.fromEmail || smtpConfig.user}>`;
+      const from = `"${smtpConfig.fromName || 'Metri.chat'}" <${smtpConfig.fromEmail || smtpConfig.user}>`;
       const subject =
         smtpConfig.defaultSubject ||
-        'Mensaje de ' + (smtpConfig.fromName || 'Smartee');
+        'Mensaje de ' + (smtpConfig.fromName || 'Metri.chat');
 
       try {
         const info = await transporter.sendMail({

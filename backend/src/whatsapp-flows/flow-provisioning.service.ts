@@ -71,7 +71,7 @@ export class FlowProvisioningService {
     const base =
       this.configService.get<string>('PUBLIC_BASE_URL') ||
       this.configService.get<string>('META_BASE_URL') ||
-      'https://crm.strategee.us';
+      'https://crm.metri.chat';
     const root = `${base.replace(/\/$/, '')}/webhooks/whatsapp-flow`;
     return phoneNumberId ? `${root}/${phoneNumberId}` : root;
   }

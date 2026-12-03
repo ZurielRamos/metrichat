@@ -35,7 +35,7 @@ export class SendPulseBridgeService {
     const base =
       this.configService.get<string>('PUBLIC_BASE_URL') ||
       this.configService.get<string>('API_BASE_URL') ||
-      'https://smarter.strategee.us';
+      'https://crm.metri.chat';
     // Sin /api: main.ts excluye webhooks/(.*) del global prefix.
     return `${base.replace(/\/$/, '')}/webhooks/sendpulse/${inboxId}`;
   }
