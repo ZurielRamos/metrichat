@@ -84,10 +84,16 @@ export function useConversations() {
   const conversationsRef = useRef(conversations);
   conversationsRef.current = conversations;
 
-  const loadConversations = useCallback((reset = true) => {
+  /**
+   * `silent`: refresca en segundo plano sin vaciar la lista ni mostrar la carga
+   * (p. ej. tras enviar una plantilla). Mezcla la primera página con lo ya cargado.
+   */
+  const loadConversations = useCallback((reset = true, silent = false) => {
     if (!tenantId) return;
-    setLoadingConversations(true);
-    if (reset) setConversations([]);
+    if (!silent) {
+      setLoadingConversations(true);
+      if (reset) setConversations([]);
+    }
 
     const params: Record<string, string> = {
       limit: "15",
@@ -116,6 +122,12 @@ export function useConversations() {
     }
     chatApi.get<{ data: Conversation[]; total: number }>("/chats/conversations", { params })
       .then(({ data: res }) => {
+        if (silent && reset) {
+          const fresh = new Set(res.data.map((c) => c.id));
+          setConversations((prev) => [...res.data, ...prev.filter((c) => !fresh.has(c.id))]);
+          setConversationsTotal(res.total);
+          return;
+        }
         if (reset) {
           setConversations(res.data);
         } else {
@@ -176,18 +188,36 @@ export function useConversations() {
       .finally(() => setLoadingConversations(false));
   }, [tenantId, selectedInboxFilter, selectedLabelFilters, hideCampaignMessages, assignmentFilter, searchQuery, recordFilters]);
 
-  const loadMessages = useCallback((convId: string) => {
-    setLoadingMessages(true);
-    setHasMoreMessages(true);
+  /**
+   * `silent`: refresca los últimos mensajes sin mostrar el esqueleto de carga ni
+   * reemplazar la lista (p. ej. tras enviar una plantilla). Mezcla por id.
+   */
+  const loadMessages = useCallback((convId: string, silent = false) => {
+    if (!silent) {
+      setLoadingMessages(true);
+      setHasMoreMessages(true);
+    }
     chatApi.get<Message[]>(`/chats/conversations/${convId}/messages`, { params: { limit: 30 } })
       .then(({ data }) => {
+        if (silent) {
+          if (activeConversationIdRef.current !== convId) return;
+          setMessages((prev) => {
+            const byId = new Map(prev.map((m) => [m.id, m]));
+            for (const m of data) byId.set(m.id, m);
+            // Un mensaje optimista (temp-*) ya confirmado por el servidor se descarta.
+            const confirmed = new Set(data.filter((m) => m.direction === "outbound").map((m) => m.content));
+            return Array.from(byId.values())
+              .filter((m) => !(m.id.startsWith("temp-") && confirmed.has(m.content)))
+              .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+          });
+          return;
+        }
         setMessages(data);
         if (data.length < 30) setHasMoreMessages(false);
       })
       .catch(() => {})
-      .finally(() => setLoadingMessages(false));
+      .finally(() => { if (!silent) setLoadingMessages(false); });
   }, []);
-
   // Carga páginas más antiguas hasta que el mensaje `targetCreatedAt` quede
   // dentro del rango cargado. Se usa para navegar a coincidencias de búsqueda
   // que pueden estar fuera de la ventana inicial. Devuelve true si se cargó.

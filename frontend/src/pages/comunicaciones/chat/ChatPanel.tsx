@@ -24,9 +24,9 @@ interface ChatPanelProps {
   loadingMore: boolean;
   hasMoreMessages: boolean;
   loadOlderMessages: () => void;
-  loadMessages: (convId: string) => void;
+  loadMessages: (convId: string, silent?: boolean) => void;
   ensureMessageLoaded: (targetCreatedAt: string) => Promise<boolean>;
-  loadConversations: (reset?: boolean) => void;
+  loadConversations: (reset?: boolean, silent?: boolean) => void;
   setConversations: React.Dispatch<React.SetStateAction<Conversation[]>>;
   labels: Label[];
   tenantMembers: TenantMember[];
@@ -723,7 +723,7 @@ export const ChatPanel = memo(function ChatPanel({
           senderId={user?.id}
           contact={activeConversation.record}
           onClose={() => setSelectedTemplate(null)}
-          onSent={() => { loadMessages(activeConversation.id); loadConversations(); }}
+          onSent={() => { loadMessages(activeConversation.id, true); loadConversations(true, true); }}
         />
       )}
 
@@ -735,7 +735,7 @@ export const ChatPanel = memo(function ChatPanel({
         channel={activeConversation.inbox?.channel}
         isWindowClosed={isWindowClosed}
         onClose={() => setShowStartFlow(false)}
-        onStarted={() => { loadMessages(activeConversation.id); loadConversations(); }}
+        onStarted={() => { loadMessages(activeConversation.id, true); loadConversations(true, true); }}
       />
       {/* Clear chat confirm */}
       <ConfirmModal
@@ -767,8 +767,8 @@ export const ChatPanel = memo(function ChatPanel({
           onSaved={() => {
             setEditingClient(null);
             toast.success("Contacto actualizado");
-            // Refresca la lista para reflejar cambios de nombre/estado.
-            loadConversations();
+            // Refresca la lista en segundo plano para reflejar cambios de nombre/estado.
+            loadConversations(true, true);
           }}
         />
       )}
