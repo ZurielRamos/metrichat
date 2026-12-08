@@ -123,10 +123,10 @@ export class UsersService {
   async removeTenantRole(userId: string, tenantId: string): Promise<void> {
     const ut = await this.userTenantRepo.findOne({
       where: { userId, tenantId },
+      loadEagerRelations: false,
     });
     if (!ut) throw new NotFoundException('Tenant role not found');
-    ut.status = 'removed';
-    await this.userTenantRepo.save(ut);
+    await this.userTenantRepo.update({ id: ut.id }, { status: 'removed' });
   }
 
   /**
@@ -149,16 +149,19 @@ export class UsersService {
 
     return this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(UserTenant);
-      const existingRows = await repo.find({ where: { userId } });
+      // Sin relaciones eager: si el tenant fue borrado (soft-delete), `tenant`
+      // llegaría null y un save() pondría tenant_id en NULL. Se actualiza por id.
+      const existingRows = await repo.find({ where: { userId }, loadEagerRelations: false });
       const existingByTenant = new Map(existingRows.map((row) => [row.tenantId, row]));
 
       // 1. Crear o reactivar las cuentas deseadas.
       for (const [tenantId, role] of desiredByTenant) {
         const existing = existingByTenant.get(tenantId);
         if (existing) {
-          existing.role = role as UserTenant['role'];
-          existing.status = 'active';
-          await repo.save(existing);
+          await repo.update(
+            { id: existing.id },
+            { role: role as UserTenant['role'], status: 'active' },
+          );
         } else {
           await repo.save(
             repo.create({
@@ -174,8 +177,7 @@ export class UsersService {
       // 2. Desvincular (soft-delete) las cuentas que ya no están en la lista.
       for (const existing of existingRows) {
         if (!desiredByTenant.has(existing.tenantId) && existing.status !== 'removed') {
-          existing.status = 'removed';
-          await repo.save(existing);
+          await repo.update({ id: existing.id }, { status: 'removed' });
         }
       }
 
