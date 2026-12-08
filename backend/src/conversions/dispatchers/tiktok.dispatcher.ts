@@ -6,6 +6,8 @@ export interface TikTokSendParams {
   accessToken: string;
   eventName: string;
   eventTime: number;
+  /** ID estable para deduplicar reintentos. */
+  eventId?: string;
   ttclid?: string;
   email?: string;
   phone?: string;
@@ -49,7 +51,7 @@ export class TikTokDispatcher {
     const eventData: Record<string, any> = {
       event: params.eventName,
       event_time: params.eventTime,
-      event_id: `${params.eventName}_${params.eventTime}_${Math.random().toString(36).slice(2, 10)}`,
+      event_id: params.eventId || `${params.eventName}_${params.eventTime}_${Math.random().toString(36).slice(2, 10)}`,
       user,
     };
 

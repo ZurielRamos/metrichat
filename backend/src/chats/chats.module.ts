@@ -15,6 +15,9 @@ import { Tenant } from '../tenants/tenant.entity';
 import { Activity } from '../records/activity.entity';
 import { CampaignSendLog } from '../campaigns/campaign-send-log.entity';
 import { Campaign } from '../campaigns/campaign.entity';
+import { ConversationEvent } from './conversation-event.entity';
+import { ConversationAssignment } from './conversation-assignment.entity';
+import { ConversationTimingService } from './conversation-timing.service';
 import { CampaignSend } from '../campaigns/campaign-send.entity';
 import { UserTenant } from '../users/user-tenant.entity';
 import { ChatsService } from './chats.service';
@@ -47,7 +50,7 @@ import { ApiFlowsController } from './api-flows.controller';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Inbox, Conversation, Message, SyncTombstone, InboxCollaborator, ClientRecord, Label, Tenant, Activity, CampaignSendLog, CampaignSend, UserTenant, Campaign]),
+    TypeOrmModule.forFeature([Inbox, Conversation, Message, SyncTombstone, InboxCollaborator, ClientRecord, Label, Tenant, Activity, CampaignSendLog, CampaignSend, UserTenant, Campaign, ConversationEvent, ConversationAssignment]),
     BillingModule,
     WebhooksModule,
     AuthModule,
@@ -64,8 +67,8 @@ import { ApiFlowsController } from './api-flows.controller';
     // Listas de contactos (destinatarios de «Enviar plantilla»).
     RecordsModule,
   ],
-  providers: [ChatsService, FlowTimersWorker, ChatsGateway, ChatWidgetGateway, WebhookForwarderService, ChatsSyncService, ConversationAccessService, ConversationAccessGuard],
+  providers: [ChatsService, FlowTimersWorker, ChatsGateway, ChatWidgetGateway, WebhookForwarderService, ChatsSyncService, ConversationAccessService, ConversationAccessGuard, ConversationTimingService],
   controllers: [ChatsController, ChatsSyncController, ApiConversationsController, ApiMessagesController, ApiInboxesController, ApiFlowsController, ChatWidgetController, WebhookController, MailgunWebhookController, ApiEmailController, ApiWhatsappAuthController, FlowLinkController],
-  exports: [ChatsService, ChatsGateway, ChatWidgetGateway],
+  exports: [ChatsService, ChatsGateway, ChatWidgetGateway, ConversationTimingService],
 })
 export class ChatsModule {}

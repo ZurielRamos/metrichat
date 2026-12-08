@@ -1,7 +1,9 @@
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback, useEffect, lazy, Suspense } from "react";
 import { useNavigate } from "react-router-dom";
-import { CheckCheck, BellOff, Archive, Trash2, UserCircle, X, UserPlus } from "lucide-react";
+import { CheckCheck, BellOff, Archive, Trash2, UserCircle, X, UserPlus, Loader2, AlertCircle } from "lucide-react";
 import { ConfirmModal } from "@/components/ConfirmModal";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useConversations } from "./useConversations";
 import { ConversationList } from "./ConversationList";
 import { ChatPanel } from "./ChatPanel";
@@ -10,9 +12,37 @@ import { getDisplayName } from "./types";
 import type { Conversation, Message } from "./types";
 import { toast } from "sonner";
 
+// El panel del contacto solo se descarga y monta en pantallas grandes.
+const ContactPanel = lazy(() => import("./ContactPanel"));
+const WIDE_SCREEN_QUERY = "(min-width: 1280px)";
+
+function ContactPanelPlaceholder({ error }: { error?: boolean }) {
+  return (
+    <aside className="w-80 shrink-0 border-l border-border bg-background flex flex-col items-center justify-center gap-2 px-6 text-center text-muted-foreground">
+      {error ? (
+        <>
+          <AlertCircle className="h-5 w-5 text-red-500" />
+          <p className="text-xs">No se pudo mostrar el panel del contacto. El chat sigue funcionando.</p>
+        </>
+      ) : (
+        <Loader2 className="h-5 w-5 animate-spin" />
+      )}
+    </aside>
+  );
+}
+
 export function Conversaciones() {
   const ctx = useConversations();
   const navigate = useNavigate();
+  const isWideScreen = useMediaQuery(WIDE_SCREEN_QUERY);
+  const activeConv = ctx.activeConversation;
+  const { conversations, setActiveConversation } = ctx;
+  const openConversationFromPanel = useCallback((id: string) => {
+    const target = conversations.find((c) => c.id === id);
+    if (!target) return false;
+    setActiveConversation(target);
+    return true;
+  }, [conversations, setActiveConversation]);
 
   // Context menu state (lives here since it spans the sidebar and needs conversation data)
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; conversation: Conversation } | null>(null);
@@ -175,6 +205,28 @@ export function Conversaciones() {
         user={ctx.user}
         tenantId={ctx.tenantId}
       />
+
+      {isWideScreen && activeConv && (
+        <ErrorBoundary key={activeConv.id} fallback={<ContactPanelPlaceholder error />}>
+          <Suspense fallback={<ContactPanelPlaceholder />}>
+            <ContactPanel
+              conversationId={activeConv.id}
+              recordId={activeConv.record?.id ?? null}
+              contactId={activeConv.contactId}
+              fallbackName={getDisplayName(activeConv)}
+              slug={ctx.slug}
+              tenantMembers={ctx.tenantMembers}
+              refreshKey={[
+                activeConv.record?.firstName,
+                activeConv.record?.lastName,
+                activeConv.record?.phone,
+                activeConv.record?.assignedTo,
+              ].join("|")}
+              onOpenConversation={openConversationFromPanel}
+            />
+          </Suspense>
+        </ErrorBoundary>
+      )}
 
       {/* Conversation context menu */}
       {contextMenu && (

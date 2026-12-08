@@ -8,6 +8,8 @@ export interface GoogleSendParams {
   loginCustomerId?: string;
   eventName: string;
   eventTime: number;
+  /** ID estable: Google lo usa como orderId para no contar dos veces la misma conversión. */
+  eventId?: string;
   gclid?: string;
   email?: string;
   phone?: string;
@@ -53,6 +55,9 @@ export class GoogleDispatcher {
 
     if (params.gclid) {
       conversion.gclid = params.gclid;
+    }
+    if (params.eventId) {
+      conversion.orderId = params.eventId;
     }
 
     if (params.value !== undefined && params.value !== null) {

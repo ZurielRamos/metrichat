@@ -26,7 +26,7 @@ type F = { field: string; operator: string; value: string };
   beforeAll(async () => {
     db = await openTestDb();
     ds = db.ds;
-    service = new RecordsService(ds.getRepository(ClientRecord), null as any, null as any, null as any, null as any, null as any, null as any, ds);
+    service = new RecordsService(ds.getRepository(ClientRecord), null as any, null as any, null as any, null as any, null as any, null as any, ds, null as any);
     const mk = async <T>(entity: any, data: Record<string, unknown>): Promise<T> =>
       ds.getRepository(entity).save(ds.getRepository(entity).create(data)) as Promise<T>;
     for (const t of ['a', 'b', 'c']) {

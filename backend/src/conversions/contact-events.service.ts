@@ -21,6 +21,13 @@ export interface CreateContactEventParams {
   source?: string;
   actorId?: string;
   actorName?: string;
+  /** Conversación en la que ocurrió (p. ej. registrada desde el chat). */
+  conversationId?: string;
+  /**
+   * Disparador de las reglas de conversión. Por defecto el propio tipo (`type`/`type`); un cambio
+   * de estado usa `status_changed`/<estado>.
+   */
+  trigger?: { type: string; value: string };
 }
 
 @Injectable()
@@ -47,7 +54,24 @@ export class ContactEventsService {
    * Create a contact event and optionally dispatch conversions to ad platforms.
    */
   async create(params: CreateContactEventParams): Promise<ContactEvent> {
+    const occurredAt = new Date();
+    const attribution = await this.conversionsService
+      .resolveAttribution(params.tenantId, params.recordId, occurredAt)
+      .catch((err) => {
+        this.logger.warn(`[ContactEvent] No se pudo resolver la atribución: ${err?.message || err}`);
+        return null;
+      });
+    const conversation = await this.findConversationFor(
+      params.recordId,
+      params.conversationId ?? attribution?.adEvent?.conversationId ?? null,
+    );
     const event = this.contactEventRepo.create({
+      adEventId: attribution?.adEvent?.id ?? null,
+      attributionModel: attribution?.model ?? null,
+      attributionReason: attribution?.reason ?? null,
+      conversationId: conversation?.id ?? null,
+      // Se acredita a quien atendía la conversación; si no había, a quien la registró a mano.
+      agentId: conversation?.assignedUserId ?? (params.source === 'manual' || !params.source ? params.actorId ?? null : null),
       tenantId: params.tenantId,
       recordId: params.recordId,
       type: params.type,
@@ -84,7 +108,7 @@ export class ContactEventsService {
     }
 
     // Try to dispatch conversion to ad platforms
-    this.dispatchIfConfigured(saved).catch((err) => {
+    this.dispatchIfConfigured(saved, params.trigger).catch((err) => {
       this.logger.warn(`[ContactEvent] Failed to dispatch conversion for event ${saved.id}:`, err);
     });
 
@@ -102,7 +126,7 @@ export class ContactEventsService {
    * Check if there are ConversionEvents configured for this event type
    * and dispatch to the corresponding ad platforms.
    */
-  private async dispatchIfConfigured(event: ContactEvent): Promise<void> {
+  private async dispatchIfConfigured(event: ContactEvent, trigger?: { type: string; value: string }): Promise<void> {
     // Get the contact's email/phone for matching
     const record = await this.contactEventRepo.manager.query(
       'SELECT email, phone FROM clients WHERE id = $1',
@@ -114,20 +138,69 @@ export class ContactEventsService {
     const logs = await this.conversionsService.dispatchConversion({
       tenantId: event.tenantId,
       recordId: event.recordId,
-      triggerType: event.type,
-      triggerValue: event.type, // for contact events, type IS the trigger value
-      value: event.value ? Number(event.value) : undefined,
+      triggerType: trigger?.type ?? event.type,
+      triggerValue: trigger?.value ?? event.type, // for contact events, type IS the trigger value
+      value: event.value != null ? Number(event.value) : undefined,
       email,
       phone,
+      contactEventId: event.id,
+      attributedAdEventId: event.adEventId,
+      occurredAt: event.createdAt,
     });
-
+    // `dispatched` se marca cuando la plataforma confirma (ver ConversionDispatchWorker).
+    const queued = logs.filter((l) => l.status === 'queued').length;
     if (logs.length > 0) {
-      await this.contactEventRepo.update(event.id, {
-        dispatched: true,
-        dispatchedAt: new Date(),
-      });
-      this.logger.log(`[ContactEvent] Dispatched ${logs.length} conversion(s) for event ${event.id}`);
+      this.logger.log(`[ContactEvent] Evento ${event.id}: ${queued} envío(s) encolado(s), ${logs.length - queued} omitido(s)`);
     }
+  }
+
+  /**
+   * Una conversión por cambio de estado: solo se registra si hay una regla activa para ese estado
+   * (`status_changed`/<estado>). Así aparece en el historial del contacto, queda atribuida al
+   * anuncio y se envía como cualquier otra.
+   */
+  async recordStatusConversion(params: {
+    tenantId: string;
+    recordId: string;
+    status: string;
+    actorId?: string;
+    actorName?: string;
+  }): Promise<ContactEvent | null> {
+    const rule = await this.contactEventRepo.manager.query(
+      `SELECT name, default_value, currency FROM conversion_events
+        WHERE tenant_id = $1 AND trigger_type = 'status_changed' AND trigger_value = $2 AND is_active = true
+        ORDER BY created_at LIMIT 1`,
+      [params.tenantId, params.status],
+    );
+    if (!rule?.[0]) return null;
+    return this.create({
+      tenantId: params.tenantId,
+      recordId: params.recordId,
+      type: 'status_change',
+      name: rule[0].name,
+      value: rule[0].default_value != null ? Number(rule[0].default_value) : undefined,
+      currency: rule[0].currency || undefined,
+      metadata: { status: params.status },
+      source: 'status_change',
+      actorId: params.actorId,
+      actorName: params.actorName,
+      trigger: { type: 'status_changed', value: params.status },
+    });
+  }
+
+  /**
+   * Conversación a la que pertenece una conversión: la indicada (si es del contacto) o, si no, la
+   * del contacto con actividad más reciente.
+   */
+  private async findConversationFor(recordId: string, preferredId: string | null): Promise<Conversation | null> {
+    if (preferredId) {
+      const preferred = await this.conversationRepo.findOne({ where: { id: preferredId, recordId } });
+      if (preferred) return preferred;
+    }
+    return this.conversationRepo.findOne({
+      where: { recordId },
+      order: { lastMessageAt: { direction: 'DESC', nulls: 'LAST' } },
+    });
   }
 
   /**

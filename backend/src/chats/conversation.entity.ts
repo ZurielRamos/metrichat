@@ -15,6 +15,15 @@ import type { ConversationFlowState } from '../conversation-flows/conversation-f
 @Entity('conversations')
 @Index(['inboxId'])
 @Index(['contactId'])
+// Reportes por cuenta sin pasar por `inboxes`. Solo incluyen columnas que casi no cambian:
+// así los UPDATE que hace cada mensaje siguen siendo «HOT» (no reescriben índices).
+@Index('idx_conversations_tenant_status', ['tenantId', 'status'])
+@Index('idx_conversations_tenant_created', ['tenantId', 'createdAt'])
+// Conversaciones por recalcular (ver `ConversationTimingService`): casi siempre vacío.
+@Index('idx_conversations_stats_dirty', ['id'], { where: '"stats_dirty" = true' })
+// Carga de trabajo actual por agente y por equipo.
+@Index('idx_conversations_tenant_assignee', ['tenantId', 'assignedUserId'])
+@Index('idx_conversations_tenant_team', ['tenantId', 'assignedTeamId'])
 export class Conversation {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -93,6 +102,71 @@ export class Conversation {
   // Variables recogidas por los flujos en esta conversación (persisten entre flujos).
   @Column({ name: 'flow_variables', type: 'jsonb', nullable: true })
   flowVariables: Record<string, string> | null;
+
+  // ── Tiempos de atención ────────────────────────────────────────────────
+  // Los mantiene la base de datos (triggers de la migración 014) cada vez que entra o sale un
+  // mensaje, por eso no se insertan ni se actualizan desde la aplicación (`insert/update: false`):
+  // un `save()` con la conversación cargada antes del mensaje no debe pisarlos con valores viejos.
+
+  /** Cuenta dueña de la conversación (copiada del canal). */
+  @Column({ name: 'tenant_id', type: 'uuid', nullable: true, insert: false, update: false })
+  tenantId: string | null;
+
+  /** Primer mensaje del contacto. */
+  @Column({ name: 'first_inbound_at', type: 'timestamptz', nullable: true, insert: false, update: false })
+  firstInboundAt: Date | null;
+
+  /** Último mensaje del contacto. */
+  @Column({ name: 'last_inbound_at', type: 'timestamptz', nullable: true, insert: false, update: false })
+  lastInboundAt: Date | null;
+
+  /** Última respuesta enviada (agente, bot, flujo o automatización). Las campañas no cuentan. */
+  @Column({ name: 'last_response_at', type: 'timestamptz', nullable: true, insert: false, update: false })
+  lastResponseAt: Date | null;
+
+  /** Desde cuándo el contacto espera respuesta (null = nadie espera). */
+  @Column({ name: 'awaiting_reply_since', type: 'timestamptz', nullable: true, insert: false, update: false })
+  awaitingReplySince: Date | null;
+
+  /** Primera respuesta a un mensaje del contacto, de quien sea. */
+  @Column({ name: 'first_response_at', type: 'timestamptz', nullable: true, insert: false, update: false })
+  firstResponseAt: Date | null;
+
+  /** Quién respondió primero: agent | app | bot | flow | automation. */
+  @Column({ name: 'first_response_kind', type: 'varchar', length: 20, nullable: true, insert: false, update: false })
+  firstResponseKind: string | null;
+
+  @Column({ name: 'first_response_user_id', type: 'uuid', nullable: true, insert: false, update: false })
+  firstResponseUserId: string | null;
+
+  /** Primera respuesta de una persona (agente en la plataforma o desde la app del celular). */
+  @Column({ name: 'first_human_response_at', type: 'timestamptz', nullable: true, insert: false, update: false })
+  firstHumanResponseAt: Date | null;
+
+  @Column({ name: 'first_human_response_user_id', type: 'uuid', nullable: true, insert: false, update: false })
+  firstHumanResponseUserId: string | null;
+
+  /** Cuándo se resolvió (null mientras esté abierta; se borra al reabrir). */
+  @Column({ name: 'resolved_at', type: 'timestamptz', nullable: true, insert: false, update: false })
+  resolvedAt: Date | null;
+
+  // ── Asignación ────────────────────────────────────────────────────────
+  // Quién atiende la conversación ahora. La mantiene la base de datos (migración 015) a partir de
+  // la asignación del contacto y de quién responde; el historial está en `conversation_assignments`.
+
+  @Column({ name: 'assigned_user_id', type: 'uuid', nullable: true, insert: false, update: false })
+  assignedUserId: string | null;
+
+  @Column({ name: 'assigned_team_id', type: 'uuid', nullable: true, insert: false, update: false })
+  assignedTeamId: string | null;
+
+  /** Desde cuándo la tiene el agente o equipo actual. */
+  @Column({ name: 'assigned_at', type: 'timestamptz', nullable: true, insert: false, update: false })
+  assignedAt: Date | null;
+
+  /** true si entró un mensaje fuera de orden (p. ej. historial importado): hay que recalcular. */
+  @Column({ name: 'stats_dirty', type: 'boolean', default: false, insert: false, update: false })
+  statsDirty: boolean;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;

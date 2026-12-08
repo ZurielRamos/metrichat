@@ -78,6 +78,8 @@ import type {
 import type { ConversationFlow } from '../conversation-flows/conversation-flow.entity';
 import { Campaign } from '../campaigns/campaign.entity';
 import { RecordListsService } from '../records/record-lists.service';
+import { ConversationTimingService } from './conversation-timing.service';
+import { withAssignmentContext } from '../common/assignment-context';
 import {
   ConversationFlowEngine,
   FlowContext,
@@ -326,6 +328,8 @@ export class ChatsService {
     private readonly campaignRepo: Repository<Campaign>,
     @Optional()
     private readonly recordLists?: RecordListsService,
+    @Optional()
+    private readonly timing?: ConversationTimingService,
   ) {}
 
   /**
@@ -2054,6 +2058,8 @@ export class ChatsService {
       });
     });
     await this.messageRepo.save(rows, { chunk: 200 });
+    // El historial entra con fechas pasadas, fuera del orden que sigue el trigger de tiempos.
+    await this.timing?.recompute(conversation.id);
 
     // Vista previa: solo si lo importado es más reciente que lo que ya hay.
     const last = rows[rows.length - 1];
@@ -2583,6 +2589,7 @@ export class ChatsService {
           inbox.tenantId,
           content,
           conversation.recordId!,
+          conversation.id,
         )
         .catch(() => null);
       if (platform) {
@@ -2601,11 +2608,16 @@ export class ChatsService {
           tenantId: inbox.tenantId,
           recordId: conversation.recordId!,
           platform: 'meta',
+          // ctwa_clid no es un fbclid: se envía a Meta por la API de mensajería, no como web.
           clickId: referral.ctwa_clid || undefined,
-          clickIdType: referral.ctwa_clid ? 'fbclid' : undefined,
+          clickIdType: referral.ctwa_clid ? 'ctwa_clid' : undefined,
           utmSource: 'meta',
           utmMedium: 'paid',
-          utmCampaign: referral.headline || referral.source_id || undefined,
+          utmContent: referral.headline || undefined,
+          entryPoint: 'whatsapp_ad',
+          conversationId: conversation.id,
+          // source_id es el ID del anuncio cuando source_type = ad (también puede ser una publicación).
+          adId: referral.source_type === 'ad' ? referral.source_id || undefined : undefined,
           metadata: {
             sourceType: referral.source_type,
             sourceId: referral.source_id,
@@ -2969,9 +2981,11 @@ export class ChatsService {
 
       case 'assign_agent':
         if (action.value) {
-          await this.clientRecordRepo.update(recordId, {
-            assignedTo: String(action.value),
-          });
+          await withAssignmentContext(
+            this.clientRecordRepo.manager.connection,
+            { reason: 'flow', actorType: 'flow' },
+            (m) => m.getRepository(ClientRecord).update(recordId, { assignedTo: String(action.value) }),
+          );
           await this.createSystemNote(
             conversation.id,
             `${ruleName}: contacto asignado a un agente.`,
@@ -2981,9 +2995,11 @@ export class ChatsService {
 
       case 'assign_team':
         if (action.value) {
-          await this.clientRecordRepo.update(recordId, {
-            assignedTeamId: String(action.value),
-          });
+          await withAssignmentContext(
+            this.clientRecordRepo.manager.connection,
+            { reason: 'flow', actorType: 'flow' },
+            (m) => m.getRepository(ClientRecord).update(recordId, { assignedTeamId: String(action.value) }),
+          );
           await this.createSystemNote(
             conversation.id,
             `${ruleName}: contacto asignado a un equipo.`,
@@ -4657,6 +4673,8 @@ export class ChatsService {
     if (effects.handoff) conversation.botStatus = 'handed_off';
 
     await this.conversationRepo.save(conversation);
+    if (effects.resolve) await this.timing?.attributeLastChange(conversation.id, 'status_changed', { type: 'flow' });
+    if (effects.handoff) await this.timing?.attributeLastChange(conversation.id, 'bot_status_changed', { type: 'flow' });
     // La espera cambió: se cancelan los temporizadores anteriores y se arman los
     // del nodo en el que quedó esperando («Si no responde»).
     if (result.state?.token !== previousToken) {
@@ -5741,6 +5759,7 @@ export class ChatsService {
   async reactivateBot(
     conversationId: string,
     agentName?: string,
+    userId?: string | null,
   ): Promise<{ botStatus: string }> {
     const conversation = await this.conversationRepo.findOne({
       where: { id: conversationId },
@@ -5749,6 +5768,7 @@ export class ChatsService {
     if (!conversation) throw new NotFoundException('Conversation not found');
     conversation.botStatus = 'active';
     await this.conversationRepo.save(conversation);
+    await this.timing?.attributeLastChange(conversationId, 'bot_status_changed', { type: 'user', id: userId });
     await this.createSystemNote(
       conversationId,
       `🤖 Automatización reactivada por ${agentName || 'un agente'}.`,
@@ -5764,6 +5784,7 @@ export class ChatsService {
   async pauseBot(
     conversationId: string,
     agentName?: string,
+    userId?: string | null,
   ): Promise<{ botStatus: string }> {
     const conversation = await this.conversationRepo.findOne({
       where: { id: conversationId },
@@ -5772,6 +5793,7 @@ export class ChatsService {
     if (!conversation) throw new NotFoundException('Conversation not found');
     conversation.botStatus = 'handed_off';
     await this.conversationRepo.save(conversation);
+    await this.timing?.attributeLastChange(conversationId, 'bot_status_changed', { type: 'user', id: userId });
     await this.createSystemNote(
       conversationId,
       `🤖 Automatización pausada por ${agentName || 'un agente'}.`,
@@ -5788,6 +5810,7 @@ export class ChatsService {
     conversationId: string,
     status: string,
     agentName?: string,
+    userId?: string | null,
   ): Promise<{ status: string }> {
     // 'closed' se mantiene como alias legado de 'resolved' para datos existentes
     const allowed = ['open', 'resolved', 'closed', 'archived'];
@@ -5803,6 +5826,7 @@ export class ChatsService {
     if (prevStatus === status) return { status };
     conversation.status = status;
     await this.conversationRepo.save(conversation);
+    await this.timing?.attributeLastChange(conversationId, 'status_changed', { type: 'user', id: userId });
     const labels: Record<string, string> = {
       open: 'abierta',
       resolved: 'resuelta',
@@ -6292,7 +6316,8 @@ export class ChatsService {
     conversation.lastMessageAt = new Date();
 
     // Auto-pause bot when a human agent sends a message
-    if (senderId && senderId !== 'bot' && conversation.botStatus === 'active') {
+    const autoHandoff = !!senderId && senderId !== 'bot' && conversation.botStatus === 'active';
+    if (autoHandoff) {
       conversation.botStatus = 'handed_off';
     }
     // Un agente escribiendo a mano cancela el flujo en curso (no se pisan).
@@ -6303,6 +6328,9 @@ export class ChatsService {
     }
 
     await this.conversationRepo.save(conversation);
+    if (autoHandoff) {
+      await this.timing?.attributeLastChange(conversation.id, 'bot_status_changed', { type: 'user', id: senderId });
+    }
     if (flowCancelled) {
       await this.flowTimersService
         .cancelForConversation(conversation.id)
@@ -8054,6 +8082,8 @@ export class ChatsService {
               referrer: attribution.referrer,
               landingPage: attribution.landingPage,
               sessionId: `chat_${conversation.id}`,
+              entryPoint: 'chat_widget',
+              conversationId: conversation.id,
             })
             .then((adEvent) => {
               if (adEvent) {

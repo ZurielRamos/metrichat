@@ -29,6 +29,9 @@ export const ATTRIBUTION_WINDOWS: Record<string, number> = {
 @Index(['tenantId', 'sessionId'])
 @Index(['recordId', 'status', 'expiresAt'])
 @Index(['tenantId', 'status', 'createdAt'])
+@Index('idx_ad_events_tenant_campaign', ['tenantId', 'platform', 'campaignId'])
+@Index('idx_ad_events_tenant_ad', ['tenantId', 'adId'])
+@Index('idx_ad_events_conversation', ['conversationId'])
 export class AdEvent {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -43,6 +46,38 @@ export class AdEvent {
   @JoinColumn({ name: 'record_id' })
   record: ClientRecord | null;
 
+  /** Conversación que abrió este toque (anuncio de WhatsApp, widget o código de seguimiento). */
+  @Column({ name: 'conversation_id', type: 'uuid', nullable: true })
+  conversationId: string | null;
+
+  /**
+   * Por dónde entró el toque: whatsapp_ad (anuncio Click-to-WhatsApp), web (pixel o link
+   * tracker), chat_widget, form, contact_api (alta de contacto con atribución), track_api.
+   */
+  @Column({ name: 'entry_point', type: 'varchar', length: 20, nullable: true })
+  entryPoint: string | null;
+
+  // === Jerarquía del anuncio (para agrupar resultados por campaña) ===
+  // Se llenan desde los parámetros de la URL (campaign_id, adset_id, ad_id, utm_campaign) o, en
+  // anuncios de WhatsApp, desde el `source_id` del referral (ID del anuncio) y la Marketing API.
+  @Column({ name: 'campaign_id', type: 'varchar', length: 100, nullable: true })
+  campaignId: string | null;
+
+  @Column({ name: 'campaign_name', type: 'varchar', length: 255, nullable: true })
+  campaignName: string | null;
+
+  @Column({ name: 'adset_id', type: 'varchar', length: 100, nullable: true })
+  adsetId: string | null;
+
+  @Column({ name: 'adset_name', type: 'varchar', length: 255, nullable: true })
+  adsetName: string | null;
+
+  @Column({ name: 'ad_id', type: 'varchar', length: 100, nullable: true })
+  adId: string | null;
+
+  @Column({ name: 'ad_name', type: 'varchar', length: 255, nullable: true })
+  adName: string | null;
+
   /** Session identifier to group events from the same visit */
   @Column({ name: 'session_id', type: 'varchar', nullable: true })
   sessionId: string | null;
@@ -55,7 +90,7 @@ export class AdEvent {
   @Column({ name: 'click_id', type: 'varchar', nullable: true })
   clickId: string | null;
 
-  /** Type of click ID: fbclid | ctwa_clid | gclid | gbraid | wbraid | msclkid | ttclid | li_fat_id | twclid */
+  /** Type of click ID: fbclid | ctwa_clid (anuncio de WhatsApp) | gclid | gbraid | wbraid | msclkid | ttclid | li_fat_id | twclid */
   @Column({ name: 'click_id_type', type: 'varchar', length: 20, nullable: true })
   clickIdType: string | null;
 

@@ -252,6 +252,7 @@ export class LinkTrackerController {
         landingPage: body.landingPage,
         sessionId: `trk_${code}`,
         allowReferrerOnly: true,
+        entryPoint: 'web',
       },
     );
 

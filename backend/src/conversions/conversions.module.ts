@@ -14,6 +14,7 @@ import { Message } from '../chats/message.entity';
 import { Activity } from '../records/activity.entity';
 import { User } from '../users/user.entity';
 import { ConversionsService } from './conversions.service';
+import { AdCampaignsService } from './ad-campaigns.service';
 import { ContactEventsService } from './contact-events.service';
 import { ConversionsController } from './conversions.controller';
 import { ContactEventsController } from './contact-events.controller';
@@ -33,7 +34,7 @@ import { ConversionDispatchWorker } from './conversion-dispatch.worker';
     TypeOrmModule.forFeature([AdEvent, ConversionEvent, AdPlatform, ConversionLog, ContactEvent, WooHook, Inbox, Conversation, Message, Activity, Tenant, User]),
     BullModule.registerQueue({ name: 'conversion-dispatch' }),
   ],
-  providers: [ConversionsService, ContactEventsService, MetaDispatcher, GoogleDispatcher, TikTokDispatcher, ConversionDispatchWorker, ApiTokenGuard],
+  providers: [ConversionsService, AdCampaignsService, ContactEventsService, MetaDispatcher, GoogleDispatcher, TikTokDispatcher, ConversionDispatchWorker, ApiTokenGuard],
   controllers: [ConversionsController, ContactEventsController, ApiContactEventsController, WooHooksController, LinkTrackerController, GoogleOAuthController, MetaOAuthController],
   exports: [ConversionsService, ContactEventsService],
 })

@@ -1,6 +1,7 @@
 import { Injectable, Logger, BadRequestException, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Not, IsNull, DataSource } from 'typeorm';
+import { withAssignmentContext } from '../common/assignment-context';
 import { ClientRecord } from './record.entity';
 import { Note } from './note.entity';
 import { Activity } from './activity.entity';
@@ -8,6 +9,7 @@ import { EmailUnsubscribe } from '../providers/email-unsubscribe.entity';
 import { WebhooksService } from '../webhooks/webhooks.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ConversionsService } from '../conversions/conversions.service';
+import { ContactEventsService } from '../conversions/contact-events.service';
 import type { AttributionInput } from '../conversions/conversions.service';
 import {
   ATTRIBUTION_FIELD_KEYS,
@@ -46,6 +48,7 @@ export class RecordsService {
     private readonly notificationsService: NotificationsService,
     private readonly conversionsService: ConversionsService,
     private readonly dataSource: DataSource,
+    private readonly contactEventsService: ContactEventsService,
   ) {}
 
   // System field keys that are actual columns in the entity
@@ -106,6 +109,7 @@ export class RecordsService {
     if (data.attribution) {
       await this.conversionsService.trackAttributionForRecord(data.tenantId, saved.id, data.attribution, {
         sessionId: `api_${saved.id}`,
+        entryPoint: 'contact_api',
       });
     }
 
@@ -124,7 +128,16 @@ export class RecordsService {
     const before = await this.recordRepository.findOne({ where: { id } });
     // TypeORM lanza error si el UPDATE queda sin columnas.
     if (Object.keys(data).length > 0) {
-      await this.recordRepository.update(id, data as any);
+      if ('assignedTo' in data || 'assignedTeamId' in data) {
+        // Las conversaciones abiertas del contacto cambian de agente: se deja constancia de quién lo hizo.
+        await withAssignmentContext(
+          this.dataSource,
+          { reason: 'contact_assignment', actorType: actor?.actorId ? 'user' : undefined, actorId: actor?.actorId },
+          (m) => m.getRepository(ClientRecord).update(id, data as any),
+        );
+      } else {
+        await this.recordRepository.update(id, data as any);
+      }
     }
     const updated = await this.recordRepository.findOne({ where: { id } }) as ClientRecord;
     if (updated?.tenantId) {
@@ -132,14 +145,13 @@ export class RecordsService {
       // Log activity for status changes
       if (data.status && before && before.status !== data.status) {
         this.logActivity({ tenantId: updated.tenantId, recordId: id, type: 'status_changed', description: `Estado cambiado de ${before.status} a ${data.status}`, metadata: { from: before.status, to: data.status }, actorId: actor?.actorId, actorName: actor?.actorName }).catch(() => {});
-        // Dispatch conversion event to ad platforms
-        this.conversionsService.dispatchConversion({
+        // Si el estado es una conversión configurada, se registra (atribuida) y se envía a las plataformas.
+        this.contactEventsService.recordStatusConversion({
           tenantId: updated.tenantId,
           recordId: id,
-          triggerType: 'status_changed',
-          triggerValue: data.status,
-          email: updated.email || undefined,
-          phone: updated.phone || undefined,
+          status: data.status,
+          actorId: actor?.actorId,
+          actorName: actor?.actorName,
         }).catch(() => {});
       }
       // Log activity for assignment changes
@@ -865,7 +877,15 @@ export class RecordsService {
     for (let i = 0; i < ids.length; i += BATCH_SIZE) {
       const batch = ids.slice(i, i + BATCH_SIZE);
       if (hasColumnUpdates) {
-        await this.recordRepository.update(batch, columnUpdates);
+        if ('assignedTo' in columnUpdates || 'assignedTeamId' in columnUpdates) {
+          await withAssignmentContext(
+            this.dataSource,
+            { reason: 'contact_assignment', actorType: actorId ? 'user' : undefined, actorId },
+            (m) => m.getRepository(ClientRecord).update(batch, columnUpdates),
+          );
+        } else {
+          await this.recordRepository.update(batch, columnUpdates);
+        }
       }
       if (hasCustomData) {
         // Merge the provided keys into custom_data without clobbering the rest:

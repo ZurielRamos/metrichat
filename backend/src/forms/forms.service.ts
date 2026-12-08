@@ -187,6 +187,7 @@ export class FormsService {
     await this.conversionsService.trackAttributionForRecord(form.tenantId, record.id, attribution, {
       ...requestContext,
       sessionId: `form_${form.id}_${record.id}`,
+      entryPoint: 'form',
     });
 
     // Create conversation in the linked inbox

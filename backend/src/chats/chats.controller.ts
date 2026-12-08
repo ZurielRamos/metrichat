@@ -8,6 +8,7 @@ import { TenantAccessGuard } from '../auth/tenant-access.guard';
 import { Public } from '../auth/public.decorator';
 import { ChatsService, AssignmentFilter } from './chats.service';
 import { WebhookForwarderService } from './webhook-forwarder.service';
+import { handleMetaWebhook } from './meta-webhook.handler';
 import { ConversationAccessGuard, ConversationAccessService } from './conversation-access';
 import { TenantResourceService } from '../auth/tenant-resource.guard';
 import { AuthOnly, TenantRefs, TenantResource, TenantResourceGuard } from '../auth/tenant-resource.guard';
@@ -432,13 +433,13 @@ export class ChatsController {
   @Post('conversations/:id/bot-reactivate')
   @TenantResource('conversation')
   reactivateBot(@Param('id') id: string, @Req() req: any) {
-    return this.chatsService.reactivateBot(id, req.user?.name || req.user?.email);
+    return this.chatsService.reactivateBot(id, req.user?.name || req.user?.email, req.user?.id);
   }
 
   @Put('conversations/:id/status')
   @TenantResource('conversation')
   updateConversationStatus(@Param('id') id: string, @Body() body: { status: string }, @Req() req: any) {
-    return this.chatsService.updateConversationStatus(id, body.status, req.user?.name || req.user?.email);
+    return this.chatsService.updateConversationStatus(id, body.status, req.user?.name || req.user?.email, req.user?.id);
   }
 
   /**
@@ -471,7 +472,7 @@ export class ChatsController {
   @Post('conversations/:id/bot-pause')
   @TenantResource('conversation')
   pauseBot(@Param('id') id: string, @Req() req: any) {
-    return this.chatsService.pauseBot(id, req.user?.name || req.user?.email);
+    return this.chatsService.pauseBot(id, req.user?.name || req.user?.email, req.user?.id);
   }
 
   @Delete('conversations/:id')
@@ -629,20 +630,14 @@ export class WebhookController {
     }
   }
 
-  // Meta webhook events
+  // Meta webhook events (firma, reenvío de cuentas de desarrollo y procesamiento: ver meta-webhook.handler)
   @Post('meta')
-  async handleWebhook(@Body() body: any, @Res() res: Response) {
-    // Always respond 200 immediately — process async
-    res.status(200).send('EVENT_RECEIVED');
-    try {
-      // If this webhook belongs to a dev tenant, forward it and skip local processing
-      const forwarded = await this.webhookForwarder.forwardIfDev(body);
-      if (forwarded) return;
-
-      await this.chatsService.handleWebhook(body);
-    } catch (error) {
-      console.error('[Webhook] Processing error:', error);
-    }
+  async handleWebhook(@Req() req: any, @Body() body: any, @Res() res: Response) {
+    await handleMetaWebhook(req, body, res, {
+      getConfig: (key) => this.configService.get<string>(key),
+      routeDevEntries: (b) => this.webhookForwarder.routeDevEntries(b),
+      processLocally: (b) => this.chatsService.handleWebhook(b),
+    });
   }
 
   // Evolution API webhook events

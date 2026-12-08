@@ -151,12 +151,15 @@ export class RecordsController {
   @Put('bulk')
 
   @TenantRefs({ kind: 'record', in: 'body', field: 'ids', many: true })
-  bulkUpdate(@Body() body: { ids?: string[]; filters?: Array<{ field: string; operator: string; value: string }>; tenantId?: string; assignedTo?: string; assignedTeamId?: string; updates: Partial<{ status: string; assignedTo: string | null; assignedTeamId: string | null; tags: string[]; customData: Record<string, any> }>; actorId?: string; actorName?: string }) {
+  bulkUpdate(@Body() body: { ids?: string[]; filters?: Array<{ field: string; operator: string; value: string }>; tenantId?: string; assignedTo?: string; assignedTeamId?: string; updates: Partial<{ status: string; assignedTo: string | null; assignedTeamId: string | null; tags: string[]; customData: Record<string, any> }>; actorId?: string; actorName?: string }, @Req() req: any) {
+    // El autor sale de la sesión, no del cuerpo: queda en el historial de actividades y de asignaciones.
+    const actorId: string | undefined = req.user?.id;
+    const actorName: string | undefined = req.user?.name;
     if (body.ids && body.ids.length > 0) {
-      return this.recordsService.bulkUpdate(body.ids, body.updates, body.actorId, body.actorName);
+      return this.recordsService.bulkUpdate(body.ids, body.updates, actorId, actorName);
     }
     // Filter-based bulk update
-    return this.recordsService.bulkUpdateByFilter(body.tenantId!, body.updates, body.filters, body.assignedTo, body.assignedTeamId, body.actorId, body.actorName);
+    return this.recordsService.bulkUpdateByFilter(body.tenantId!, body.updates, body.filters, body.assignedTo, body.assignedTeamId, actorId, actorName);
   }
 
   @Delete('bulk')

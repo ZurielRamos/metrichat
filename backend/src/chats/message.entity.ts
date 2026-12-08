@@ -13,6 +13,10 @@ import { User } from '../users/user.entity';
 
 @Entity('messages')
 @Index(['conversationId', 'createdAt'])
+// Reportes por cuenta y rango de fechas sin recorrer conversaciones ni canales.
+@Index('idx_messages_tenant_created', ['tenantId', 'createdAt'])
+// Actividad por agente (solo mensajes escritos por una persona de la plataforma).
+@Index('idx_messages_tenant_sender_created', ['tenantId', 'senderId', 'createdAt'], { where: '"sender_id" IS NOT NULL' })
 // Sincronización incremental de la app móvil (mensajes nuevos y cambios de estado).
 @Index(['updatedAt'])
 // Idempotencia de envíos: un mismo clientMessageId no puede crear dos mensajes.
@@ -26,6 +30,21 @@ export class Message {
 
   @Column({ name: 'conversation_id', type: 'uuid' })
   conversationId: string;
+
+  /** Cuenta dueña del mensaje. La rellena un trigger desde la conversación (migración 014). */
+  @Column({ name: 'tenant_id', type: 'uuid', nullable: true, insert: false, update: false })
+  tenantId: string | null;
+
+  /**
+   * Solo respuestas (salientes que contestan al contacto): cuánto tardaron desde que el contacto
+   * quedó esperando. Null si nadie esperaba (mensaje de seguimiento) o no es una respuesta.
+   */
+  @Column({ name: 'reply_latency_ms', type: 'integer', nullable: true, insert: false, update: false })
+  replyLatencyMs: number | null;
+
+  /** Quién envió la respuesta: agent | app | bot | flow | automation. Null si no es una respuesta. */
+  @Column({ name: 'responder_kind', type: 'varchar', length: 20, nullable: true, insert: false, update: false })
+  responderKind: string | null;
 
   @ManyToOne(() => Conversation, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'conversation_id' })

@@ -39,6 +39,16 @@ export const ConversationItem = memo(function ConversationItem({
     return d.toLocaleDateString([], { day: "numeric", month: "short" });
   }, [conv.lastMessageAt]);
 
+  // La automatización está pausada en esta conversación: la atiende una persona.
+  const humanChip = conv.botStatus === "handed_off" && (
+    <span
+      title="La automatización está pausada: la atiende una persona. Actívala desde el menú de la conversación."
+      className="ml-1 text-[9px] px-1.5 py-0 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300 font-medium whitespace-nowrap"
+    >
+      Atención humana
+    </span>
+  );
+
   return (
     <button
       onClick={() => onClick(conv)}
@@ -64,6 +74,7 @@ export const ConversationItem = memo(function ConversationItem({
             {conv.inbox.channel === "instagram" && <InstagramIcon className="h-2.5 w-2.5 text-pink-500" />}
             {conv.inbox.channel === "form" && <FormIcon className="h-2.5 w-2.5 text-purple-500" />}
             {conv.inbox.name}
+            {humanChip}
             {conv.lastMessageSource === "campaign" && (
               <span className="inline-flex items-center gap-0.5 px-1.5 py-0 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 text-[9px] font-medium ml-1">
                 <Megaphone className="h-2.5 w-2.5" />
@@ -75,9 +86,7 @@ export const ConversationItem = memo(function ConversationItem({
         <div className="flex items-center justify-between">
           <p className="text-sm font-medium text-foreground truncate">{displayName}</p>
           <div className="flex items-center gap-1.5 shrink-0 ml-2">
-            {conv.botStatus === "handed_off" && (
-              <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300 font-medium">Agente</span>
-            )}
+            {!conv.inbox && humanChip}
             {normalizeConvStatus(conv.status) === "resolved" && (
               <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-300 font-medium">Resuelta</span>
             )}

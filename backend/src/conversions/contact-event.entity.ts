@@ -12,6 +12,8 @@ import { ClientRecord } from '../records/record.entity';
 @Entity('contact_events')
 @Index(['tenantId', 'recordId', 'createdAt'])
 @Index(['tenantId', 'type'])
+@Index('idx_contact_events_ad_event', ['adEventId'])
+@Index('idx_contact_events_conversation', ['conversationId'])
 export class ContactEvent {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -56,6 +58,28 @@ export class ContactEvent {
 
   @Column({ name: 'actor_name', type: 'varchar', nullable: true })
   actorName: string | null;
+
+  // === Atribución (se resuelve al registrar la conversión, no al enviarla) ===
+
+  /** Toque (AdEvent) al que se atribuye esta conversión; null si no hubo toque en la ventana. */
+  @Column({ name: 'ad_event_id', type: 'uuid', nullable: true })
+  adEventId: string | null;
+
+  /** Conversación en la que ocurrió (la indicada, la del toque o la más reciente del contacto). */
+  @Column({ name: 'conversation_id', type: 'uuid', nullable: true })
+  conversationId: string | null;
+
+  /** Agente al que se acredita: quien atendía la conversación o quien la registró. */
+  @Column({ name: 'agent_id', type: 'uuid', nullable: true })
+  agentId: string | null;
+
+  /** Modelo usado: last_paid_touch (último toque pagado dentro de la ventana de su plataforma). */
+  @Column({ name: 'attribution_model', type: 'varchar', length: 30, nullable: true })
+  attributionModel: string | null;
+
+  /** Por qué ganó ese toque: paid_touch | organic_touch | no_touch. */
+  @Column({ name: 'attribution_reason', type: 'varchar', length: 30, nullable: true })
+  attributionReason: string | null;
 
   /** Whether this event was dispatched to ad platforms */
   @Column({ type: 'boolean', default: false })

@@ -7,6 +7,8 @@ export interface MetaSendParams {
   testEventCode?: string;
   eventName: string;
   eventTime: number;
+  /** ID estable para que Meta deduplique reintentos (y el mismo evento enviado desde el pixel). */
+  eventId?: string;
   fbc?: string;
   fbp?: string;
   clickId?: string;
@@ -16,6 +18,22 @@ export interface MetaSendParams {
   userAgent?: string;
   value?: number;
   currency?: string;
+}
+
+/** Conversión de una conversación iniciada desde un anuncio Click-to-WhatsApp. */
+export interface MetaBusinessMessagingParams {
+  datasetId: string;
+  accessToken: string;
+  wabaId: string;
+  ctwaClid: string;
+  eventName: string;
+  eventTime: number;
+  eventId?: string;
+  email?: string;
+  phone?: string;
+  value?: number;
+  currency?: string;
+  testEventCode?: string;
 }
 
 export interface MetaSendResult {
@@ -55,7 +73,7 @@ export class MetaDispatcher {
       event_name: params.eventName,
       event_time: params.eventTime,
       action_source: 'website',
-      event_id: `${params.eventName}_${params.eventTime}_${Math.random().toString(36).slice(2, 10)}`,
+      event_id: params.eventId || `${params.eventName}_${params.eventTime}_${Math.random().toString(36).slice(2, 10)}`,
       user_data: userData,
     };
 
@@ -66,6 +84,64 @@ export class MetaDispatcher {
       };
     }
 
+    return this.post(params.pixelId, params.accessToken, eventData, params.testEventCode, params.eventName);
+  }
+
+  /**
+   * Conversión de un anuncio Click-to-WhatsApp (Conversions API for Business Messaging).
+   * Va al dataset del WABA con `action_source: business_messaging` y el `ctwa_clid` del anuncio;
+   * así Meta la atribuye al anuncio exacto que abrió la conversación.
+   * https://developers.facebook.com/docs/marketing-api/conversions-api/business-messaging
+   */
+  async sendBusinessMessaging(params: MetaBusinessMessagingParams): Promise<MetaSendResult> {
+    const userData: Record<string, any> = {
+      whatsapp_business_account_id: params.wabaId,
+      ctwa_clid: params.ctwaClid,
+    };
+    if (params.email) userData.em = [this.hash(params.email.toLowerCase().trim())];
+    if (params.phone) userData.ph = [this.hash(this.normalizePhone(params.phone))];
+    const eventData: Record<string, any> = {
+      event_name: params.eventName,
+      event_time: params.eventTime,
+      action_source: 'business_messaging',
+      messaging_channel: 'whatsapp',
+      user_data: userData,
+    };
+    if (params.eventId) eventData.event_id = params.eventId;
+    if (params.value !== undefined && params.value !== null) {
+      eventData.custom_data = { value: params.value, currency: params.currency || 'COP' };
+    }
+    return this.post(params.datasetId, params.accessToken, eventData, params.testEventCode, params.eventName);
+  }
+
+  /**
+   * Dataset del WABA para la Conversions API. El POST devuelve el existente si ya hay uno, así
+   * que sirve para obtenerlo o crearlo. Requiere el permiso whatsapp_business_manage_events.
+   */
+  async getWhatsAppDatasetId(wabaId: string, accessToken: string): Promise<{ id: string | null; error?: string }> {
+    try {
+      const res = await fetch(
+        `https://graph.facebook.com/v21.0/${encodeURIComponent(wabaId)}/dataset`,
+        { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` } },
+      );
+      const body: any = await res.json().catch(() => null);
+      const id = body?.id ?? body?.dataset_id ?? body?.data?.[0]?.id ?? null;
+      if (res.ok && id) return { id: String(id) };
+      return { id: null, error: body?.error?.message || `HTTP ${res.status}` };
+    } catch (error) {
+      return { id: null, error: String(error) };
+    }
+  }
+
+  private async post(
+    datasetId: string,
+    accessToken: string,
+    eventData: Record<string, any>,
+    testEventCode: string | undefined,
+    eventName: string,
+  ): Promise<MetaSendResult> {
+    const url = `https://graph.facebook.com/v21.0/${datasetId}/events`;
+    const params = { accessToken, testEventCode, eventName, pixelId: datasetId };
     const body: Record<string, any> = {
       data: [eventData],
     };

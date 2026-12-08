@@ -90,6 +90,39 @@ export interface TrackEventParams {
   ipAddress?: string;
   userAgent?: string;
   metadata?: Record<string, any>;
+  conversationId?: string;
+  entryPoint?: string;
+  campaignId?: string;
+  campaignName?: string;
+  adsetId?: string;
+  adsetName?: string;
+  adId?: string;
+  adName?: string;
+}
+
+/** Plataformas de pago: sus toques ganan la atribución frente a los orgánicos o directos. */
+export const PAID_PLATFORMS = ['meta', 'google', 'tiktok', 'linkedin', 'twitter', 'microsoft'];
+
+/** Resultado de atribuir una conversión a un toque. */
+export interface AttributionResult {
+  adEvent: AdEvent | null;
+  model: 'last_paid_touch';
+  reason: 'paid_touch' | 'organic_touch' | 'no_touch';
+}
+
+/** ID estable de una conversión para que la plataforma deduplique reintentos. */
+export function conversionEventIdFor(contactEventId: string, ruleId: string): string {
+  return `ce_${contactEventId}_${ruleId}`;
+}
+
+/** Campaña que se muestra en el contacto: nombre real, utm_campaign o, al menos, el ID del anuncio. */
+export function touchCampaignLabel(ev: Pick<AdEvent, 'campaignName' | 'utmCampaign' | 'adId'>): string | null {
+  return ev.campaignName || ev.utmCampaign || (ev.adId ? `Anuncio ${ev.adId}` : null);
+}
+
+/** Corta un texto a la longitud de su columna (o null si viene vacío). */
+function clip(v: unknown, max: number): string | null {
+  return typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null;
 }
 
 @Injectable()
@@ -145,11 +178,25 @@ export class ConversionsService {
       ipAddress: params.ipAddress || null,
       userAgent: params.userAgent || null,
       metadata: params.metadata || null,
+      conversationId: params.conversationId || null,
+      entryPoint: params.entryPoint || null,
+      campaignId: clip(params.campaignId, 100),
+      campaignName: clip(params.campaignName, 255),
+      adsetId: clip(params.adsetId, 100),
+      adsetName: clip(params.adsetName, 255),
+      adId: clip(params.adId, 100),
+      adName: clip(params.adName, 255),
       status: 'active',
       expiresAt,
     });
 
     const saved = await this.adEventRepo.save(adEvent);
+    // Nombre de anuncio, conjunto y campaña: en segundo plano, nunca bloquea el webhook.
+    if (saved.platform === 'meta' && saved.adId && (!saved.campaignId || !saved.adName)) {
+      this.enrichMetaAdHierarchy(saved).catch((err) =>
+        this.logger.warn(`No se pudo completar la campaña del anuncio ${saved.adId}: ${err?.message || err}`),
+      );
+    }
 
     // Si el evento ya viene ligado a un contacto, reflejar el touch en el contacto.
     if (saved.recordId) {
@@ -200,7 +247,7 @@ export class ConversionsService {
         adEvent.platform,
         adEvent.id,
         adEvent.utmMedium,
-        adEvent.utmCampaign,
+        touchCampaignLabel(adEvent),
         adEvent.utmContent,
         adEvent.utmTerm,
         adEvent.clickId,
@@ -219,7 +266,7 @@ export class ConversionsService {
     tenantId: string,
     recordId: string,
     attribution: AttributionInput | null | undefined,
-    context: { ipAddress?: string; userAgent?: string; sessionId?: string } = {},
+    context: { ipAddress?: string; userAgent?: string; sessionId?: string; entryPoint?: string } = {},
   ): Promise<AdEvent | null> {
     if (!hasAttributionData(attribution)) return null;
     try {
@@ -239,6 +286,7 @@ export class ConversionsService {
         ipAddress: context.ipAddress,
         userAgent: context.userAgent,
         sessionId: context.sessionId,
+        entryPoint: context.entryPoint,
       });
     } catch (err: any) {
       this.logger.error(`No se pudo registrar atribución para el contacto ${recordId}: ${err?.message || err}`);
@@ -249,7 +297,7 @@ export class ConversionsService {
   /**
    * Detect platform from URL params and create the appropriate event.
    */
-  async trackFromUrlParams(tenantId: string, params: Record<string, string>, context: { ipAddress?: string; userAgent?: string; referrer?: string; landingPage?: string; recordId?: string; sessionId?: string; allowReferrerOnly?: boolean }): Promise<AdEvent | null> {
+  async trackFromUrlParams(tenantId: string, params: Record<string, string>, context: { ipAddress?: string; userAgent?: string; referrer?: string; landingPage?: string; recordId?: string; sessionId?: string; allowReferrerOnly?: boolean; entryPoint?: string; conversationId?: string }): Promise<AdEvent | null> {
     let platform = 'direct';
     let referrerSource: { source: string; medium: string } | null = null;
     let clickId: string | null = null;
@@ -342,6 +390,12 @@ export class ConversionsService {
       ipAddress: context.ipAddress,
       userAgent: context.userAgent,
       metadata,
+      entryPoint: context.entryPoint,
+      conversationId: context.conversationId,
+      campaignId,
+      campaignName: params.utm_campaign,
+      adsetId,
+      adId,
     });
   }
 
@@ -492,9 +546,51 @@ export class ConversionsService {
   // DISPATCH CONVERSIONS
   // ============================
 
+  // ============================
+  // ATRIBUCIÓN
+  // ============================
+
   /**
-   * Called when a contact reaches a conversion milestone (e.g., status changed to "venta").
-   * Finds matching conversion events, active ad events, and dispatches to platforms.
+   * Toques del contacto que pueden acreditarse una conversión ocurrida en `at`: anteriores a ella
+   * y con la ventana de su plataforma aún abierta en ese momento. No importa si ya se usaron para
+   * otra conversión (un mismo anuncio puede traer un Lead y luego una Compra). Más recientes primero.
+   */
+  async getTouchesInWindow(tenantId: string, recordId: string, at: Date = new Date()): Promise<AdEvent[]> {
+    return this.adEventRepo
+      .createQueryBuilder('ae')
+      .where('ae.tenant_id = :tenantId', { tenantId })
+      .andWhere('ae.record_id = :recordId', { recordId })
+      .andWhere('ae.created_at <= :at', { at })
+      .andWhere('ae.expires_at > :at', { at })
+      .andWhere("ae.status <> 'orphan'")
+      .orderBy('ae.created_at', 'DESC')
+      .getMany();
+  }
+
+  /**
+   * Modelo «último toque pagado»: gana el toque de anuncio más reciente dentro de su ventana; si no
+   * hay ninguno, el último toque orgánico o directo; si no hay toques, la conversión queda sin
+   * atribución (orgánica).
+   */
+  async resolveAttribution(tenantId: string, recordId: string, at: Date = new Date()): Promise<AttributionResult> {
+    const touches = await this.getTouchesInWindow(tenantId, recordId, at);
+    const paid = touches.find((t) => PAID_PLATFORMS.includes(t.platform));
+    if (paid) return { adEvent: paid, model: 'last_paid_touch', reason: 'paid_touch' };
+    if (touches[0]) return { adEvent: touches[0], model: 'last_paid_touch', reason: 'organic_touch' };
+    return { adEvent: null, model: 'last_paid_touch', reason: 'no_touch' };
+  }
+
+  // ============================
+  // DISPATCH CONVERSIONS
+  // ============================
+
+  /**
+   * Envía una conversión a las plataformas configuradas en las reglas que coinciden con el disparador.
+   *
+   * Por cada regla y plataforma deja una fila en `conversion_logs`: `queued` (se encoló) o `skipped`
+   * con el motivo. Así siempre se puede ver por qué una conversión llegó o no a cada plataforma.
+   * Cada plataforma usa su propio último toque: el toque atribuido si es de esa plataforma, o el más
+   * reciente de esa plataforma dentro de la ventana.
    */
   async dispatchConversion(params: {
     tenantId: string;
@@ -504,11 +600,17 @@ export class ConversionsService {
     value?: number;
     email?: string;
     phone?: string;
+    /** Conversión registrada (ContactEvent). Sin ella el envío no se deduplica (pruebas manuales). */
+    contactEventId?: string;
+    /** Toque atribuido a la conversión (se prefiere para su plataforma). */
+    attributedAdEventId?: string | null;
+    /** Momento de la conversión; por defecto ahora. */
+    occurredAt?: Date;
   }): Promise<ConversionLog[]> {
     const logs: ConversionLog[] = [];
+    const occurredAt = params.occurredAt ?? new Date();
 
-    // 1. Find matching conversion events for this tenant + trigger
-    const conversionEvents = await this.conversionEventRepo.find({
+    const rules = await this.conversionEventRepo.find({
       where: {
         tenantId: params.tenantId,
         triggerType: params.triggerType,
@@ -516,242 +618,169 @@ export class ConversionsService {
         isActive: true,
       },
     });
+    if (rules.length === 0) return logs;
 
-    if (conversionEvents.length === 0) return logs;
+    const [touches, connected] = await Promise.all([
+      this.getTouchesInWindow(params.tenantId, params.recordId, occurredAt),
+      this.adPlatformRepo.find({ where: { tenantId: params.tenantId, isActive: true } }),
+    ]);
 
-    // 2. Get active ad events for this record
-    const adEvents = await this.getActiveEventsForRecord(params.recordId);
-    if (adEvents.length === 0) return logs;
+    for (const rule of rules) {
+      for (const platform of rule.platforms || []) {
+        const touch =
+          touches.find((t) => t.id === params.attributedAdEventId && t.platform === platform) ??
+          touches.find((t) => t.platform === platform) ??
+          null;
+        const isWhatsAppAd = platform === 'meta' && touch?.clickIdType === 'ctwa_clid';
+        const credentials = connected.find((p) => p.platform === platform) ?? null;
 
-    // 3. Get connected platforms for this tenant
-    const platforms = await this.adPlatformRepo.find({
-      where: { tenantId: params.tenantId, isActive: true },
-    });
+        let skipReason: string | null = null;
+        if (!touch) skipReason = 'no_touch';
+        else if (!isWhatsAppAd && !credentials) skipReason = 'no_platform_connected';
 
-    if (platforms.length === 0) return logs;
+        const value = params.value ?? (rule.defaultValue != null ? Number(rule.defaultValue) : null);
+        const log = await this.upsertDispatchLog({
+          tenantId: params.tenantId,
+          recordId: params.recordId,
+          contactEventId: params.contactEventId ?? null,
+          adEventId: touch?.id ?? null,
+          conversionEventId: rule.id,
+          adPlatformId: isWhatsAppAd ? null : credentials?.id ?? null,
+          platform,
+          eventName: this.platformEventName(platform, rule),
+          eventId: params.contactEventId
+            ? conversionEventIdFor(params.contactEventId, rule.id)
+            : `cv_${params.recordId}_${rule.id}_${occurredAt.getTime()}`,
+          status: skipReason ? 'skipped' : 'queued',
+          skipReason,
+          value: rule.includeValue || value != null ? value : null,
+          currency: rule.currency,
+        });
+        logs.push(log);
+        if (skipReason || log.status === 'success') continue;
 
-    // 4. For each conversion event, queue dispatch jobs
-    for (const convEvent of conversionEvents) {
-      for (const platformName of convEvent.platforms) {
-        const platformConfig = platforms.find((p) => p.platform === platformName);
-        if (!platformConfig) continue;
-
-        // Find the best ad event for this platform (most recent, non-expired)
-        const matchingAdEvent = adEvents.find((ae) => ae.platform === platformName);
-        if (!matchingAdEvent) continue;
-
-        // Queue the dispatch job with retry
         await this.dispatchQueue.add(
-          `dispatch-${platformName}`,
+          `dispatch-${platform}`,
           {
+            logId: log.id,
             tenantId: params.tenantId,
             recordId: params.recordId,
-            conversionEventId: convEvent.id,
-            adEventId: matchingAdEvent.id,
-            adPlatformId: platformConfig.id,
-            platform: platformName,
+            conversionEventId: rule.id,
+            adEventId: touch!.id,
+            adPlatformId: log.adPlatformId,
+            platform,
             email: params.email,
             phone: params.phone,
-            value: params.value ?? (convEvent.defaultValue ? Number(convEvent.defaultValue) : undefined),
+            value: log.value != null ? Number(log.value) : undefined,
+            eventTime: Math.floor(occurredAt.getTime() / 1000),
+            eventId: log.eventId!,
           },
           {
+            // Mismo jobId que el log: si la conversión se reprocesa no se encola dos veces.
+            jobId: log.id,
             attempts: 3,
             backoff: { type: 'exponential', delay: 5000 }, // 5s, 10s, 20s
             removeOnComplete: 100,
             removeOnFail: 500,
           },
         );
-
-        this.logger.log(`[Dispatch] Queued conversion to ${platformName} for record ${params.recordId}`);
+        this.logger.log(`[Dispatch] Conversión encolada a ${platform} (contacto ${params.recordId}, log ${log.id})`);
       }
     }
-
     return logs;
   }
 
-  private async dispatchToMeta(
-    params: { tenantId: string; recordId: string; email?: string; phone?: string },
-    convEvent: ConversionEvent,
-    adEvent: AdEvent,
-    platform: AdPlatform,
-    value?: number,
-  ): Promise<ConversionLog> {
-    const result = await this.metaDispatcher.send({
-      pixelId: platform.credentials.pixelId,
-      accessToken: platform.credentials.accessToken,
-      testEventCode: platform.credentials.testEventCode,
-      eventName: convEvent.metaEventName || 'Lead',
-      eventTime: Math.floor(Date.now() / 1000),
-      fbc: adEvent.fbc || undefined,
-      fbp: adEvent.fbp || undefined,
-      clickId: adEvent.clickId || undefined,
-      email: params.email,
-      phone: params.phone,
-      ipAddress: adEvent.ipAddress || undefined,
-      userAgent: adEvent.userAgent || undefined,
-      value: value,
-      currency: convEvent.currency,
-    });
-
-    const log = this.conversionLogRepo.create({
-      tenantId: params.tenantId,
-      recordId: params.recordId,
-      adEventId: adEvent.id,
-      conversionEventId: convEvent.id,
-      adPlatformId: platform.id,
-      platform: 'meta',
-      eventName: convEvent.metaEventName || 'Lead',
-      status: result.success ? 'success' : 'failed',
-      httpStatus: result.httpStatus,
-      responseBody: result.responseBody,
-      errorMessage: result.error || null,
-      value: value || null,
-      currency: convEvent.currency,
-    });
-
-    if (result.success) {
-      await this.adPlatformRepo.update(platform.id, {
-        lastSentAt: new Date(),
-        totalSent: () => 'total_sent + 1',
-      } as any);
-    }
-
-    return this.conversionLogRepo.save(log);
+  private platformEventName(platform: string, rule: ConversionEvent): string {
+    if (platform === 'meta') return rule.metaEventName || 'Lead';
+    if (platform === 'tiktok') return rule.tiktokEventName || 'CompletePayment';
+    if (platform === 'google') return rule.googleConversionAction || rule.name;
+    return rule.name;
   }
 
-  private async dispatchToGoogle(
-    params: { tenantId: string; recordId: string; email?: string; phone?: string },
-    convEvent: ConversionEvent,
-    adEvent: AdEvent,
-    platform: AdPlatform,
-    value?: number,
-  ): Promise<ConversionLog> {
-    // Check if token needs refresh
-    let accessToken = platform.credentials.accessToken;
-    if (platform.credentials.expiresAt && new Date(platform.credentials.expiresAt) < new Date()) {
-      // Token expired, try to refresh
-      const refreshed = await this.refreshGoogleToken(platform);
-      if (refreshed) accessToken = refreshed;
-    }
-
-    const result = await this.googleDispatcher.send({
-      accessToken,
-      developerToken: platform.credentials.developerToken,
-      customerId: platform.credentials.customerId,
-      eventName: convEvent.googleConversionAction || 'purchase',
-      eventTime: Math.floor(Date.now() / 1000),
-      gclid: adEvent.clickId || undefined,
-      email: params.email,
-      phone: params.phone,
-      value,
-      currency: convEvent.currency,
-    });
-
-    const log = this.conversionLogRepo.create({
-      tenantId: params.tenantId,
-      recordId: params.recordId,
-      adEventId: adEvent.id,
-      conversionEventId: convEvent.id,
-      adPlatformId: platform.id,
-      platform: 'google',
-      eventName: convEvent.name,
-      status: result.success ? 'success' : 'failed',
-      httpStatus: result.httpStatus,
-      responseBody: result.responseBody,
-      errorMessage: result.error || null,
-      value: value || null,
-      currency: convEvent.currency,
-    });
-
-    if (result.success) {
-      await this.adPlatformRepo.update(platform.id, {
-        lastSentAt: new Date(),
-        totalSent: () => 'total_sent + 1',
-      } as any);
-    }
-
-    return this.conversionLogRepo.save(log);
-  }
-
-  private async refreshGoogleToken(platform: AdPlatform): Promise<string | null> {
-    if (!platform.credentials?.refreshToken) return null;
-    const clientId = process.env.GOOGLE_ADS_CLIENT_ID || '';
-    const clientSecret = process.env.GOOGLE_ADS_CLIENT_SECRET || '';
-    if (!clientId || !clientSecret) return null;
-
-    try {
-      const response = await fetch('https://oauth2.googleapis.com/token', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-          refresh_token: platform.credentials.refreshToken,
-          client_id: clientId,
-          client_secret: clientSecret,
-          grant_type: 'refresh_token',
-        }),
+  /**
+   * Crea la fila del envío o, si la conversión ya tenía una para esa regla y plataforma, la
+   * reutiliza (no se reenvía lo que ya llegó). Sin contactEventId siempre crea una fila nueva.
+   */
+  private async upsertDispatchLog(data: Partial<ConversionLog>): Promise<ConversionLog> {
+    if (data.contactEventId) {
+      const existing = await this.conversionLogRepo.findOne({
+        where: { contactEventId: data.contactEventId, conversionEventId: data.conversionEventId!, platform: data.platform! },
       });
-      const tokens = await response.json();
-      if (!tokens.access_token) return null;
-
-      await this.adPlatformRepo.update(platform.id, {
-        credentials: {
-          ...platform.credentials,
-          accessToken: tokens.access_token,
-          expiresAt: new Date(Date.now() + (tokens.expires_in || 3600) * 1000).toISOString(),
-        },
-      } as any);
-
-      return tokens.access_token;
-    } catch {
-      return null;
+      if (existing) {
+        if (existing.status === 'success') return existing;
+        Object.assign(existing, data);
+        return this.conversionLogRepo.save(existing);
+      }
     }
+    return this.conversionLogRepo.save(this.conversionLogRepo.create(data));
   }
 
-  private async dispatchToTikTok(
-    params: { tenantId: string; recordId: string; email?: string; phone?: string },
-    convEvent: ConversionEvent,
-    adEvent: AdEvent,
-    platform: AdPlatform,
-    value?: number,
-  ): Promise<ConversionLog> {
-    const result = await this.tiktokDispatcher.send({
-      pixelCode: platform.credentials.pixelCode,
-      accessToken: platform.credentials.accessToken,
-      eventName: convEvent.tiktokEventName || 'CompletePayment',
-      eventTime: Math.floor(Date.now() / 1000),
-      ttclid: adEvent.clickId || undefined,
-      email: params.email,
-      phone: params.phone,
-      ipAddress: adEvent.ipAddress || undefined,
-      userAgent: adEvent.userAgent || undefined,
-      value,
-      currency: convEvent.currency,
-    });
+  // ============================
+  // CAMPAÑA DEL ANUNCIO (Meta Marketing API)
+  // ============================
 
-    const log = this.conversionLogRepo.create({
-      tenantId: params.tenantId,
-      recordId: params.recordId,
-      adEventId: adEvent.id,
-      conversionEventId: convEvent.id,
-      adPlatformId: platform.id,
-      platform: 'tiktok',
-      eventName: convEvent.tiktokEventName || 'CompletePayment',
-      status: result.success ? 'success' : 'failed',
-      httpStatus: result.httpStatus,
-      responseBody: result.responseBody,
-      errorMessage: result.error || null,
-      value: value || null,
-      currency: convEvent.currency,
-    });
+  /**
+   * Completa nombre de anuncio, conjunto y campaña de un toque de Meta a partir del ID del anuncio.
+   * Primero reutiliza lo ya conocido de otro toque del mismo anuncio; si no, consulta la Marketing
+   * API con el token de Meta Ads conectado en la cuenta (permiso ads_management). Sin token, se
+   * queda solo con el ID del anuncio.
+   */
+  async enrichMetaAdHierarchy(adEvent: AdEvent): Promise<void> {
+    if (!adEvent.adId) return;
+    const known = await this.adEventRepo
+      .createQueryBuilder('ae')
+      .where('ae.tenant_id = :tenantId AND ae.ad_id = :adId', { tenantId: adEvent.tenantId, adId: adEvent.adId })
+      .andWhere('ae.campaign_id IS NOT NULL AND ae.id <> :id', { id: adEvent.id })
+      .orderBy('ae.created_at', 'DESC')
+      .getOne();
+    let patch: Partial<AdEvent> | null = known
+      ? {
+          adName: known.adName,
+          adsetId: known.adsetId,
+          adsetName: known.adsetName,
+          campaignId: known.campaignId,
+          campaignName: known.campaignName,
+        }
+      : null;
 
-    if (result.success) {
-      await this.adPlatformRepo.update(platform.id, {
-        lastSentAt: new Date(),
-        totalSent: () => 'total_sent + 1',
-      } as any);
+    if (!patch) {
+      const platform = await this.adPlatformRepo.findOne({
+        where: { tenantId: adEvent.tenantId, platform: 'meta', isActive: true },
+      });
+      const token = platform?.credentials?.accessToken;
+      if (!token) return;
+      const url =
+        `https://graph.facebook.com/v21.0/${encodeURIComponent(adEvent.adId)}` +
+        `?fields=name,adset{id,name},campaign{id,name}&access_token=${encodeURIComponent(token)}`;
+      const res = await fetch(url);
+      const body: any = await res.json().catch(() => null);
+      if (!res.ok || !body) {
+        throw new Error(body?.error?.message || `HTTP ${res.status}`);
+      }
+      patch = {
+        adName: clip(body.name, 255),
+        adsetId: clip(body.adset?.id, 100),
+        adsetName: clip(body.adset?.name, 255),
+        campaignId: clip(body.campaign?.id, 100),
+        campaignName: clip(body.campaign?.name, 255),
+      };
     }
-
-    return this.conversionLogRepo.save(log);
+    // Solo se completa lo que falta; no se pisa lo que llegó por la URL.
+    const update: Partial<AdEvent> = {};
+    for (const key of ['adName', 'adsetId', 'adsetName', 'campaignId', 'campaignName'] as const) {
+      if (!adEvent[key] && patch[key]) (update as any)[key] = patch[key];
+    }
+    if (Object.keys(update).length === 0) return;
+    await this.adEventRepo.update(adEvent.id, update);
+    // El contacto guardó la campaña al recibir el toque; se actualiza con el nombre real.
+    const label = touchCampaignLabel({ ...adEvent, ...update });
+    await this.adEventRepo.manager.query(
+      `UPDATE clients SET
+         first_touch_campaign = CASE WHEN first_ad_event_id = $1 THEN $2 ELSE first_touch_campaign END,
+         last_touch_campaign = CASE WHEN last_ad_event_id = $1 THEN $2 ELSE last_touch_campaign END
+       WHERE tenant_id = $3 AND (first_ad_event_id = $1 OR last_ad_event_id = $1)`,
+      [adEvent.id, label, adEvent.tenantId],
+    );
   }
 
   /**
@@ -811,7 +840,7 @@ export class ConversionsService {
    * then link the AdEvent to the record if found.
    * Returns the platform name if linked, or null if not.
    */
-  async matchAndLinkTrackingCode(tenantId: string, messageContent: string, recordId: string): Promise<string | null> {
+  async matchAndLinkTrackingCode(tenantId: string, messageContent: string, recordId: string, conversationId?: string): Promise<string | null> {
     // Get tenant config to know the code pattern
     const tenant = await this.adEventRepo.manager.query(
       'SELECT tracking_config FROM tenants WHERE id = $1', [tenantId],
@@ -830,6 +859,7 @@ export class ConversionsService {
     const adEvent = await this.findByTrackingCode(tenantId, code);
     if (!adEvent || adEvent.recordId) return null;
 
+    if (conversationId) await this.adEventRepo.update(adEvent.id, { conversationId });
     await this.linkEventToRecord(adEvent.id, recordId);
     return adEvent.platform;
   }

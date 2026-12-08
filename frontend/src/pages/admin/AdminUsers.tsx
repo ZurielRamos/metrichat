@@ -239,7 +239,7 @@ export function AdminUsers() {
                     >
                       <td className="px-5 py-3">
                         <div className="flex items-center gap-3">
-                          <div className="h-9 w-9 rounded-full bg-brand-100 flex items-center justify-center text-xs font-bold text-brand-700">
+                          <div className="h-9 w-9 rounded-full bg-brand-100 dark:bg-brand-700 flex items-center justify-center text-xs font-bold text-brand-700 dark:text-brand-100">
                             {user.name.charAt(0).toUpperCase()}
                           </div>
                           <div>
@@ -250,7 +250,7 @@ export function AdminUsers() {
                       </td>
                       <td className="px-5 py-3">
                         {user.isSuperAdmin ? (
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-500/15 px-2 py-0.5 rounded-full">
                             <ShieldCheck className="h-3 w-3" />
                             Super Admin
                           </span>
@@ -378,7 +378,7 @@ export function AdminUsers() {
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.15, ease: "easeIn" } }}
                 transition={{ type: "spring", stiffness: 380, damping: 30, mass: 0.8 }}
-                className="rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-white/30 shadow-xl bg-white/80"
+                className="rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-border shadow-xl bg-card text-card-foreground"
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="flex items-center justify-between p-6 border-b border-border">
@@ -542,7 +542,7 @@ export function AdminUsers() {
                               <button
                                 type="button"
                                 onClick={() => removeTenantRole(index)}
-                                className="h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-red-500 hover:bg-red-50 shrink-0"
+                                className="h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/15 shrink-0"
                                 title="Quitar acceso"
                               >
                                 <X className="h-4 w-4" />
@@ -551,8 +551,8 @@ export function AdminUsers() {
                           ))}
 
                           <div className="flex flex-wrap gap-2 text-xs mt-2">
-                            <span className="text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">Administrador — control total</span>
-                            <span className="text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">Agente — gestión de conversaciones</span>
+                            <span className="text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-500/15 px-2 py-0.5 rounded-full">Administrador — control total</span>
+                            <span className="text-blue-700 bg-blue-50 dark:text-blue-300 dark:bg-blue-500/15 px-2 py-0.5 rounded-full">Agente — gestión de conversaciones</span>
                           </div>
                         </div>
                       )}
@@ -746,7 +746,7 @@ export function AdminUsers() {
                                       });
                                     }).catch(() => {});
                                   }}
-                                  className="h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-red-500 hover:bg-red-50 shrink-0"
+                                  className="h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/15 shrink-0"
                                   title="Quitar acceso"
                                 >
                                   <X className="h-4 w-4" />
@@ -754,8 +754,8 @@ export function AdminUsers() {
                               </div>
                             ))}
                             <div className="flex flex-wrap gap-2 text-xs mt-2">
-                              <span className="text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">Administrador — control total</span>
-                              <span className="text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">Agente — gestión de conversaciones</span>
+                              <span className="text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-500/15 px-2 py-0.5 rounded-full">Administrador — control total</span>
+                              <span className="text-blue-700 bg-blue-50 dark:text-blue-300 dark:bg-blue-500/15 px-2 py-0.5 rounded-full">Agente — gestión de conversaciones</span>
                             </div>
                           </div>
                         )}
@@ -862,14 +862,14 @@ function TenantsManagementModal({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.15, ease: "easeIn" } }}
         transition={{ type: "spring", stiffness: 380, damping: 30, mass: 0.8 }}
-        className="rounded-2xl w-full max-w-md max-h-[80vh] overflow-y-auto border border-white/30 shadow-xl bg-white/80"
+        className="rounded-2xl w-full max-w-md max-h-[80vh] overflow-y-auto border border-border shadow-xl bg-card text-card-foreground"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="p-6 border-b border-border">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-full bg-brand-100 flex items-center justify-center text-sm font-bold text-brand-700">
+              <div className="h-10 w-10 rounded-full bg-brand-100 dark:bg-brand-700 flex items-center justify-center text-sm font-bold text-brand-700 dark:text-brand-100">
                 {user.name.charAt(0).toUpperCase()}
               </div>
               <div>
@@ -927,7 +927,7 @@ function TenantsManagementModal({
                     <button
                       type="button"
                       onClick={() => removeRole(index)}
-                      className="h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-red-500 hover:bg-red-50 shrink-0"
+                      className="h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/15 shrink-0"
                       title="Quitar acceso"
                     >
                       <X className="h-4 w-4" />
@@ -940,10 +940,10 @@ function TenantsManagementModal({
 
           {/* Legend */}
           <div className="flex flex-wrap gap-2 text-xs pt-2">
-            <span className="text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full flex items-center gap-1">
+            <span className="text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-500/15 px-2 py-0.5 rounded-full flex items-center gap-1">
               <Crown className="h-3 w-3" /> Administrador
             </span>
-            <span className="text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full flex items-center gap-1">
+            <span className="text-blue-700 bg-blue-50 dark:text-blue-300 dark:bg-blue-500/15 px-2 py-0.5 rounded-full flex items-center gap-1">
               <Eye className="h-3 w-3" /> Agente
             </span>
           </div>
@@ -1056,8 +1056,8 @@ function RoleSelector({
   const ref = useRef<HTMLDivElement>(null);
 
   const roles = [
-    { value: "admin", label: "Administrador", color: "text-amber-700 bg-amber-50", icon: Crown },
-    { value: "agent", label: "Agente", color: "text-blue-700 bg-blue-50", icon: Eye },
+    { value: "admin", label: "Administrador", color: "text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-500/15", icon: Crown },
+    { value: "agent", label: "Agente", color: "text-blue-700 bg-blue-50 dark:text-blue-300 dark:bg-blue-500/15", icon: Eye },
   ];
 
   const selected = roles.find((r) => r.value === value) || roles[1];

@@ -3,13 +3,44 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { TenantAccessGuard } from '../auth/tenant-access.guard';
 import { Public } from '../auth/public.decorator';
 import { ConversionsService } from './conversions.service';
+import { AdCampaignsService } from './ad-campaigns.service';
 import type { Request } from 'express';
 import { TenantRefs, TenantResource, TenantResourceGuard } from '../auth/tenant-resource.guard';
 
 @Controller('conversions')
 @UseGuards(JwtAuthGuard, TenantAccessGuard, TenantResourceGuard)
 export class ConversionsController {
-  constructor(private readonly conversionsService: ConversionsService) {}
+  constructor(
+    private readonly conversionsService: ConversionsService,
+    private readonly adCampaignsService: AdCampaignsService,
+  ) {}
+
+  // ============================
+  // CAMPAÑAS DE ANUNCIOS (resultados)
+  // ============================
+
+  /** Campañas con toques y conversiones atribuidas en el rango (por defecto, últimos 30 días). */
+  @Get('campaigns')
+  listCampaigns(
+    @Query('tenantId') tenantId: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('platform') platform?: string,
+  ) {
+    return this.adCampaignsService.list({ tenantId, from, to, platform });
+  }
+
+  /** Detalle de una campaña: `key` es el que devuelve la lista. */
+  @Get('campaigns/detail')
+  campaignDetail(
+    @Query('tenantId') tenantId: string,
+    @Query('platform') platform: string,
+    @Query('key') key: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    return this.adCampaignsService.detail({ tenantId, platform, key, from, to });
+  }
 
   // ============================
   // AD EVENTS
@@ -38,6 +69,7 @@ export class ConversionsController {
         landingPage: body.landingPage,
         recordId: body.recordId,
         sessionId: body.sessionId,
+        entryPoint: 'track_api',
       },
     );
   }
