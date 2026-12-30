@@ -457,7 +457,10 @@ export function PlanPage() {
                     <div key={p.id} className="flex flex-col rounded-xl border border-border bg-card p-4">
                       <p className="text-sm font-semibold text-foreground">{p.name}</p>
                       <p className="mt-1 text-2xl font-extrabold text-foreground">{formatUsd(p.priceUsd)}</p>
-                      <p className="text-xs text-muted-foreground">{formatCredits(p.credits)} créditos</p>
+                      <p className="text-xs text-muted-foreground">
+                        {p.name.includes(formatCredits(p.credits)) ? "" : `${formatCredits(p.credits)} créditos · `}
+                        {formatUsd(Math.round((p.priceUsd / p.credits) * 100000) / 100)} por cada 1.000
+                      </p>
                       {!canBuy ? null : credits.paymentsEnabled ? (
                         <button
                           type="button"

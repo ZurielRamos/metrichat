@@ -3,6 +3,7 @@ import { PERIOD_LABELS, formatCop, formatUsd, type SubscriptionHistory, type Sub
 import type { BalanceDetail } from "@/services/credits";
 
 const DAY = 86_400_000;
+const extraLabel = (n: number) => `${n} adicional${n === 1 ? "" : "es"}`;
 const fmtDate = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric" }) : "—";
 
@@ -96,7 +97,7 @@ export function PlanOverview({
             <Check className="h-4 w-4 text-brand-600" /> {plan.creditsPerMonth.toLocaleString("es-CO")} créditos al mes
           </li>
           <li className="flex items-center gap-1.5">
-            <Check className="h-4 w-4 text-brand-600" /> {plan.maxUsers} usuarios incluidos{current.extraUsers ? ` + ${current.extraUsers} adicionales` : ""}
+            <Check className="h-4 w-4 text-brand-600" /> {plan.maxUsers} usuarios incluidos{current.extraUsers ? ` + ${extraLabel(current.extraUsers)}` : ""}
           </li>
           {plan.perks.map((perk) => (
             <li key={perk} className="flex items-center gap-1.5">
@@ -120,7 +121,7 @@ export function PlanOverview({
           icon={Users}
           label="Usuarios"
           value={members === null ? `${maxUsers}` : `${members} de ${maxUsers}`}
-          hint={members !== null && members >= maxUsers ? "Llegaste al límite: agrega usuarios para invitar más" : `${plan.maxUsers} incluidos${current.extraUsers ? ` + ${current.extraUsers} adicionales` : ""}`}
+          hint={members !== null && members >= maxUsers ? "Llegaste al límite: agrega usuarios para invitar más" : `${plan.maxUsers} incluidos${current.extraUsers ? ` + ${extraLabel(current.extraUsers)}` : ""}`}
           warn={members !== null && members >= maxUsers}
         />
         <Stat
