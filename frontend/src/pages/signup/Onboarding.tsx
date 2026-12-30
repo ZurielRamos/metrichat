@@ -5,7 +5,7 @@ import { ArrowLeft, Building2, MessageCircle, Users } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { AppLoader } from '../../components/AppLoader';
 import { PHONE_COUNTRIES } from '../../lib/phoneCountries';
-import { completeOnboarding, errorMessage, readSignupSource, salesWhatsappUrl } from '../../services/signup';
+import { completeOnboarding, errorMessage, salesWhatsappUrl } from '../../services/signup';
 import { FormError, SignupShell, Spinner } from './SignupShell';
 import { fieldClass, isPhoneValid, primaryBtn } from './signup.shared';
 
@@ -48,7 +48,7 @@ export function Onboarding() {
   const [busy, setBusy] = useState(false);
 
   if (isLoading) return <AppLoader />;
-  if (!user) return <Navigate to="/register" replace />;
+  if (!user) return <Navigate to="/login" replace />;
   if (user.isSuperAdmin) return <Navigate to="/admin" replace />;
   if (!user.needsOnboarding) {
     const first = user.tenantRoles[0]?.tenant.slug;
@@ -74,7 +74,6 @@ export function Onboarding() {
           role,
           phoneCountry: country,
           phone,
-          source: readSignupSource(),
         },
         token ?? localStorage.getItem('token') ?? '',
       );
@@ -82,7 +81,7 @@ export function Onboarding() {
     } catch (err) {
       const status = (err as { response?: { status?: number } })?.response?.status;
       const message = errorMessage(err, 'No pudimos crear tu cuenta. Intenta de nuevo.');
-      if (status === 401) navigate('/register', { replace: true });
+      if (status === 401) navigate('/login', { replace: true });
       else if (status === 409 && /ya está configurada/i.test(message)) navigate('/', { replace: true });
       else {
         setPhoneTaken(status === 409 && /prueba gratis/i.test(message));

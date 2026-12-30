@@ -8,8 +8,6 @@ export const fieldClass =
 export const primaryBtn =
   'relative w-full bg-[#454898] hover:bg-[#383b7d] text-white font-medium py-2.5 px-4 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed text-sm overflow-hidden shadow-md shadow-[#454898]/20';
 
-/** Clave donde se guarda el correo mientras se verifica (sobrevive a recargar la página). */
-export const SIGNUP_EMAIL_KEY = 'signupEmail';
 
 /** Misma regla del servidor: en Colombia, un celular de 10 dígitos que empieza por 3. */
 export function isPhoneValid(country: string, raw: string): boolean {

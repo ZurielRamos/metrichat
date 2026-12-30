@@ -1,20 +1,26 @@
 # Registro con prueba gratis
 
-Cualquier persona puede crear su cuenta en `https://crm.metri.chat/register` y probar la plataforma
-sin tarjeta, con topes de consumo. Este documento explica cómo funciona, cómo operarlo y qué revisar
-antes de abrirlo al público.
-
+Cualquier persona puede crear su cuenta en el sitio web, `https://www.metri.chat/registro` (repo `metrichat_web`),
+y probar la plataforma sin tarjeta, con topes de consumo. El formulario vive en el sitio y llama a la API de la app
+(`https://crm.metri.chat/api/signup/*`, CORS abierto). Este documento explica cómo funciona, cómo operarlo y qué
+revisar antes de abrirlo al público.
 ## Recorrido de la persona
-
-1. **`/register`** nombre, correo y contraseña (o "Registrarme con Google"). Se envía un código de 6 dígitos al correo.
-   Hasta verificarlo no existe ningún usuario ni cuenta: solo una fila en `signup_requests`.
-2. **`/register/verify`** escribe o pega el código. Se crea el usuario y se inicia la sesión.
-3. **`/onboarding`** tres pasos: nombre de la empresa (y sitio web, opcional), tamaño del equipo y rol,
-   y su WhatsApp. Al terminar se crea la cuenta (con ese nombre y una dirección `/<slug>`), la persona queda como
-   propietaria, se le abonan los créditos de la prueba y entra a su cuenta.
-
-Quien abandona a la mitad vuelve al mismo punto al iniciar sesión (`users.needs_onboarding`).
-
+Todo ocurre en `www.metri.chat/registro`:
+1. **Tu cuenta**: nombre, correo y contraseña (`POST /signup/start`) o "Registrarme con Google" (`POST /signup/google`).
+   Se envía un código de 6 dígitos al correo. Hasta verificarlo no existe ningún usuario ni cuenta: solo una fila en
+   `signup_requests`.
+2. **Verificar correo**: escribe o pega el código (`POST /signup/verify`). Se crea el usuario y la API devuelve su sesión.
+3. **Tu empresa**: tres pantallas: nombre de la empresa (y sitio web, opcional), tamaño del equipo y rol, y su WhatsApp
+   (`POST /signup/onboarding` con la sesión). Se crea la cuenta (con ese nombre y una dirección `/<slug>`), la persona
+   queda como propietaria y se le abonan los créditos de la prueba.
+4. **Entrada a la app**: el sitio lleva a `https://crm.metri.chat/login/continue#token=...&to=/<slug>`. La app guarda
+   la sesión, borra el token de la barra de direcciones y abre la cuenta. El token va en el fragmento (`#`), que el
+   navegador no envía al servidor ni en el `Referer`.
+En la app, `/register` redirige al sitio (variable `VITE_SIGNUP_URL`, por defecto `https://www.metri.chat/registro`).
+Quien abandona después de verificar el correo termina el paso 3 en la app: al iniciar sesión va a `/onboarding`
+(`users.needs_onboarding`).
+Para "Registrarme con Google", `https://www.metri.chat` debe estar en los "Orígenes de JavaScript autorizados" del
+cliente OAuth de Google de la app.
 ## Qué limita la prueba
 
 | Control | Valor por defecto | Variable |

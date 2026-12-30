@@ -7,16 +7,15 @@ import type { SessionResponse } from '@/context/AuthContext';
  */
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
 
+/**
+ * El registro (cuenta y código del correo) vive en el sitio web. Al terminar, el sitio entrega la
+ * sesión en /login/continue. Aquí solo queda el asistente de empresa para quien lo dejó a medias.
+ */
+export const SIGNUP_URL = String(import.meta.env.VITE_SIGNUP_URL || 'https://www.metri.chat/registro');
 /** WhatsApp de ventas al que llevan los avisos de la prueba. Configurable por entorno. */
 export const SALES_WHATSAPP = String(import.meta.env.VITE_SALES_WHATSAPP || '573203191584').replace(/\D/g, '');
 export const salesWhatsappUrl = (message: string) =>
   `https://wa.me/${SALES_WHATSAPP}?text=${encodeURIComponent(message)}`;
-
-export interface CodeSent {
-  status: 'sent';
-  expiresInMinutes: number;
-  resendInSeconds: number;
-}
 
 /** Mensaje de error legible: el que manda el servidor o uno genérico. */
 export function errorMessage(err: unknown, fallback = 'No pudimos completar la solicitud. Intenta de nuevo.'): string {
@@ -27,26 +26,6 @@ export function errorMessage(err: unknown, fallback = 'No pudimos completar la s
   if (typeof message === 'string' && message.trim()) return message;
   if (e?.code === 'ERR_NETWORK') return 'Sin conexión. Revisa tu internet e intenta de nuevo.';
   return fallback;
-}
-
-export async function startSignup(input: { name: string; email: string; password: string; hp?: string }): Promise<CodeSent> {
-  const { data } = await axios.post(`${API_BASE}/signup/start`, input);
-  return data;
-}
-
-export async function resendSignupCode(email: string): Promise<CodeSent> {
-  const { data } = await axios.post(`${API_BASE}/signup/resend`, { email });
-  return data;
-}
-
-export async function verifySignup(email: string, code: string): Promise<SessionResponse> {
-  const { data } = await axios.post(`${API_BASE}/signup/verify`, { email, code });
-  return data;
-}
-
-export async function signupWithGoogle(credential: string): Promise<SessionResponse> {
-  const { data } = await axios.post(`${API_BASE}/signup/google`, { credential });
-  return data;
 }
 
 export interface OnboardingInput {
@@ -84,41 +63,4 @@ export async function fetchTrialStatus(tenantId: string, token: string): Promise
     headers: { Authorization: `Bearer ${token}` },
   });
   return data;
-}
-
-// ── Origen de la visita (utm_*, ref) ─────────────────────────────────────
-const SOURCE_KEY = 'signupSource';
-const SOURCE_PARAMS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'ref', 'gclid', 'fbclid'];
-
-/** Guarda de dónde llegó la persona; solo el primer origen, para no pisarlo al navegar entre pasos. */
-export function captureSignupSource(search: string): void {
-  try {
-    if (sessionStorage.getItem(SOURCE_KEY)) return;
-    const params = new URLSearchParams(search);
-    const source: Record<string, string> = {};
-    for (const key of SOURCE_PARAMS) {
-      const value = params.get(key);
-      if (value) source[key] = value.slice(0, 100);
-    }
-    if (document.referrer) {
-      try {
-        const host = new URL(document.referrer).hostname;
-        if (host && host !== window.location.hostname) source.referrer = host;
-      } catch {
-        /* referrer inválido */
-      }
-    }
-    if (Object.keys(source).length) sessionStorage.setItem(SOURCE_KEY, JSON.stringify(source));
-  } catch {
-    /* sin sessionStorage: no se guarda el origen */
-  }
-}
-
-export function readSignupSource(): Record<string, string> | null {
-  try {
-    const raw = sessionStorage.getItem(SOURCE_KEY);
-    return raw ? (JSON.parse(raw) as Record<string, string>) : null;
-  } catch {
-    return null;
-  }
 }
