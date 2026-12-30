@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Check, CheckCircle2, Clock, Coins, Loader2, ShieldCheck, Users, XCircle } from "lucide-react";
+import { ArrowLeft, Check, CheckCircle2, Clock, Coins, Loader2, ShieldCheck, Sparkles, Users, XCircle } from "lucide-react";
 import { PlanOverview } from "@/components/plan/PlanOverview";
 import { PlanHistory } from "@/components/plan/PlanHistory";
 import { buyCreditPackage, formatCredits, getCredits, verifyCreditPayment, type CreditsOverview } from "@/services/credits";
@@ -206,8 +206,9 @@ export function PlanPage() {
                 <ArrowLeft className="h-4 w-4" /> Volver a mi plan
               </button>
             )}
-            <h1 className="text-2xl font-bold text-foreground">{current ? "Renueva o cambia tu plan" : "Elige tu plan"}</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Precio por cuenta en dólares. Pagas en pesos colombianos con la tasa del día, con tarjeta, PSE, Nequi o efectivo.</p>
+            <span className="inline-block rounded-full bg-accent-100 px-3 py-1 text-xs font-bold uppercase tracking-wide text-accent-700 dark:bg-accent-500/15 dark:text-accent-300">Planes</span>
+            <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-foreground">{current ? "Renueva o cambia tu plan" : "Elige tu plan. Un solo sistema de créditos para todo."}</h1>
+            <p className="mx-auto mt-2 max-w-2xl text-sm text-muted-foreground">Precio por cuenta en dólares, con usuarios incluidos. Pagas en pesos colombianos con la tasa del día: tarjeta, PSE, Nequi o efectivo.</p>
           </div>
         )}
 
@@ -276,71 +277,113 @@ export function PlanPage() {
         )}
 
         {/* Período */}
-        <div className="mt-6 flex justify-center">
-          <div className="inline-flex flex-wrap justify-center gap-1 rounded-full border border-border bg-card p-1" role="radiogroup" aria-label="Período de pago">
+        <div className="mt-8 flex justify-center">
+          <div className="inline-flex flex-wrap justify-center gap-1 rounded-full bg-card p-1.5 shadow-sm ring-1 ring-border" role="radiogroup" aria-label="Período de pago">
             {BILLING_PERIODS.map((p) => {
               const d = catalog?.discounts[p] ?? 0;
+              const on = period === p;
               return (
                 <button
                   key={p}
                   type="button"
                   role="radio"
-                  aria-checked={period === p}
+                  aria-checked={on}
                   onClick={() => setPeriod(p)}
-                  className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${period === p ? "bg-brand-600 text-white" : "text-muted-foreground hover:text-foreground"}`}
+                  className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition ${
+                    on ? "bg-accent-400 text-brand-900 shadow-md shadow-accent-500/30" : "text-muted-foreground hover:text-foreground"
+                  }`}
                 >
                   {PERIOD_LABELS[p]}
-                  {d > 0 && <span className={`ml-1 text-xs ${period === p ? "text-white/80" : "text-green-600"}`}>-{d}%</span>}
+                  {d > 0 && <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-700">-{d}%</span>}
                 </button>
               );
             })}
           </div>
         </div>
-        {period !== "annual" && annualDiscount > 0 && <p className="mt-2 text-center text-xs text-muted-foreground">Con el plan anual ahorras {annualDiscount}%.</p>}
+        {period !== "annual" && annualDiscount > 0 && <p className="mt-3 text-center text-xs text-muted-foreground">Con el pago anual ahorras {annualDiscount}%.</p>}
 
         {/* Planes */}
-        <div className="mt-6 grid gap-4 md:grid-cols-3">
+        <div className="mt-10 grid items-stretch gap-5 md:grid-cols-3">
           {catalog?.plans.map((p) => {
             const q = p.prices[period];
             const selected = p.id === planId;
             const isCurrent = current?.planId === p.id;
+            const pop = p.isPopular;
+            const muted = pop ? "text-brand-200" : "text-muted-foreground";
+            const badgeBox = `mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${pop ? "bg-accent-400 text-brand-900" : "bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400"}`;
+            const check = `mt-0.5 h-4 w-4 shrink-0 ${pop ? "text-accent-400" : "text-accent-600"}`;
             return (
               <div
                 key={p.id}
-                className={`relative flex flex-col rounded-2xl border bg-card p-5 transition-shadow ${selected ? "border-brand-600 shadow-lg ring-2 ring-brand-600/20" : "border-border"}`}
+                className={`relative flex flex-col rounded-3xl p-7 transition duration-300 hover:-translate-y-1 ${
+                  pop
+                    ? "bg-gradient-to-b from-brand-800 to-brand-900 text-white shadow-2xl shadow-brand-800/40 ring-2 ring-accent-400"
+                    : "bg-card text-foreground ring-1 ring-border hover:shadow-xl"
+                } ${selected ? "outline outline-[3px] outline-offset-4 outline-brand-500/70" : ""}`}
               >
-                {p.isPopular && <span className="absolute -top-3 left-5 rounded-full bg-accent-500 px-3 py-0.5 text-xs font-semibold text-white">Más popular</span>}
-                <h2 className="text-lg font-bold text-foreground">{p.name}</h2>
-                <p className="mt-1 min-h-10 text-sm text-muted-foreground">{p.description}</p>
-                <p className="mt-4">
-                  <span className="text-3xl font-extrabold text-foreground">{formatUsd(q.perMonthUsd)}</span>
-                  <span className="text-sm text-muted-foreground"> / mes</span>
+                {pop && (
+                  <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-accent-400 px-4 py-1 text-xs font-extrabold text-brand-900 shadow-lg shadow-accent-500/40">
+                    ★ Más popular
+                  </span>
+                )}
+                {isCurrent && (
+                  <span className={`absolute right-5 top-5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${pop ? "bg-white/15 text-white" : "bg-green-500/15 text-green-600"}`}>Tu plan</span>
+                )}
+                <h2 className="text-2xl font-extrabold">{p.name}</h2>
+                <p className={`mt-2 min-h-[3rem] text-sm ${muted}`}>{p.description}</p>
+                <p className="mt-6 flex items-baseline gap-1.5">
+                  <span className="text-4xl font-extrabold tracking-tight xl:text-5xl">{formatUsd(q.perMonthUsd)}</span>
                 </p>
-                <p className="mt-1 min-h-4 text-xs text-muted-foreground">
-                  {q.months > 1 ? `${formatUsd(q.totalUsd)} cada ${q.months} meses · ahorras ${formatUsd(q.savingsUsd)}` : "Pago mes a mes"}
+                <p className={`text-sm ${muted}`}>Por cuenta/mes</p>
+                <p className={`mt-3 min-h-[2.5rem] text-xs ${pop ? "text-brand-300" : "text-muted-foreground"}`}>
+                  {q.months > 1 ? (
+                    <>
+                      Pagas <strong className={pop ? "text-white" : "text-foreground"}>{formatUsd(q.totalUsd)}</strong> cada {q.months} meses · ahorras {formatUsd(q.savingsUsd)}
+                    </>
+                  ) : (
+                    "Pago mes a mes"
+                  )}
                 </p>
-                <ul className="mt-4 flex-1 space-y-2 text-sm">
-                  <li className="flex gap-2">
-                    <Users className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
-                    <span>
-                      {p.maxUsers} usuarios incluidos <span className="text-muted-foreground">(+{formatUsd(p.extraUserPriceUsd)}/mes por usuario adicional)</span>
+                <hr className={`my-6 ${pop ? "border-white/15" : "border-border"}`} />
+                <div className="space-y-4">
+                  <div className="flex items-start gap-3">
+                    <span className={badgeBox}>
+                      <Users className="h-4 w-4" />
                     </span>
-                  </li>
-                  <li className="flex gap-2">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" /> {p.creditsPerMonth.toLocaleString("es-CO")} créditos al mes
-                  </li>
-                  {p.perks.map((perk) => (
-                    <li key={perk} className="flex gap-2">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" /> {perk}
+                    <div>
+                      <p className="text-xl font-extrabold leading-tight">{p.maxUsers} usuarios</p>
+                      <p className={`text-xs ${muted}`}>Usuario adicional: {formatUsd(p.extraUserPriceUsd)}/mes</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <span className={badgeBox}>
+                      <Sparkles className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <p className="text-xl font-extrabold leading-tight">{p.creditsPerMonth.toLocaleString("es-CO")}</p>
+                      <p className={`text-xs ${muted}`}>créditos/mes para toda la cuenta</p>
+                    </div>
+                  </div>
+                </div>
+                <ul className="mt-5 flex-1 space-y-2 text-xs">
+                  {["Un solo saldo de créditos para todas las funciones", ...p.perks].map((perk) => (
+                    <li key={perk} className={`flex gap-2 ${muted}`}>
+                      <Check className={check} /> {perk}
                     </li>
                   ))}
                 </ul>
                 <button
                   type="button"
                   onClick={() => choose(p.id)}
-                  className={`mt-5 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${selected ? "bg-brand-600 text-white" : "border border-brand-600 text-brand-700 hover:bg-brand-50 dark:text-brand-100 dark:hover:bg-brand-700/30"}`}
+                  className={`mt-8 w-full rounded-full px-6 py-3 text-sm font-bold transition duration-300 hover:-translate-y-0.5 ${
+                    pop
+                      ? "bg-accent-400 text-brand-900 shadow-lg shadow-accent-500/30 hover:bg-accent-300"
+                      : selected
+                        ? "bg-brand-700 text-white"
+                        : "border border-brand-700 text-brand-800 hover:bg-brand-50 dark:border-brand-400 dark:text-brand-100 dark:hover:bg-brand-700/30"
+                  }`}
                 >
-                  {selected ? "Seleccionado" : isCurrent ? "Renovar este plan" : `Elegir ${p.name}`}
+                  {selected ? "✓ Seleccionado" : isCurrent ? "Renovar este plan" : `Elegir ${p.name}`}
                 </button>
               </div>
             );
@@ -349,8 +392,8 @@ export function PlanPage() {
 
         {/* Resumen y pago */}
         {plan && quote && (
-          <div ref={summaryRef} className="mx-auto mt-6 max-w-2xl rounded-2xl border border-border bg-card p-5">
-            <h2 className="text-base font-semibold text-foreground">
+          <div ref={summaryRef} className="mx-auto mt-10 max-w-2xl rounded-3xl bg-card p-6 shadow-xl ring-1 ring-border">
+            <h2 className="text-lg font-extrabold text-foreground">
               {plan.name} · {PERIOD_LABELS[period]}
             </h2>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -400,7 +443,7 @@ export function PlanPage() {
                   type="button"
                   onClick={pay}
                   disabled={paying || !cop}
-                  className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-[#009ee3] px-4 py-3 text-sm font-semibold text-white hover:bg-[#008ccb] disabled:opacity-60"
+                  className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-[#009ee3] px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#009ee3]/30 transition hover:-translate-y-0.5 hover:bg-[#008ccb] disabled:opacity-60 disabled:hover:translate-y-0"
                 >
                   {paying ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
                   {paying ? "Llevándote a Mercado Pago..." : `Pagar ${cop ? formatCop(cop.amountCop) : ""} con Mercado Pago`}
@@ -412,7 +455,7 @@ export function PlanPage() {
                 href={salesWhatsappUrl(`Hola, quiero el plan ${plan.name} ${PERIOD_LABELS[period].toLowerCase()} para la cuenta ${membership?.tenant.name ?? slug}.`)}
                 target="_blank"
                 rel="noopener"
-                className="mt-5 flex w-full items-center justify-center rounded-lg bg-brand-600 px-4 py-3 text-sm font-semibold text-white hover:bg-brand-700"
+                className="mt-6 flex w-full items-center justify-center rounded-full bg-accent-400 px-6 py-3.5 text-sm font-bold text-brand-900 shadow-lg shadow-accent-500/30 transition hover:-translate-y-0.5 hover:bg-accent-300"
               >
                 Escríbenos por WhatsApp para activarlo
               </a>
