@@ -226,6 +226,20 @@ export class SubscriptionsService implements OnModuleInit {
     return { current, endsAt, lastPending, paymentsEnabled: this.mp.configured };
   }
 
+  /**
+   * Historial de la cuenta: períodos del plan (pagados o asignados), compras de créditos, y el
+   * uso de usuarios frente al límite. No incluye los pagos que se iniciaron y nunca se pagaron.
+   */
+  async history(tenantId: string) {
+    const [subscriptions, purchases, members, tenant] = await Promise.all([
+      this.subs.find({ where: { tenantId, status: Not(In(['pending', 'cancelled'])) }, order: { createdAt: 'DESC' }, take: 50 }),
+      this.packages.history(tenantId),
+      this.countMembers(tenantId),
+      this.tenants.findOne({ where: { id: tenantId }, select: { id: true, maxAgents: true } }),
+    ]);
+    return { subscriptions, purchases, members, maxUsers: tenant?.maxAgents ?? null };
+  }
+
   // ─── Asignar (superadmin) y comprar (Mercado Pago) ──────
 
   async assignByAdmin(tenantId: string, input: Partial<PurchaseInput>, adminId: string | null) {

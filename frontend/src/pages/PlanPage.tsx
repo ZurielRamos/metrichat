@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
-import { Check, CheckCircle2, Clock, Coins, Loader2, ShieldCheck, Users, XCircle } from "lucide-react";
+import { ArrowLeft, Check, CheckCircle2, Clock, Coins, Loader2, ShieldCheck, Users, XCircle } from "lucide-react";
+import { PlanOverview } from "@/components/plan/PlanOverview";
+import { PlanHistory } from "@/components/plan/PlanHistory";
 import { buyCreditPackage, formatCredits, getCredits, verifyCreditPayment, type CreditsOverview } from "@/services/credits";
 import { useAuth } from "@/context/AuthContext";
 import { NumberField } from "@/components/ui/number-field";
@@ -13,12 +15,14 @@ import {
   getCatalog,
   getQuote,
   getSubscription,
+  getSubscriptionHistory,
   quotePrice,
   startCheckout,
   verifyPayment,
   type BillingPeriod,
   type Catalog,
   type ExchangeRate,
+  type SubscriptionHistory,
   type SubscriptionState,
 } from "@/services/subscriptions";
 
@@ -48,15 +52,19 @@ export function PlanPage() {
   const [returnKind, setReturnKind] = useState<"plan" | "creditos">("plan");
   const [credits, setCredits] = useState<CreditsOverview | null>(null);
   const [buying, setBuying] = useState<string | null>(null);
+  const [history, setHistory] = useState<SubscriptionHistory | null>(null);
+  // Con plan vigente se muestra el resumen; "choosing" abre el selector para renovar o cambiar.
+  const [choosing, setChoosing] = useState(false);
   const summaryRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!tenantId) return;
-    Promise.all([getCatalog(tenantId), getSubscription(tenantId), getCredits(tenantId).catch(() => null)])
-      .then(([c, s, cr]) => {
+    Promise.all([getCatalog(tenantId), getSubscription(tenantId), getCredits(tenantId).catch(() => null), getSubscriptionHistory(tenantId).catch(() => null)])
+      .then(([c, s, cr, h]) => {
         setCatalog(c);
         setState(s);
         setCredits(cr);
+        setHistory(h);
         if (s.current) {
           setPlanId(s.current.planId);
           setPeriod(s.current.period);
@@ -85,6 +93,7 @@ export function PlanPage() {
       verifyCreditPayment(tenantId, paymentId)
         .then((r) => {
           setCredits(r);
+          getSubscriptionHistory(tenantId).then(setHistory).catch(() => undefined);
           setReturnState(r.result.status === "paid" ? "approved" : r.result.status === "failed" || mpStatus === "rejected" ? "failed" : "pending");
         })
         .catch(() => setReturnState("pending"))
@@ -96,7 +105,12 @@ export function PlanPage() {
         setState(s);
         const ok = s.current?.status === "active" && s.current.source === "mercadopago";
         setReturnState(ok ? "approved" : mpStatus === "rejected" || s.lastPending?.status === "failed" ? "failed" : "pending");
-        if (ok) await refreshUser();
+        if (ok) {
+          setChoosing(false);
+          await refreshUser();
+          getSubscriptionHistory(tenantId).then(setHistory).catch(() => undefined);
+          getCredits(tenantId).then(setCredits).catch(() => undefined);
+        }
       })
       .catch(() => setReturnState("pending"))
       .finally(clear);
@@ -157,14 +171,45 @@ export function PlanPage() {
 
   const current = state?.current;
   const annualDiscount = catalog?.discounts.annual ?? 0;
+  const showOverview = !!current && !choosing;
+  const openChooser = (focusUsers = false) => {
+    if (current) {
+      setPlanId(current.planId);
+      setPeriod(current.period);
+      setExtraUsers(current.extraUsers);
+    }
+    setChoosing(true);
+    setTimeout(() => {
+      if (focusUsers) {
+        summaryRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+        document.getElementById("extra-users")?.focus();
+      } else window.scrollTo({ top: 0 });
+    }, 80);
+  };
 
   return (
     <div className="h-full overflow-auto pb-10">
       <div className="mx-auto max-w-6xl px-1">
-        <div className="pt-4 text-center">
-          <h1 className="text-2xl font-bold text-foreground">Elige tu plan</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Precio por cuenta en dólares. Pagas en pesos colombianos con la tasa del día, con tarjeta, PSE, Nequi o efectivo.</p>
-        </div>
+        {showOverview ? (
+          <div className="pt-4">
+            <h1 className="text-2xl font-bold text-foreground">Tu plan</h1>
+            <p className="mt-1 text-sm text-muted-foreground">Detalles, fechas, créditos e historial de pagos de {membership?.tenant.name ?? "tu cuenta"}.</p>
+          </div>
+        ) : (
+          <div className="relative pt-4 text-center">
+            {current && (
+              <button
+                type="button"
+                onClick={() => setChoosing(false)}
+                className="absolute left-0 top-4 inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
+              >
+                <ArrowLeft className="h-4 w-4" /> Volver a mi plan
+              </button>
+            )}
+            <h1 className="text-2xl font-bold text-foreground">{current ? "Renueva o cambia tu plan" : "Elige tu plan"}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">Precio por cuenta en dólares. Pagas en pesos colombianos con la tasa del día, con tarjeta, PSE, Nequi o efectivo.</p>
+          </div>
+        )}
 
         {returnState && (
           <div
@@ -208,6 +253,21 @@ export function PlanPage() {
           </div>
         )}
 
+        {showOverview && state && (
+          <div className="mt-5">
+            <PlanOverview
+              state={state}
+              history={history}
+              balance={credits?.balance ?? null}
+              canBuy={canBuy}
+              onChangePlan={() => openChooser(false)}
+              onAddUsers={() => openChooser(true)}
+            />
+          </div>
+        )}
+
+        {!showOverview && (
+        <>
         {current && returnState !== "approved" && (
           <p className="mx-auto mt-5 max-w-2xl rounded-xl border border-border bg-card p-4 text-center text-sm text-muted-foreground">
             Tu plan actual es <strong className="text-foreground">{current.plan.name}</strong> ({PERIOD_LABELS[current.period].toLowerCase()}), activo hasta el{" "}
@@ -360,9 +420,12 @@ export function PlanPage() {
           </div>
         )}
 
-        {/* Créditos */}
-        {credits && (
-          <section className="mx-auto mt-10 max-w-4xl" aria-labelledby="creditos-titulo">
+        </>
+        )}
+
+        {/* Créditos: solo con un plan vigente */}
+        {showOverview && credits && (
+          <section className="mt-10" aria-labelledby="creditos-titulo">
             <h2 id="creditos-titulo" className="flex items-center gap-2 text-lg font-bold text-foreground">
               <Coins className="h-5 w-5 text-brand-600" /> Créditos de tu cuenta
             </h2>
@@ -421,6 +484,12 @@ export function PlanPage() {
               </>
             )}
           </section>
+        )}
+
+        {showOverview && (
+          <div className="mx-auto mt-10 max-w-6xl">
+            <PlanHistory tenantId={tenantId} history={history} />
+          </div>
         )}
       </div>
     </div>

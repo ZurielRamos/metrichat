@@ -65,7 +65,7 @@ suite('Planes pagados (PostgreSQL real)', () => {
     svc = new SubscriptionsService(
       ds.getRepository(SubscriptionPlan), ds.getRepository(TenantSubscription), ds.getRepository(Tenant),
       settings, { usdToCop: async () => RATE } as any, mp as any, billing, trial, config,
-      { applyPayment: jest.fn(), cancelStale: jest.fn() } as any,
+      { applyPayment: jest.fn(), cancelStale: jest.fn(), history: jest.fn(async () => []) } as any,
     );
     await billing.onModuleInit();
     await svc.onModuleInit();
@@ -189,6 +189,16 @@ suite('Planes pagados (PostgreSQL real)', () => {
     expect(tenant.planStatus).toBe('expired');
     expect(isTrialLocked(tenant)).toBe(true);
     expect(await balance(t.id)).toBe(0);
+  });
+
+  it('el historial trae los períodos (sin los pagos nunca completados) y los usuarios frente al límite', async () => {
+    const t = await trialAccount(3);
+    const avanzado = await plan('avanzado');
+    await svc.assignByAdmin(t.id, { planId: avanzado.id, period: 'monthly' }, null);
+    await svc.startCheckout(t.id, { planId: avanzado.id, period: 'annual' }, { id: UID }); // queda pendiente
+    const h = await svc.history(t.id);
+    expect(h.subscriptions.map((s) => [s.status, s.period])).toEqual([['active', 'monthly']]);
+    expect(h).toMatchObject({ members: 3, maxUsers: 5 });
   });
 
   it('una renovación pagada por adelantado toma el relevo sin cortar la cuenta', async () => {

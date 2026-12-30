@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { LessThan, Repository } from 'typeorm';
+import { In, LessThan, Not, Repository } from 'typeorm';
 import { BillingService } from '../billing/billing.service';
 import { TransactionType } from '../billing/entities';
 import { Tenant } from '../tenants/tenant.entity';
@@ -164,6 +164,11 @@ export class CreditPackagesService implements OnModuleInit {
       return { status: 'failed' as const, purchase };
     }
     return { status: 'pending' as const, purchase };
+  }
+
+  /** Compras de la cuenta (sin las que se iniciaron y nunca se pagaron). */
+  history(tenantId: string): Promise<CreditPurchase[]> {
+    return this.purchases.find({ where: { tenantId, status: Not(In(['pending', 'cancelled'])) }, order: { createdAt: 'DESC' }, take: 50 });
   }
 
   /** Compras iniciadas y nunca completadas. */

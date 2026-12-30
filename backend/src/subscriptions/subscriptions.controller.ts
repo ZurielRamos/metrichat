@@ -78,6 +78,12 @@ export class TenantSubscriptionController {
     return this.subscriptions.catalog();
   }
 
+  /** Períodos del plan, compras de créditos y usuarios frente al límite. */
+  @Get('history')
+  history(@Param('tenantId', ParseUUIDPipe) tenantId: string) {
+    return this.subscriptions.history(tenantId);
+  }
+
   @Get('quote')
   async quote(@Query() q: { planId?: string; period?: string; extraUsers?: string }) {
     const r = await this.subscriptions.quote({ planId: q.planId, period: q.period as PurchaseInput['period'], extraUsers: q.extraUsers === undefined ? 0 : Number(q.extraUsers) });

@@ -52,6 +52,10 @@ export interface TenantSubscription {
   amountCop: number | null;
   startsAt: string | null;
   endsAt: string | null;
+  /** Próxima entrega de los créditos del mes. */
+  nextCreditsAt: string | null;
+  exchangeRate: number | null;
+  createdAt: string;
 }
 
 export interface SubscriptionState {
@@ -104,5 +108,34 @@ export const getQuote = (tenantId: string, planId: string, period: BillingPeriod
     .then((r) => r.data);
 export const startCheckout = (tenantId: string, body: { planId: string; period: BillingPeriod; extraUsers: number }) =>
   api.post<{ checkoutUrl: string; amountCop: number; totalUsd: number }>(`/tenants/${tenantId}/subscription/checkout`, body).then((r) => r.data);
+export interface CreditPurchaseRow {
+  id: string;
+  name: string;
+  credits: number;
+  priceUsd: number;
+  amountCop: number;
+  status: 'pending' | 'paid' | 'failed' | 'cancelled';
+  createdAt: string;
+}
+export interface SubscriptionHistory {
+  subscriptions: TenantSubscription[];
+  purchases: CreditPurchaseRow[];
+  members: number;
+  maxUsers: number | null;
+}
+export const getSubscriptionHistory = (tenantId: string) => api.get<SubscriptionHistory>(`/tenants/${tenantId}/subscription/history`).then((r) => r.data);
+
+export interface CreditMovement {
+  id: string;
+  type: 'grant' | 'purchase' | 'consume' | 'refund' | 'expire' | 'adjustment';
+  amount: number;
+  balanceAfter: number;
+  source: string | null;
+  description: string | null;
+  createdAt: string;
+}
+export const getCreditMovements = (tenantId: string, offset = 0, limit = 20) =>
+  api.get<{ data: CreditMovement[]; total: number }>(`/tenants/${tenantId}/billing/transactions`, { params: { limit, offset } }).then((r) => r.data);
+
 export const verifyPayment = (tenantId: string, paymentId: string) =>
   api.post<SubscriptionState>(`/tenants/${tenantId}/subscription/verify`, { paymentId }).then((r) => r.data);
