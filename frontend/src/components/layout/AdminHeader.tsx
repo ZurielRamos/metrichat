@@ -1,4 +1,4 @@
-import { LayoutDashboard, Building2, Users, Plug } from "lucide-react";
+import { LayoutDashboard, Building2, Users, Plug, Settings } from "lucide-react";
 import { Sidebar, type SidebarItem } from "./Sidebar";
 
 const items: SidebarItem[] = [
@@ -6,6 +6,7 @@ const items: SidebarItem[] = [
   { to: "/admin/accounts", label: "Cuentas", icon: Building2 },
   { to: "/admin/users", label: "Usuarios", icon: Users },
   { to: "/admin/providers", label: "Proveedores", icon: Plug },
+  { to: "/admin/settings", label: "Configuración", icon: Settings },
 ];
 
 /** Navegación del panel admin (sidebar izquierdo de iconos). */

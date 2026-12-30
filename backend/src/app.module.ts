@@ -5,6 +5,7 @@ import { BullModule } from '@nestjs/bullmq';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { TrialLockInterceptor } from './auth/trial-lock.interceptor';
+import { SubscriptionsModule } from './subscriptions/subscriptions.module';
 import { getDatabaseConfig } from './config/database.config';
 import { MediaModule } from './media/media.module';
 import { UploadModule } from './upload/upload.module';
@@ -101,6 +102,7 @@ import { SignupModule } from './signup/signup.module';
     CompaniesModule,
     TrialModule,
     SignupModule,
+    SubscriptionsModule,
   ],
   providers: [
     {

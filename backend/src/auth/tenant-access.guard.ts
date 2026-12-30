@@ -17,6 +17,11 @@ export function isTrialLocked(
   return false;
 }
 
+/** Con la prueba o el plan vencido se puede comprar un plan (pago y confirmación del pago). */
+export function isPlanPurchasePath(path: string): boolean {
+  return /^\/api\/tenants\/[^/]+\/subscription\/(checkout|verify)$/.test(path.split('?')[0]);
+}
+
 /**
  * Guard que verifica que el usuario tiene acceso al tenant solicitado.
  * Busca el tenantId en params.tenantId, params.id, query.tenantId, o body.tenantId.
@@ -55,11 +60,15 @@ export class TenantAccessGuard implements CanActivate {
       throw new ForbiddenException('No tienes acceso a esta cuenta');
     }
 
-    if (!SAFE_METHODS.has(String(request.method).toUpperCase()) && isTrialLocked(membership.tenant)) {
+    if (
+      !SAFE_METHODS.has(String(request.method).toUpperCase()) &&
+      !isPlanPurchasePath(String(request.path ?? request.url ?? '')) &&
+      isTrialLocked(membership.tenant)
+    ) {
       throw new ForbiddenException({
         statusCode: 403,
         code: 'TRIAL_EXPIRED',
-        message: 'Tu prueba gratis terminó. Elige un plan para seguir enviando y editando.',
+        message: 'Tu prueba o tu plan terminó. Elige un plan para seguir enviando y editando.',
       });
     }
 

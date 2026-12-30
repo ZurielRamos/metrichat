@@ -3,7 +3,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import { CalendarClock, Gift, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/services/api";
-import { ConfirmModal } from "@/components/ConfirmModal";
 import { NumberField } from "@/components/ui/number-field";
 
 /** Respuesta de GET /tenants/:id/trial. */
@@ -34,13 +33,12 @@ const fieldClass =
 
 /**
  * Prueba gratis de una cuenta en el panel de superadmin: estado, días y créditos, y las acciones
- * extender (días y créditos extra) y pasar a plan pagado.
+ * extender (días y créditos extra). Para pasarla a un plan pagado se usa la tarjeta "Plan pagado".
  */
 export function TrialCard({ tenantId, onChanged }: { tenantId: string; onChanged?: () => void }) {
   const [status, setStatus] = useState<TrialStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [confirm, setConfirm] = useState<"convert" | null>(null);
   const [showExtend, setShowExtend] = useState(false);
   // null = campo vacío mientras se escribe; cuenta como 0.
   const [daysInput, setDays] = useState<number | null>(7);
@@ -111,7 +109,7 @@ export function TrialCard({ tenantId, onChanged }: { tenantId: string; onChanged
               <span>· máx. {status.limits.maxAgents} {status.limits.maxAgents === 1 ? "usuario" : "usuarios"} nuevos</span>
             </div>
           ) : (
-            <p className="mt-2 text-xs text-muted-foreground">Cuenta con plan pagado: sin límites de prueba ni vencimiento.</p>
+            <p className="mt-2 text-xs text-muted-foreground">La cuenta no está en prueba gratis.</p>
           )}
         </div>
 
@@ -131,31 +129,12 @@ export function TrialCard({ tenantId, onChanged }: { tenantId: string; onChanged
                 >
                   <CalendarClock className="h-3.5 w-3.5" /> Extender o dar créditos
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirm("convert")}
-                  disabled={busy}
-                  className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-50"
-                >
-                  Pasar a plan pagado
-                </button>
               </>
             ) : null}
           </div>
         )}
       </div>
 
-      <ConfirmModal
-        open={confirm === "convert"}
-        onClose={() => setConfirm(null)}
-        onConfirm={async () => {
-          if (await run("convert", {}, "La cuenta pasó a plan pagado")) setConfirm(null);
-        }}
-        title="Pasar a plan pagado"
-        description="La cuenta sale de la prueba: se quitan el vencimiento y los límites de campañas. Configura su plan de créditos y su límite de usuarios en Configuración."
-        confirmLabel="Pasar a plan pagado"
-        loading={busy}
-      />
 
       <AnimatePresence>
         {showExtend && (

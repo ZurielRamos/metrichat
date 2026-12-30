@@ -36,7 +36,11 @@ api.interceptors.response.use(
     if (error.response?.status === 403) {
       const data = error.response?.data;
       if (data?.code === 'TRIAL_EXPIRED') {
-        toast.error('Tu prueba gratis terminó', { description: data.message });
+        const slug = window.location.pathname.split('/')[1];
+        toast.error('Tu prueba o tu plan terminó', {
+          description: data.message,
+          ...(slug && slug !== 'admin' ? { action: { label: 'Elegir plan', onClick: () => window.location.assign(`/${slug}/plan`) } } : {}),
+        });
       } else if (data?.code === 'TRIAL_LIMIT') {
         toast.error('Límite de la prueba gratis', { description: data.message });
       } else {

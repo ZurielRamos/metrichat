@@ -109,6 +109,14 @@ export class BillingService {
    * tenga) y registra el ajuste. Se usa al pasar a prueba una cuenta que ya existía.
    */
   async setTrialCredits(tenantId: string, amount: number): Promise<CreditBalance> {
+    return this.setCredits(tenantId, amount, 'trial_grant', `Saldo de la prueba gratis: ${amount} créditos`);
+  }
+
+  /**
+   * Deja el saldo disponible en exactamente `amount` (sube o baja lo que tenga) y registra el
+   * ajuste con `source`. Lo usan la prueba y los planes pagados (créditos del mes).
+   */
+  async setCredits(tenantId: string, amount: number, source: string, description: string, referenceId?: string): Promise<CreditBalance> {
     return this.dataSource.transaction(async (manager) => {
       let balance = await manager.findOne(CreditBalance, { where: { tenantId }, lock: { mode: 'pessimistic_write' } });
       if (!balance) {
@@ -123,8 +131,9 @@ export class BillingService {
           type: diff >= 0 ? TransactionType.GRANT : TransactionType.EXPIRE,
           amount: diff,
           balanceAfter: balance.available,
-          source: 'trial_grant',
-          description: `Saldo de la prueba gratis: ${amount} créditos`,
+          source,
+          referenceId: referenceId ?? null,
+          description,
         }),
       );
       return balance;

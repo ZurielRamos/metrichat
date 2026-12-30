@@ -65,6 +65,8 @@ const AdminAccountDetail = lazy(() => import("./pages/admin/AdminAccountDetail")
 const AdminUsers = lazy(() => import("./pages/admin/AdminUsers").then((m) => ({ default: m.AdminUsers })));
 const AdminBilling = lazy(() => import("./pages/admin/AdminBilling").then((m) => ({ default: m.AdminBilling })));
 const AdminProviders = lazy(() => import("./pages/admin/AdminProviders").then((m) => ({ default: m.AdminProviders })));
+const AdminSettings = lazy(() => import("./pages/admin/AdminSettings").then((m) => ({ default: m.AdminSettings })));
+const PlanPage = lazy(() => import("./pages/PlanPage").then((m) => ({ default: m.PlanPage })));
 const PrivacyPolicy = lazy(() => import("./pages/legal/PrivacyPolicy").then((m) => ({ default: m.PrivacyPolicy })));
 const TermsOfService = lazy(() => import("./pages/legal/TermsOfService").then((m) => ({ default: m.TermsOfService })));
 const DataDeletion = lazy(() => import("./pages/legal/DataDeletion").then((m) => ({ default: m.DataDeletion })));
@@ -202,6 +204,7 @@ function App() {
               <Route path="/admin/users" element={<AdminUsers />} />
               <Route path="/admin/billing" element={<AdminBilling />} />
               <Route path="/admin/providers" element={<AdminProviders />} />
+              <Route path="/admin/settings" element={<AdminSettings />} />
             </Route>
 
             {/* Email builder — fullscreen, fuera del layout */}
@@ -210,6 +213,7 @@ function App() {
             {/* Tenant app routes */}
             <Route element={<ProtectedAppLayout />}>
               <Route path="/:slug" element={<Dashboard />} />
+              <Route path="/:slug/plan" element={<PlanPage />} />
               <Route path="/:slug/clients/import" element={<Import />} />
               <Route path="/:slug/clients" element={<Clients />} />
               <Route path="/:slug/clients/schema" element={<ClientSchema />} />

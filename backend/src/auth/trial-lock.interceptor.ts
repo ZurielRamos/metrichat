@@ -1,15 +1,14 @@
 import { CallHandler, ExecutionContext, ForbiddenException, Injectable, NestInterceptor } from '@nestjs/common';
 import { Observable } from 'rxjs';
-import { isTrialLocked } from './tenant-access.guard';
+import { isPlanPurchasePath, isTrialLocked } from './tenant-access.guard';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /**
  * Rutas que se pueden usar con la prueba vencida: sesión, perfil y contraseña, invitaciones,
- * registro, notificaciones y solicitudes de borrado de datos.
+ * registro, notificaciones, solicitudes de borrado de datos y la compra de un plan.
  */
-const ALLOWED_PREFIXES = ['/api/auth/', '/api/signup/', '/api/notifications', '/api/devices', '/api/data-deletion-requests'];
-
+const ALLOWED_PREFIXES = ['/api/auth/', '/api/signup/', '/api/notifications', '/api/devices', '/api/data-deletion-requests', '/api/payments/'];
 type MembershipLike = { tenant?: { planStatus?: string | null; trialEndsAt?: Date | string | null } | null };
 
 /** Todas las cuentas de la persona tienen la prueba vencida (y tiene al menos una). */
@@ -35,12 +34,13 @@ export class TrialLockInterceptor implements NestInterceptor {
     if (
       !SAFE_METHODS.has(method) &&
       !ALLOWED_PREFIXES.some((p) => path.startsWith(p)) &&
+      !isPlanPurchasePath(path) &&
       allMembershipsLocked(request.user)
     ) {
       throw new ForbiddenException({
         statusCode: 403,
         code: 'TRIAL_EXPIRED',
-        message: 'Tu prueba gratis terminó. Elige un plan para seguir enviando y editando.',
+        message: 'Tu prueba o tu plan terminó. Elige un plan para seguir enviando y editando.',
       });
     }
     return next.handle();

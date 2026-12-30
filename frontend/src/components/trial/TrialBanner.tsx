@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { AlertTriangle, Clock, Sparkles } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { fetchTrialStatus, salesWhatsappUrl, type TrialStatus } from '@/services/signup';
+import { fetchTrialStatus, type TrialStatus } from '@/services/signup';
 
 const REFRESH_MS = 5 * 60 * 1000;
 
@@ -12,7 +12,8 @@ const REFRESH_MS = 5 * 60 * 1000;
  */
 export function TrialBanner() {
   const { user, token } = useAuth();
-  const slug = useLocation().pathname.split('/')[1];
+  const pathname = useLocation().pathname;
+  const slug = pathname.split('/')[1];
   const tenant = user?.tenantRoles.find((tr) => tr.tenant.slug === slug)?.tenant;
   const inTrial = !!tenant && !user?.isSuperAdmin && !!tenant.planStatus && tenant.planStatus !== 'active';
   const tenantId = tenant?.id;
@@ -41,9 +42,10 @@ export function TrialBanner() {
     };
   }, [inTrial, tenantId, token]);
 
-  if (!tenant || !status || !status.isTrial || status.planStatus === 'active') return null;
-
-  const plan = (reason: string) => salesWhatsappUrl(`Hola, mi prueba de Metri.chat (cuenta ${tenant.name}) ${reason}. Quiero elegir un plan.`);
+  if (!tenant || !status || status.planStatus === 'active') return null;
+  // La página de planes ya se muestra: no hace falta el aviso encima.
+  if (pathname.endsWith('/plan')) return null;
+  const planUrl = `/${slug}/plan`;
   const base = 'mb-2 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-4 py-2.5 text-sm shrink-0';
   const cta = 'ml-auto rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors';
 
@@ -52,12 +54,13 @@ export function TrialBanner() {
       <div role="status" className={`${base} border-red-500/30 bg-red-500/10 text-foreground`}>
         <AlertTriangle size={16} className="shrink-0 text-red-500" aria-hidden="true" />
         <p className="min-w-0 flex-1">
-          <strong>Tu prueba gratis terminó.</strong> Tus datos están a salvo y puedes consultarlos. Elige un plan para volver a enviar mensajes y editar.
+          <strong>{status.isTrial ? 'Tu prueba gratis terminó.' : 'Tu plan terminó.'}</strong> Tus datos están a salvo y puedes consultarlos. Elige un plan para volver a enviar mensajes y editar.
         </p>
-        <a href={plan('terminó')} target="_blank" rel="noopener" className={`${cta} bg-red-600 text-white hover:bg-red-700`}>Elegir un plan</a>
+        <Link to={planUrl} className={`${cta} bg-red-600 text-white hover:bg-red-700`}>Elegir un plan</Link>
       </div>
     );
   }
+  if (!status.isTrial) return null;
 
   if (status.clock === 'waiting_channel') {
     return (
@@ -81,14 +84,9 @@ export function TrialBanner() {
         <strong>Prueba gratis:</strong> te {status.daysLeft === 1 ? 'queda 1 día' : `quedan ${status.daysLeft} días`} y {status.creditsAvailable} créditos.
         {lowCredits && ' Te quedan pocos créditos.'}
       </p>
-      <a
-        href={plan(lowDays ? 'está por terminar' : 'está en curso')}
-        target="_blank"
-        rel="noopener"
-        className={`${cta} ${warn ? 'bg-amber-600 text-white hover:bg-amber-700' : 'bg-brand-800 text-white hover:bg-brand-700'}`}
-      >
+      <Link to={planUrl} className={`${cta} ${warn ? 'bg-amber-600 text-white hover:bg-amber-700' : 'bg-brand-800 text-white hover:bg-brand-700'}`}>
         Elegir un plan
-      </a>
+      </Link>
     </div>
   );
 }

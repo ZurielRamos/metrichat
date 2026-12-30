@@ -151,9 +151,10 @@ export class TrialService {
       maxCampaignRecipients: this.cfg.maxCampaignRecipients,
       blockedChannels: this.cfg.blockedChannels,
     };
-    if (!trial || tenant.planStatus === 'active') {
+    // Sin prueba, o ya pasó a un plan pagado: el estado es el del plan (activo o vencido).
+    if (!trial || trial.convertedAt || tenant.planStatus === 'active') {
       return {
-        isTrial: false, planStatus: 'active', clock: null, startedAt: null, activatedAt: null, endsAt: null,
+        isTrial: false, planStatus: tenant.planStatus === 'expired' ? 'expired' : 'active', clock: null, startedAt: null, activatedAt: null, endsAt: null,
         daysLeft: 0, creditsAvailable: 0, creditsGranted: 0, limits,
       };
     }
