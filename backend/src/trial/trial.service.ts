@@ -236,9 +236,9 @@ export class TrialService {
 
   /**
    * Pone en prueba una cuenta que ya existía. A diferencia del registro, los días corren desde
-   * hoy (no esperan a que conecte un canal). Recibe los créditos de una prueba normal, una sola
-   * vez, y el límite de usuarios de la prueba: los miembros que ya tiene se conservan, solo no
-   * puede invitar más.
+   * ya (no esperan a que conecte un canal). Su saldo queda en exactamente los créditos de una
+   * prueba normal, y recibe el límite de usuarios de la prueba: los miembros que ya tiene se
+   * conservan, solo no puede invitar más.
    */
   async startForExisting(tenantId: string, days = this.cfg.days): Promise<TrialStatus> {
     if (!Number.isInteger(days) || days < 1 || days > 60) throw new BadRequestException('Los días deben ser un entero entre 1 y 60');
@@ -258,7 +258,7 @@ export class TrialService {
     const now = new Date();
     const endsAt = addDays(now, days);
     await this.billing.createPlan(tenantId, { type: PlanType.PREPAID, monthlyCredits: 0, rollover: false } as CreatePlanDto);
-    await this.billing.grantTrialCredits(tenantId, this.cfg.credits);
+    await this.billing.setTrialCredits(tenantId, this.cfg.credits);
     await this.trials.save(
       this.trials.create({
         tenantId,
@@ -284,10 +284,10 @@ export class TrialService {
   }
 
   /**
-   * Pone en prueba todas las cuentas normales que nunca tuvieron una. Las de desarrollo se
-   * saltan salvo que se pida. Devuelve qué pasó con cada una.
+   * Pone en prueba todas las cuentas que nunca tuvieron una, incluidas las de desarrollo.
+   * Devuelve qué pasó con cada una.
    */
-  async startForAllExisting(days = this.cfg.days, includeDev = false) {
+  async startForAllExisting(days = this.cfg.days, includeDev = true) {
     const candidates = await this.tenants.find({ where: { planStatus: 'active', isActive: true } });
     const started: string[] = [];
     const skipped: Array<{ tenantId: string; name: string; reason: string }> = [];

@@ -105,6 +105,33 @@ export class BillingService {
   }
 
   /**
+   * Deja el saldo disponible en exactamente `amount` créditos de prueba (sube o baja lo que
+   * tenga) y registra el ajuste. Se usa al pasar a prueba una cuenta que ya existía.
+   */
+  async setTrialCredits(tenantId: string, amount: number): Promise<CreditBalance> {
+    return this.dataSource.transaction(async (manager) => {
+      let balance = await manager.findOne(CreditBalance, { where: { tenantId }, lock: { mode: 'pessimistic_write' } });
+      if (!balance) {
+        balance = await manager.save(manager.create(CreditBalance, { tenantId, available: 0, reserved: 0 }));
+      }
+      const diff = amount - balance.available;
+      balance.available = amount;
+      await manager.save(balance);
+      await manager.save(
+        manager.create(CreditTransaction, {
+          tenantId,
+          type: diff >= 0 ? TransactionType.GRANT : TransactionType.EXPIRE,
+          amount: diff,
+          balanceAfter: balance.available,
+          source: 'trial_grant',
+          description: `Saldo de la prueba gratis: ${amount} créditos`,
+        }),
+      );
+      return balance;
+    });
+  }
+
+  /**
    * Vence el saldo restante de una prueba terminada. Deja el balance disponible en 0
    * y registra la expiración. Los créditos reservados por envíos en curso no se tocan.
    */

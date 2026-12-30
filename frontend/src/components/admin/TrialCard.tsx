@@ -33,13 +33,13 @@ const fieldClass =
 
 /**
  * Prueba gratis de una cuenta en el panel de superadmin: estado, días y créditos, y las acciones
- * iniciar, extender (días y créditos extra) y pasar a plan pagado.
+ * extender (días y créditos extra) y pasar a plan pagado.
  */
 export function TrialCard({ tenantId, onChanged }: { tenantId: string; onChanged?: () => void }) {
   const [status, setStatus] = useState<TrialStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [confirm, setConfirm] = useState<"start" | "convert" | null>(null);
+  const [confirm, setConfirm] = useState<"convert" | null>(null);
   const [showExtend, setShowExtend] = useState(false);
   const [days, setDays] = useState(7);
   const [credits, setCredits] = useState(0);
@@ -107,7 +107,7 @@ export function TrialCard({ tenantId, onChanged }: { tenantId: string; onChanged
               <span>· máx. {status.limits.maxAgents} {status.limits.maxAgents === 1 ? "usuario" : "usuarios"} nuevos</span>
             </div>
           ) : (
-            <p className="mt-2 text-xs text-muted-foreground">Cuenta sin prueba gratis: no tiene límites ni vencimiento.</p>
+            <p className="mt-2 text-xs text-muted-foreground">Cuenta con plan pagado: sin límites de prueba ni vencimiento.</p>
           )}
         </div>
 
@@ -136,32 +136,11 @@ export function TrialCard({ tenantId, onChanged }: { tenantId: string; onChanged
                   Pasar a plan pagado
                 </button>
               </>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setConfirm("start")}
-                disabled={busy}
-                className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-50"
-              >
-                Iniciar prueba
-              </button>
-            )}
+            ) : null}
           </div>
         )}
       </div>
 
-      <ConfirmModal
-        open={confirm === "start"}
-        onClose={() => setConfirm(null)}
-        onConfirm={async () => {
-          if (await run("start", {}, "Prueba iniciada")) setConfirm(null);
-        }}
-        title="Iniciar prueba gratis"
-        description="Los 7 días corren desde hoy y la cuenta recibe los créditos de una prueba normal. Sus miembros actuales se conservan, pero no podrá invitar más. Al vencer, la cuenta queda en solo lectura y pierde los créditos que le queden."
-        confirmLabel="Iniciar prueba"
-        variant="warning"
-        loading={busy}
-      />
       <ConfirmModal
         open={confirm === "convert"}
         onClose={() => setConfirm(null)}

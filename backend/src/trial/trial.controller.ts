@@ -47,6 +47,6 @@ export class TrialsAdminController {
   /** Pone en prueba todas las cuentas normales que nunca tuvieron una. */
   @Post('start-existing')
   startExisting(@Body() body: { days?: number; includeDev?: boolean }) {
-    return this.trial.startForAllExisting(body?.days === undefined ? undefined : Number(body.days), body?.includeDev === true);
+    return this.trial.startForAllExisting(body?.days === undefined ? undefined : Number(body.days), body?.includeDev !== false);
   }
 }

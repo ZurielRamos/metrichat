@@ -79,10 +79,13 @@ suite('Prueba gratis para cuentas existentes (PostgreSQL real)', () => {
     expect(plan.type).toBe(PlanType.PREPAID);
   });
 
-  it('suma los 300 al saldo que ya tenía', async () => {
-    const t = await account('Con saldo', 1, { credits: 50 });
-    const status = await trial.startForExisting(t.id);
-    expect(status.creditsAvailable).toBe(350);
+  it('deja el saldo en exactamente 300, tenga más o menos', async () => {
+    const rich = await account('Con mucho', 1, { credits: 2998 });
+    expect((await trial.startForExisting(rich.id)).creditsAvailable).toBe(300);
+    const poor = await account('Con poco', 1, { credits: 50 });
+    expect((await trial.startForExisting(poor.id)).creditsAvailable).toBe(300);
+    const tx = await ds.getRepository(CreditTransaction).findOneByOrFail({ tenantId: rich.id, source: 'trial_grant' });
+    expect(tx.amount).toBe(-2698);
   });
 
   it('no inicia dos veces la prueba de una cuenta', async () => {
@@ -91,17 +94,14 @@ suite('Prueba gratis para cuentas existentes (PostgreSQL real)', () => {
     await expect(trial.startForExisting(t.id)).rejects.toThrow(/ya tuvo una prueba/);
   });
 
-  it('en lote: pone en prueba las normales y salta las de desarrollo y las que no tienen miembros', async () => {
+  it('en lote: pone en prueba todas, también las de desarrollo; salta las que no tienen miembros', async () => {
     await account('Cliente A', 2);
     await account('Cliente B', 1);
     await account('Interna', 1, { isDev: true });
     await account('Vacía', 0);
     const r = await trial.startForAllExisting();
-    expect(r.started.sort()).toEqual(['Cliente A', 'Cliente B']);
-    expect(r.skipped.map((s) => [s.name, s.reason]).sort()).toEqual([
-      ['Interna', 'Cuenta de desarrollo'],
-      ['Vacía', 'La cuenta no tiene miembros activos'],
-    ]);
+    expect(r.started.sort()).toEqual(['Cliente A', 'Cliente B', 'Interna']);
+    expect(r.skipped.map((s) => [s.name, s.reason])).toEqual([['Vacía', 'La cuenta no tiene miembros activos']]);
     // Ejecutarlo otra vez no toca las que ya están en prueba.
     expect((await trial.startForAllExisting()).started).toEqual([]);
   });
