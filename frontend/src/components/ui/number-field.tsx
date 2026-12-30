@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import { cn } from "@/lib/utils";
 
 interface NumberFieldProps {
@@ -12,6 +12,11 @@ interface NumberFieldProps {
   decimals?: number;
   placeholder?: string;
   id?: string;
+  "aria-label"?: string;
+  autoFocus?: boolean;
+  required?: boolean;
+  /** Teclas propias (p. ej. Enter para enviar). Enter además confirma el valor. */
+  onKeyDown?: (e: KeyboardEvent<HTMLInputElement>) => void;
   className?: string;
   disabled?: boolean;
 }
@@ -32,6 +37,10 @@ export function NumberField({
   decimals = 2,
   placeholder,
   id,
+  "aria-label": ariaLabel,
+  autoFocus,
+  required,
+  onKeyDown,
   className,
   disabled,
 }: NumberFieldProps) {
@@ -72,8 +81,9 @@ export function NumberField({
 
   const commit = () => {
     if (text === "" || text === "-" || text === ".") {
-      setText("");
-      onCommit?.(null);
+      // Si el padre no aceptó el vacío (conserva un valor), se vuelve a mostrar ese valor.
+      setText(value == null ? "" : String(value));
+      onCommit?.(value ?? null);
       return;
     }
     let n = parseFloat(text);
@@ -91,6 +101,9 @@ export function NumberField({
   return (
     <input
       id={id}
+      aria-label={ariaLabel}
+      autoFocus={autoFocus}
+      required={required}
       type="text"
       inputMode={decimals > 0 ? "decimal" : "numeric"}
       value={text}
@@ -100,12 +113,36 @@ export function NumberField({
       onChange={(e) => handleChange(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => {
-        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+        if (e.key === "Enter") commit();
+        onKeyDown?.(e);
       }}
       className={cn(
         "w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:border-brand-300 focus:ring-1 focus:ring-brand-200 disabled:opacity-60",
         className,
       )}
+    />
+  );
+}
+
+/**
+ * NumberField para valores que se guardan como texto ("" = vacío), como los campos
+ * personalizados, filtros y formularios.
+ */
+export function NumberTextField({
+  value,
+  onChange,
+  ...rest
+}: Omit<NumberFieldProps, "value" | "onChange"> & {
+  value: string | number | null | undefined;
+  onChange: (value: string) => void;
+}) {
+  const n = value === "" || value == null ? null : Number(value);
+  return (
+    <NumberField
+      decimals={4}
+      {...rest}
+      value={n == null || Number.isNaN(n) ? null : n}
+      onChange={(v) => onChange(v == null ? "" : String(v))}
     />
   );
 }

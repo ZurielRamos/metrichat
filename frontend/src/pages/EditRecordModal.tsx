@@ -1,3 +1,4 @@
+import { NumberTextField } from "@/components/ui/number-field";
 import { useState, useEffect, useRef } from "react";
 import { X, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
@@ -258,13 +259,24 @@ function FieldInput({ field, value, onChange }: { field: CustomField; value: str
       <label className="block text-xs text-muted-foreground mb-1">
         {field.fieldLabel}{field.isRequired && <span className="text-red-400 ml-0.5">*</span>}
       </label>
-      <input
-        type={isDate ? "date" : isNumber ? "number" : "text"}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={field.validations?.placeholder || ""}
-        className="w-full px-3 py-2 border border-border bg-background text-foreground placeholder:text-muted-foreground rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
-      />
+      <>
+        {isNumber ? (
+          <NumberTextField
+            value={value}
+            onChange={onChange}
+            placeholder={field.validations?.placeholder || ""}
+            className="w-full px-3 py-2 border border-border bg-background text-foreground placeholder:text-muted-foreground rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+          />
+        ) : (
+          <input
+            type={isDate ? "date" : "text"}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder={field.validations?.placeholder || ""}
+            className="w-full px-3 py-2 border border-border bg-background text-foreground placeholder:text-muted-foreground rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+          />
+        )}
+      </>
     </div>
   );
 }

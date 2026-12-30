@@ -1,3 +1,4 @@
+import { NumberTextField } from "@/components/ui/number-field";
 import { useState, useEffect, useRef } from "react";
 import { X, Plus, Trash2, Filter } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -254,13 +255,24 @@ function FilterRow({ filter, fields, operators, fieldOptions, fieldType, onUpdat
               )}
             </div>
           ) : (
-            <input
-              type={fieldType === "number" ? "number" : fieldType === "date" ? "date" : "text"}
-              value={filter.value}
-              onChange={(e) => onUpdate({ value: e.target.value })}
-              placeholder="Valor..."
-              className="px-2.5 py-1.5 rounded-md border border-border bg-background text-foreground placeholder:text-muted-foreground text-xs min-w-[120px] focus:outline-none focus:ring-1 focus:ring-brand-500 focus:border-brand-500 transition-all"
-            />
+            <>
+              {fieldType === "number" ? (
+                <NumberTextField
+                  value={filter.value}
+                  onChange={(v) => onUpdate({ value: v })}
+                  placeholder="Valor..."
+                  className="px-2.5 py-1.5 rounded-md border border-border bg-background text-foreground placeholder:text-muted-foreground text-xs min-w-[120px] focus:outline-none focus:ring-1 focus:ring-brand-500 focus:border-brand-500 transition-all"
+                />
+              ) : (
+                <input
+                  type={fieldType === "date" ? "date" : "text"}
+                  value={filter.value}
+                  onChange={(e) => onUpdate({ value: e.target.value })}
+                  placeholder="Valor..."
+                  className="px-2.5 py-1.5 rounded-md border border-border bg-background text-foreground placeholder:text-muted-foreground text-xs min-w-[120px] focus:outline-none focus:ring-1 focus:ring-brand-500 focus:border-brand-500 transition-all"
+                />
+              )}
+            </>
           )}
         </>
       )}

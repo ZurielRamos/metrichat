@@ -1,3 +1,4 @@
+import { NumberTextField } from "@/components/ui/number-field";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { X, Plus, Trash2, ChevronDown, Users, Layers, ClipboardList, CheckCircle2, AlertCircle } from "lucide-react";
 import { motion } from "framer-motion";
@@ -484,7 +485,7 @@ export function NewListModal({ tenantId, onClose, onCreated, editData }: Props) 
                                     ) : fieldDef?.type === "date" ? (
                                       <input type="date" value={cond.value} onChange={(e) => updateCondition(gi, ci, "value", e.target.value)} className="px-2 py-1.5 rounded-lg border border-border text-xs bg-background text-foreground focus:ring-2 focus:ring-inset focus:ring-brand-500 outline-none" />
                                     ) : (
-                                      <input type={fieldDef?.type === "number" ? "number" : "text"} value={cond.value} onChange={(e) => updateCondition(gi, ci, "value", e.target.value)} placeholder="Valor" className="flex-1 min-w-[100px] px-2.5 py-1.5 rounded-lg border border-border text-xs bg-background text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-inset focus:ring-brand-500 outline-none" />
+                                      <>{fieldDef?.type === "number" ? <NumberTextField value={cond.value} onChange={(v) => updateCondition(gi, ci, "value", v)} placeholder="Valor" className="flex-1 min-w-[100px] px-2.5 py-1.5 rounded-lg border border-border text-xs bg-background text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-inset focus:ring-brand-500 outline-none" /> : <input type="text" value={cond.value} onChange={(e) => updateCondition(gi, ci, "value", e.target.value)} placeholder="Valor" className="flex-1 min-w-[100px] px-2.5 py-1.5 rounded-lg border border-border text-xs bg-background text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-inset focus:ring-brand-500 outline-none" />}</>
                                     )}
                                   </>
                                 )}

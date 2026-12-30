@@ -1,3 +1,4 @@
+import { NumberTextField } from "@/components/ui/number-field";
 import { useState, useRef, useEffect } from "react";
 import { Plus, Trash2, ChevronDown } from "lucide-react";
 import type { FilterCondition } from "@/pages/FilterPanel";
@@ -173,13 +174,24 @@ export function RecordFilterEditor({
                   onChange={(value) => updateFilter(filter.id, { value })}
                 />
               ) : (
-                <input
-                  type={type === "number" ? "number" : type === "date" ? "date" : "text"}
-                  value={filter.value}
-                  onChange={(e) => updateFilter(filter.id, { value: e.target.value })}
-                  placeholder="Valor..."
-                  className={INPUT_CLASS}
-                />
+                <>
+                  {type === "number" ? (
+                    <NumberTextField
+                      value={filter.value}
+                      onChange={(v) => updateFilter(filter.id, { value: v })}
+                      placeholder="Valor..."
+                      className={INPUT_CLASS}
+                    />
+                  ) : (
+                    <input
+                      type={type === "date" ? "date" : "text"}
+                      value={filter.value}
+                      onChange={(e) => updateFilter(filter.id, { value: e.target.value })}
+                      placeholder="Valor..."
+                      className={INPUT_CLASS}
+                    />
+                  )}
+                </>
               )
             )}
           </div>

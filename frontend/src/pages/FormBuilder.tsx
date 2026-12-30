@@ -1,3 +1,4 @@
+import { NumberTextField } from "@/components/ui/number-field";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, Plus, GripVertical, Trash2, Eye, Save, Copy, ExternalLink, Type, Mail, Phone, Hash, AlignLeft, List, CircleDot, CheckSquare, Calendar, FileUp, Heading, FileText } from "lucide-react";
@@ -497,11 +498,15 @@ function FormPreview({ form }: { form: Form }) {
                     ))}
                   </div>
                 ) : (
-                  <input
-                    type={field.type === "email" ? "email" : field.type === "phone" ? "tel" : field.type === "number" ? "number" : field.type === "date" ? "date" : "text"}
-                    className="w-full px-3 py-2 border border-border rounded-lg text-sm"
-                    placeholder={field.placeholder}
-                  />
+                  field.type === "number" ? (
+                    <NumberTextField value="" onChange={() => {}} className="w-full px-3 py-2 border border-border rounded-lg text-sm" placeholder={field.placeholder} />
+                  ) : (
+                    <input
+                      type={field.type === "email" ? "email" : field.type === "phone" ? "tel" : field.type === "date" ? "date" : "text"}
+                      className="w-full px-3 py-2 border border-border rounded-lg text-sm"
+                      placeholder={field.placeholder}
+                    />
+                  )
                 )}
               </div>
             )}

@@ -1,3 +1,4 @@
+import { NumberField } from "@/components/ui/number-field";
 import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { HEADER_BG } from "@/lib/backgrounds";
@@ -515,11 +516,11 @@ export function AdminAccounts() {
                       <div className="space-y-3">
                         <div>
                           <label className="block text-sm font-medium text-foreground mb-1.5">Máximo de agentes</label>
-                          <input
-                            type="number"
+                          <NumberField
+                            decimals={0}
                             min={1}
                             value={form.maxAgents}
-                            onChange={(e) => setForm({ ...form, maxAgents: parseInt(e.target.value) || 1 })}
+                            onChange={(v) => v != null && setForm({ ...form, maxAgents: Math.max(1, v) })}
                             className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                           />
                           <p className="text-xs text-muted-foreground mt-1">Número máximo de usuarios permitidos</p>
@@ -556,11 +557,11 @@ export function AdminAccounts() {
                       {/* Monthly credits */}
                       <div>
                         <label className="block text-sm font-medium text-foreground mb-1.5">Créditos mensuales</label>
-                        <input
-                          type="number"
+                        <NumberField
+                          decimals={0}
                           min={0}
                           value={form.monthlyCredits}
-                          onChange={(e) => setForm({ ...form, monthlyCredits: parseInt(e.target.value) || 0 })}
+                          onChange={(v) => setForm({ ...form, monthlyCredits: v ?? 0 })}
                           className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                         />
                         <p className="text-xs text-muted-foreground mt-1">Créditos otorgados al inicio de cada mes</p>
@@ -682,12 +683,12 @@ export function AdminAccounts() {
               {/* Amount input */}
               <div>
                 <label className="block text-sm font-medium text-foreground mb-1.5">Créditos a cargar</label>
-                <input
-                  type="number"
+                <NumberField
+                  decimals={0}
                   min={1}
-                  value={rechargeValue || ''}
+                  value={rechargeValue || null}
                   placeholder="0"
-                  onChange={(e) => setRechargeValue(parseInt(e.target.value) || 0)}
+                  onChange={(v) => setRechargeValue(v ?? 0)}
                   className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                 />
               </div>

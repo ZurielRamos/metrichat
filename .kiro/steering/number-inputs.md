@@ -13,6 +13,12 @@ const [days, setDays] = useState<number | null>(7);
 <NumberField id="days" decimals={0} min={0} max={60} value={days} onChange={setDays} />
 ```
 
+Para valores que se guardan como texto (campos personalizados, filtros, formularios), usar `NumberTextField` del mismo archivo: recibe y devuelve un `string` ("" = vacío).
+
+```tsx
+<NumberTextField value={filter.value} onChange={(v) => updateFilter(filter.id, { value: v })} />
+```
+
 ## Props
 
 | Prop | Tipo | Default | Descripción |
@@ -22,4 +28,5 @@ const [days, setDays] = useState<number | null>(7);
 | onCommit | (value: number \| null) => void | — | Al salir del campo o con Enter, con min/max aplicados |
 | min / max | number | — | Límites que se aplican al confirmar |
 | decimals | number | 2 | Decimales permitidos (0 = enteros) |
-| id, placeholder, className, disabled | — | — | Igual que en un input |
+| onKeyDown | (e) => void | — | Teclas propias (Enter además confirma el valor) |
+| id, aria-label, placeholder, className, disabled, autoFocus, required | — | — | Igual que en un input |

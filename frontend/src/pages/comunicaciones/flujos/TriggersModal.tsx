@@ -1,3 +1,4 @@
+import { NumberField } from "@/components/ui/number-field";
 import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Megaphone, MessageSquarePlus, Plus, Reply, Tag, Trash2, X, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -353,16 +354,17 @@ export function TriggersModal({
                 <label className={labelClass} htmlFor="trg-priority">
                   Prioridad (0–100)
                 </label>
-                <input
+                <NumberField
                   id="trg-priority"
-                  type="number"
+                  decimals={0}
                   min={0}
                   max={100}
-                  value={draft.priority ?? 0}
-                  onChange={(e) => {
-                    const n = Math.max(0, Math.min(100, Math.floor(Number(e.target.value) || 0)));
+                  value={draft.priority ?? null}
+                  onChange={(v) => {
+                    const n = Math.max(0, Math.min(100, Math.floor(v ?? 0)));
                     patch({ priority: n || undefined });
                   }}
+                  placeholder="0"
                   className={inputClass}
                 />
                 <p className={hintClass}>Si varios flujos coinciden con el mismo mensaje, gana el de mayor prioridad.</p>
@@ -680,13 +682,13 @@ function TemplateReplyFields({
             La respuesta cuenta durante
           </label>
           <div className="flex items-center gap-1.5">
-            <input
+            <NumberField
               id={`${item.id}-hours`}
-              type="number"
+              decimals={0}
               min={1}
               max={720}
               value={item.withinHours ?? 72}
-              onChange={(e) => onChange({ withinHours: Math.max(1, Math.min(720, Math.floor(Number(e.target.value) || 1))) })}
+              onChange={(v) => v != null && onChange({ withinHours: Math.max(1, Math.min(720, Math.floor(v))) })}
               className={cn(inputClass, "w-20")}
             />
             <span className="text-xs text-muted-foreground">horas desde el envío</span>
@@ -852,12 +854,12 @@ function FrequencyFields({
         />
         {value?.mode === "cooldown" && (
           <>
-            <input
-              type="number"
+            <NumberField
+              decimals={0}
               min={1}
               aria-label="Cantidad"
               value={value.after ?? 1}
-              onChange={(e) => onChange({ ...value, after: Math.max(1, Math.floor(Number(e.target.value) || 1)) })}
+              onChange={(v) => v != null && onChange({ ...value, after: Math.max(1, Math.floor(v)) })}
               className={cn(inputClass, "w-20")}
             />
             <FlowSelect

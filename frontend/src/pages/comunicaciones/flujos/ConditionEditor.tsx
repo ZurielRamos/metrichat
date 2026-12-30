@@ -1,3 +1,4 @@
+import { NumberField } from "@/components/ui/number-field";
 import { createContext, useContext, useId } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -549,13 +550,13 @@ function ValueEditor({
     case "random":
       return (
         <div className="flex items-center gap-1.5">
-          <input
-            type="number"
+          <NumberField
+            decimals={0}
             min={0}
             max={100}
             aria-label="Porcentaje"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
+            value={value === "" ? null : Number(value)}
+            onChange={(v) => setValue(v == null ? "" : String(v))}
             className={inputClass}
           />
           <span className="text-xs text-muted-foreground">%</span>
@@ -599,12 +600,12 @@ function ValueEditor({
   if (op.kind === "date") {
     if (rule.operator === "within_last_days" || rule.operator === "older_than_days") {
       return (
-        <input
-          type="number"
+        <NumberField
+          decimals={0}
           min={0}
           aria-label="Días"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
+          value={value === "" ? null : Number(value)}
+          onChange={(v) => setValue(v == null ? "" : String(v))}
           placeholder="Cantidad de días"
           className={inputClass}
         />
@@ -723,21 +724,21 @@ function NumberPair({
 }) {
   return (
     <div className="flex items-center gap-1.5">
-      <input
-        type="number"
+      <NumberField
+        decimals={4}
         aria-label={arity === 2 ? "Mínimo" : "Valor"}
-        value={rule.value ?? ""}
-        onChange={(e) => setValue(e.target.value)}
+        value={rule.value == null || rule.value === "" ? null : Number(rule.value)}
+        onChange={(v) => setValue(v == null ? "" : String(v))}
         className={inputClass}
       />
       {arity === 2 && (
         <>
           <span className="text-[11px] text-muted-foreground">y</span>
-          <input
-            type="number"
+          <NumberField
+            decimals={4}
             aria-label="Máximo"
-            value={rule.value2 ?? ""}
-            onChange={(e) => setValue2(e.target.value)}
+            value={rule.value2 == null || rule.value2 === "" ? null : Number(rule.value2)}
+            onChange={(v) => setValue2(v == null ? "" : String(v))}
             className={inputClass}
           />
         </>

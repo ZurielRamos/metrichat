@@ -1,3 +1,4 @@
+import { NumberField } from "@/components/ui/number-field";
 import { useEffect, useState, useRef } from "react";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { useParams, useNavigate } from "react-router-dom";
@@ -973,10 +974,11 @@ export function CampanaDetail() {
                   {/* Limit */}
                   <div>
                     <label className="text-sm font-medium text-foreground block mb-1.5">Límite de envíos</label>
-                    <input
-                      type="number"
-                      value={campaign.maxSends || ""}
-                      onChange={(e) => autoSaveSchedule({ maxSends: e.target.value ? Number(e.target.value) : null })}
+                    <NumberField
+                      decimals={0}
+                      min={1}
+                      value={campaign.maxSends || null}
+                      onChange={(v) => autoSaveSchedule({ maxSends: v || null })}
                       placeholder="Sin límite (se envía a toda la audiencia)"
                       className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
                     />
@@ -1048,10 +1050,11 @@ export function CampanaDetail() {
                   {/* Limit per execution */}
                   <div>
                     <label className="text-sm font-medium text-foreground block mb-1.5">Límite por ejecución</label>
-                    <input
-                      type="number"
-                      value={campaign.maxSends || ""}
-                      onChange={(e) => autoSaveSchedule({ maxSends: e.target.value ? Number(e.target.value) : null })}
+                    <NumberField
+                      decimals={0}
+                      min={1}
+                      value={campaign.maxSends || null}
+                      onChange={(v) => autoSaveSchedule({ maxSends: v || null })}
                       placeholder="Sin límite"
                       className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
                     />

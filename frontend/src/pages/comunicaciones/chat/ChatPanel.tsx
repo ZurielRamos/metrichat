@@ -1,3 +1,4 @@
+import { NumberField } from "@/components/ui/number-field";
 import { memo, useMemo, useState, useRef, useCallback, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Workflow, MoreVertical, Eye, Edit3, Zap, ArrowRightLeft, ChevronLeft, UserPlus, X, CheckCheck, Bot, Trash2, ShoppingCart, CalendarCheck, Presentation, Star, FileText, Inbox, UserPlus as UserPlusIcon, Search, ChevronUp, ChevronDown } from "lucide-react";
@@ -849,7 +850,7 @@ function EventFormModal({
           <div>
             <label className="block text-xs font-medium text-foreground mb-1.5">Valor monetario <span className="text-muted-foreground font-normal">(opcional)</span></label>
             <div className="flex gap-2">
-              <input type="number" value={eventForm.value} onChange={(e) => setEventForm({ ...eventForm, value: e.target.value })} placeholder="0" className="flex-1 px-3.5 py-2.5 text-sm bg-background text-foreground border border-border rounded-xl placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-400" />
+              <NumberField min={0} value={eventForm.value === "" ? null : Number(eventForm.value)} onChange={(v) => setEventForm({ ...eventForm, value: v == null ? "" : String(v) })} placeholder="0" className="flex-1 px-3.5 py-2.5 text-sm bg-background text-foreground border border-border rounded-xl placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-400" />
               <select value={eventForm.currency} onChange={(e) => setEventForm({ ...eventForm, currency: e.target.value })} className="w-24 px-3 py-2.5 text-sm bg-background text-foreground border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-400">
                 <option value="COP">COP</option>
                 <option value="USD">USD</option>

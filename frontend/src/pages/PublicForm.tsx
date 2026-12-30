@@ -1,3 +1,4 @@
+import { NumberTextField } from "@/components/ui/number-field";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { CheckCircle, Loader2 } from "lucide-react";
@@ -227,14 +228,26 @@ export function PublicForm() {
                       ))}
                     </div>
                   ) : (
-                    <input
-                      type={field.type === "email" ? "email" : field.type === "phone" ? "tel" : field.type === "number" ? "number" : field.type === "date" ? "date" : "text"}
-                      value={values[field.id] || ""}
-                      onChange={(e) => setValues({ ...values, [field.id]: e.target.value })}
-                      placeholder={field.placeholder}
-                      required={field.required}
-                      className="w-full px-4 py-3 border border-border rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none"
-                    />
+                    <>
+                      {field.type === "number" ? (
+                        <NumberTextField
+                          value={values[field.id] || ""}
+                          onChange={(v) => setValues({ ...values, [field.id]: v })}
+                          placeholder={field.placeholder}
+                          required={field.required}
+                          className="w-full px-4 py-3 border border-border rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none"
+                        />
+                      ) : (
+                        <input
+                          type={field.type === "email" ? "email" : field.type === "phone" ? "tel" : field.type === "date" ? "date" : "text"}
+                          value={values[field.id] || ""}
+                          onChange={(e) => setValues({ ...values, [field.id]: e.target.value })}
+                          placeholder={field.placeholder}
+                          required={field.required}
+                          className="w-full px-4 py-3 border border-border rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none"
+                        />
+                      )}
+                    </>
                   )}
                 </div>
               );

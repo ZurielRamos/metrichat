@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from "react";
+import { NumberField } from "@/components/ui/number-field";
 import { useParams, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Plus, Trash2, X, Lock, ChevronDown, Settings2, Zap, ArrowLeft, Loader2 } from "lucide-react";
@@ -996,13 +997,7 @@ export function ClientSchema() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Longitud máxima</label>
-                    <input
-                      type="number"
-                      value={editForm.validations.maxLength || ""}
-                      onChange={(e) => setEditForm((f) => ({ ...f, validations: { ...f.validations, maxLength: e.target.value ? Number(e.target.value) : undefined } }))}
-                      placeholder="Sin límite"
-                      className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-                    />
+                    <NumberField decimals={0} min={0} value={editForm.validations.maxLength || null} onChange={(v) => setEditForm((f) => ({ ...f, validations: { ...f.validations, maxLength: v ?? undefined } }))} placeholder="Sin límite" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
                   </div>
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Patrón (regex)</label>
@@ -1034,34 +1029,15 @@ export function ClientSchema() {
                 <div className="grid grid-cols-3 gap-3">
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Mínimo</label>
-                    <input
-                      type="number"
-                      value={editForm.validations.min ?? ""}
-                      onChange={(e) => setEditForm((f) => ({ ...f, validations: { ...f.validations, min: e.target.value !== "" ? Number(e.target.value) : undefined } }))}
-                      placeholder="—"
-                      className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-                    />
+                    <NumberField decimals={4} value={editForm.validations.min ?? null} onChange={(v) => setEditForm((f) => ({ ...f, validations: { ...f.validations, min: v ?? undefined } }))} placeholder="—" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
                   </div>
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Máximo</label>
-                    <input
-                      type="number"
-                      value={editForm.validations.max ?? ""}
-                      onChange={(e) => setEditForm((f) => ({ ...f, validations: { ...f.validations, max: e.target.value !== "" ? Number(e.target.value) : undefined } }))}
-                      placeholder="—"
-                      className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-                    />
+                    <NumberField decimals={4} value={editForm.validations.max ?? null} onChange={(v) => setEditForm((f) => ({ ...f, validations: { ...f.validations, max: v ?? undefined } }))} placeholder="—" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
                   </div>
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Decimales</label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={editForm.validations.decimals ?? ""}
-                      onChange={(e) => setEditForm((f) => ({ ...f, validations: { ...f.validations, decimals: e.target.value !== "" ? Number(e.target.value) : undefined } }))}
-                      placeholder="0"
-                      className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-                    />
+                    <NumberField decimals={0} min={0} value={editForm.validations.decimals ?? null} onChange={(v) => setEditForm((f) => ({ ...f, validations: { ...f.validations, decimals: v ?? undefined } }))} placeholder="0" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
                   </div>
                 </div>
               </div>
@@ -1149,14 +1125,7 @@ export function ClientSchema() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Máximo de elementos</label>
-                    <input
-                      type="number"
-                      min="1"
-                      value={editForm.validations.maxItems || ""}
-                      onChange={(e) => setEditForm((f) => ({ ...f, validations: { ...f.validations, maxItems: e.target.value ? Number(e.target.value) : undefined } }))}
-                      placeholder="Sin límite"
-                      className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-                    />
+                    <NumberField decimals={0} min={1} value={editForm.validations.maxItems || null} onChange={(v) => setEditForm((f) => ({ ...f, validations: { ...f.validations, maxItems: v ?? undefined } }))} placeholder="Sin límite" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
                   </div>
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Separador</label>
@@ -1308,7 +1277,7 @@ export function ClientSchema() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Longitud máxima</label>
-                    <input type="number" value={createForm.validations.maxLength || ""} onChange={(e) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, maxLength: e.target.value ? Number(e.target.value) : undefined } }))} placeholder="Sin límite" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
+                    <NumberField decimals={0} min={0} value={createForm.validations.maxLength || null} onChange={(v) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, maxLength: v ?? undefined } }))} placeholder="Sin límite" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
                   </div>
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Placeholder</label>
@@ -1324,15 +1293,15 @@ export function ClientSchema() {
                 <div className="grid grid-cols-3 gap-3">
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Mínimo</label>
-                    <input type="number" value={createForm.validations.min ?? ""} onChange={(e) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, min: e.target.value !== "" ? Number(e.target.value) : undefined } }))} placeholder="—" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
+                    <NumberField decimals={4} value={createForm.validations.min ?? null} onChange={(v) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, min: v ?? undefined } }))} placeholder="—" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
                   </div>
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Máximo</label>
-                    <input type="number" value={createForm.validations.max ?? ""} onChange={(e) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, max: e.target.value !== "" ? Number(e.target.value) : undefined } }))} placeholder="—" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
+                    <NumberField decimals={4} value={createForm.validations.max ?? null} onChange={(v) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, max: v ?? undefined } }))} placeholder="—" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
                   </div>
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Decimales</label>
-                    <input type="number" min="0" value={createForm.validations.decimals ?? ""} onChange={(e) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, decimals: e.target.value !== "" ? Number(e.target.value) : undefined } }))} placeholder="0" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
+                    <NumberField decimals={0} min={0} value={createForm.validations.decimals ?? null} onChange={(v) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, decimals: v ?? undefined } }))} placeholder="0" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
                   </div>
                 </div>
               </div>
@@ -1390,7 +1359,7 @@ export function ClientSchema() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Máximo de elementos</label>
-                    <input type="number" min="1" value={createForm.validations.maxItems || ""} onChange={(e) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, maxItems: e.target.value ? Number(e.target.value) : undefined } }))} placeholder="Sin límite" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
+                    <NumberField decimals={0} min={1} value={createForm.validations.maxItems || null} onChange={(v) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, maxItems: v ?? undefined } }))} placeholder="Sin límite" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
                   </div>
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Separador</label>

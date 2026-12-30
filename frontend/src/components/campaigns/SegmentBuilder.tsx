@@ -1,3 +1,4 @@
+import { NumberField } from "@/components/ui/number-field";
 import { useState, useEffect } from "react";
 import {
   DndContext,
@@ -176,10 +177,10 @@ function ConditionRow({
       />
 
       {needsValue && isNumeric && (
-        <input
-          type="number"
-          value={condition.value as number}
-          onChange={(e) => onUpdate({ value: Number(e.target.value) })}
+        <NumberField
+          decimals={4}
+          value={(condition.value as number | null | undefined) ?? null}
+          onChange={(v) => onUpdate({ value: v ?? 0 })}
           placeholder="Valor..."
           className="flex-1 px-3 py-1.5 text-sm border border-border rounded-md min-w-[100px] focus:outline-none focus:border-brand-400 focus:ring-1 focus:ring-brand-400"
         />

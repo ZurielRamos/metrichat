@@ -1,3 +1,4 @@
+import { NumberField } from "@/components/ui/number-field";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Zap, ChevronDown } from "lucide-react";
@@ -120,11 +121,11 @@ export function TransformModal({ open, onClose, fieldLabel, sourceFields, value,
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-[11px] text-muted-foreground mb-1">Desde posición</label>
-                      <input type="number" value={config.start ?? ""} onChange={(e) => setConfig({ ...config, start: e.target.value ? Number(e.target.value) : undefined })} placeholder="0" className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                      <NumberField decimals={0} value={config.start ?? null} onChange={(v) => setConfig({ ...config, start: v ?? undefined })} placeholder="0" className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
                     </div>
                     <div>
                       <label className="block text-[11px] text-muted-foreground mb-1">Hasta posición</label>
-                      <input type="number" value={config.end ?? ""} onChange={(e) => setConfig({ ...config, end: e.target.value ? Number(e.target.value) : undefined })} placeholder="Final" className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                      <NumberField decimals={0} value={config.end ?? null} onChange={(v) => setConfig({ ...config, end: v ?? undefined })} placeholder="Final" className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
                     </div>
                   </div>
                 )}
@@ -167,7 +168,7 @@ export function TransformModal({ open, onClose, fieldLabel, sourceFields, value,
                     </div>
                     <div>
                       <label className="block text-[11px] text-muted-foreground mb-1">Valor</label>
-                      <input type="number" value={config.operand ?? ""} onChange={(e) => setConfig({ ...config, operand: e.target.value ? Number(e.target.value) : undefined })} placeholder="0" className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                      <NumberField decimals={4} value={config.operand ?? null} onChange={(v) => setConfig({ ...config, operand: v ?? undefined })} placeholder="0" className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
                     </div>
                   </div>
                 )}

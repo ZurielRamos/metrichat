@@ -1,3 +1,4 @@
+import { NumberTextField } from "@/components/ui/number-field";
 import { useState, useEffect, useRef } from "react";
 import { X, Trash2, ChevronDown, CheckCheck, Pencil, Tag, Plus, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
@@ -160,15 +161,28 @@ export function BulkActionBar({ count, allSelected, total, fields, onClear, onSe
                     <button onClick={() => setFieldValue("false")} className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${fieldValue === "false" ? "border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100" : "border-border text-muted-foreground hover:bg-muted"}`}>No</button>
                   </div>
                 ) : (
-                  <input
-                    type={selectedField.fieldType === "number" ? "number" : selectedField.fieldType === "date" ? "date" : "text"}
-                    value={fieldValue}
-                    onChange={(e) => setFieldValue(e.target.value)}
-                    placeholder={`Nuevo valor para ${selectedField.fieldLabel}...`}
-                    className="w-full px-3 py-2 border border-border bg-background text-foreground placeholder:text-muted-foreground rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-brand-500"
-                    autoFocus
-                    onKeyDown={(e) => { if (e.key === "Enter") handleApplyEdit(); }}
-                  />
+                  <>
+                    {selectedField.fieldType === "number" ? (
+                      <NumberTextField
+                        value={fieldValue}
+                        onChange={setFieldValue}
+                        placeholder={`Nuevo valor para ${selectedField.fieldLabel}...`}
+                        className="w-full px-3 py-2 border border-border bg-background text-foreground placeholder:text-muted-foreground rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-brand-500"
+                        autoFocus
+                        onKeyDown={(e) => { if (e.key === "Enter") handleApplyEdit(); }}
+                      />
+                    ) : (
+                      <input
+                        type={selectedField.fieldType === "date" ? "date" : "text"}
+                        value={fieldValue}
+                        onChange={(e) => setFieldValue(e.target.value)}
+                        placeholder={`Nuevo valor para ${selectedField.fieldLabel}...`}
+                        className="w-full px-3 py-2 border border-border bg-background text-foreground placeholder:text-muted-foreground rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-brand-500"
+                        autoFocus
+                        onKeyDown={(e) => { if (e.key === "Enter") handleApplyEdit(); }}
+                      />
+                    )}
+                  </>
                 )}
 
                 <button

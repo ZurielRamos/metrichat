@@ -1,3 +1,4 @@
+import { NumberTextField } from "@/components/ui/number-field";
 import { useEffect, useState, useRef, useMemo } from "react";
 import { Loader2, X } from "lucide-react";
 import { useParams } from "react-router-dom";
@@ -207,13 +208,24 @@ function EditFieldInput({ field, value, onChange }: { field: any; value: any; on
   return (
     <div>
       <label className="block text-xs text-muted-foreground mb-1">{field.fieldLabel}</label>
-      <input
-        type={field.fieldType === "date" ? "date" : field.fieldType === "number" ? "number" : field.fieldKey === "email" ? "email" : "text"}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={field.validations?.placeholder || ""}
-        className="w-full px-3 py-2 border border-border bg-background text-foreground placeholder:text-muted-foreground rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
-      />
+      <>
+        {field.fieldType === "number" ? (
+          <NumberTextField
+            value={value}
+            onChange={onChange}
+            placeholder={field.validations?.placeholder || ""}
+            className="w-full px-3 py-2 border border-border bg-background text-foreground placeholder:text-muted-foreground rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+          />
+        ) : (
+          <input
+            type={field.fieldType === "date" ? "date" : field.fieldKey === "email" ? "email" : "text"}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder={field.validations?.placeholder || ""}
+            className="w-full px-3 py-2 border border-border bg-background text-foreground placeholder:text-muted-foreground rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+          />
+        )}
+      </>
     </div>
   );
 }

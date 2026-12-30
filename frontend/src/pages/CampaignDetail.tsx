@@ -1,3 +1,4 @@
+import { NumberField } from "@/components/ui/number-field";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, Users, Send, Calendar, Clock, RefreshCw, Pencil, List } from "lucide-react";
@@ -820,10 +821,11 @@ export function CampaignDetail() {
               {/* Max sends */}
               <div>
                 <label className="text-sm font-medium text-foreground block mb-1.5">Máximo de envíos</label>
-                <input
-                  type="number"
-                  value={editMaxSends}
-                  onChange={(e) => setEditMaxSends(e.target.value ? Number(e.target.value) : "")}
+                <NumberField
+                  decimals={0}
+                  min={1}
+                  value={editMaxSends === "" ? null : editMaxSends}
+                  onChange={(v) => setEditMaxSends(v ?? "")}
                   placeholder="Sin límite"
                   className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
                 />

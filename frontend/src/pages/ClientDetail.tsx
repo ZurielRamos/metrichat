@@ -1,3 +1,4 @@
+import { NumberField } from "@/components/ui/number-field";
 import { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, Mail, Phone, MapPin, Calendar, Tag, MessageSquare, Camera, MoreHorizontal, StickyNote, Plus, Trash2, User, ArrowRightLeft, UserPlus, Send, Pencil, Clock, ShoppingCart, CalendarCheck, Presentation, Star, FileText, Zap, Workflow, CheckCircle2, X, Smartphone } from "lucide-react";
@@ -882,10 +883,10 @@ export function ClientDetail() {
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1.5">Valor monetario <span className="text-muted-foreground font-normal">(opcional)</span></label>
                 <div className="flex gap-2">
-                  <input
-                    type="number"
-                    value={eventForm.value}
-                    onChange={(e) => setEventForm({ ...eventForm, value: e.target.value })}
+                  <NumberField
+                    min={0}
+                    value={eventForm.value === "" ? null : Number(eventForm.value)}
+                    onChange={(v) => setEventForm({ ...eventForm, value: v == null ? "" : String(v) })}
                     placeholder="0"
                     className="flex-1 px-3.5 py-2.5 text-sm border border-border bg-background text-foreground placeholder:text-muted-foreground rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-400"
                   />

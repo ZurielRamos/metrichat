@@ -1,3 +1,4 @@
+import { NumberField } from "@/components/ui/number-field";
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { HexColorPicker } from "react-colorful";
@@ -34,11 +35,13 @@ export function Stepper({ value, onChange, min = 0, max = 200 }: { value: number
   return (
     <div className="inline-flex items-center border border-border rounded-full overflow-hidden">
       <button onClick={() => onChange(Math.max(min, value - 1))} className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:bg-muted transition-colors text-sm">&minus;</button>
-      <input
-        type="number"
+      <NumberField
+        decimals={0}
+        min={min}
+        max={max}
         value={value}
-        onChange={(e) => onChange(Math.max(min, Math.min(max, parseInt(e.target.value) || 0)))}
-        className="w-10 h-8 text-center text-xs font-semibold text-foreground border-x border-border focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+        onChange={(v) => v != null && onChange(Math.max(min, Math.min(max, v)))}
+        className="w-10 h-8 px-0 py-0 rounded-none border-0 border-x border-border bg-transparent text-center text-xs font-semibold text-foreground focus:outline-none focus:ring-0"
       />
       <button onClick={() => onChange(Math.min(max, value + 1))} className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:bg-muted transition-colors text-sm">+</button>
     </div>

@@ -1,3 +1,4 @@
+import { NumberField } from "@/components/ui/number-field";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { HEADER_BG } from "@/lib/backgrounds";
@@ -305,16 +306,15 @@ export function AdminBilling() {
                       <p className="text-sm font-medium text-foreground">{label}</p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <input
-                        type="number"
-                        min={0.01}
-                        step="0.01"
-                        value={costs[action] ?? ""}
+                      <NumberField
+                        decimals={4}
+                        min={0}
+                        value={costs[action] ?? null}
                         placeholder="0"
-                        onChange={(e) =>
+                        onChange={(v) =>
                           setCosts((prev) => ({
                             ...prev,
-                            [action]: parseFloat(e.target.value) || 0,
+                            [action]: v ?? 0,
                           }))
                         }
                         className="w-20 px-3 py-1.5 rounded-lg border border-border text-sm text-center font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"

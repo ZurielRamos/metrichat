@@ -1,3 +1,4 @@
+import { NumberField } from "@/components/ui/number-field";
 import { useRef, useState } from "react";
 import { Braces, Copy, Plus, RefreshCw, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -473,14 +474,13 @@ export function NodeInspector({ node, onChange, onDelete, onClose }: Props) {
         return (
           <div key={f.key}>
             <label htmlFor={id} className={labelClass}>{f.label}</label>
-            <input
+            <NumberField
               id={id}
-              type="number"
+              decimals={6}
               min={f.min}
               max={f.max}
-              step="any"
-              value={(val as number | undefined) ?? ""}
-              onChange={(e) => set(f.key, e.target.value === "" ? undefined : Number(e.target.value))}
+              value={(val as number | undefined) ?? null}
+              onChange={(v) => set(f.key, v ?? undefined)}
               className={inputClass}
             />
             {help}
@@ -638,13 +638,13 @@ export function NodeInspector({ node, onChange, onDelete, onClose }: Props) {
               </div>
               <div>
                 <label htmlFor={`retries-${node.id}`} className={labelClass}>Reintentos</label>
-                <input
+                <NumberField
                   id={`retries-${node.id}`}
-                  type="number"
+                  decimals={0}
                   min={0}
                   max={5}
                   value={d.retries ?? 0}
-                  onChange={(e) => set("retries", Math.min(5, Math.max(0, Number(e.target.value) || 0)))}
+                  onChange={(v) => set("retries", Math.min(5, Math.max(0, Math.floor(v ?? 0))))}
                   className={inputClass}
                 />
               </div>
