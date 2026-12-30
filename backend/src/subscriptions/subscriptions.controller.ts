@@ -50,14 +50,15 @@ export class PublicPlansController {
   constructor(
     private readonly subscriptions: SubscriptionsService,
     private readonly fx: ExchangeRateService,
+    private readonly packages: CreditPackagesService,
   ) {}
 
-  /** Catálogo con la tasa USD → COP del día (referencia para mostrar pesos). */
+  /** Catálogo con los paquetes de créditos activos y la tasa USD → COP del día (referencia para mostrar pesos). */
   @Get()
   @Throttle({ short: { limit: 30, ttl: 60000 } })
   async catalog() {
-    const [catalog, rate] = await Promise.all([this.subscriptions.catalog(), this.fx.usdToCop().catch(() => null)]);
-    return { ...catalog, rate };
+    const [catalog, rate, packages] = await Promise.all([this.subscriptions.catalog(), this.fx.usdToCop().catch(() => null), this.packages.list(true)]);
+    return { ...catalog, rate, packages: packages.map((p) => ({ id: p.id, name: p.name, credits: p.credits, priceUsd: p.priceUsd })) };
   }
 }
 
