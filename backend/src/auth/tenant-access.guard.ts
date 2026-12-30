@@ -1,9 +1,27 @@
 import { Injectable, CanActivate, ExecutionContext, ForbiddenException } from '@nestjs/common';
 
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+/**
+ * Una prueba gratis vencida: el estado ya cambió a 'expired', o sigue 'trial' pero su fecha de
+ * fin pasó (el cron aún no la procesó). Se evalúa por fecha para que el bloqueo no dependa del cron.
+ */
+export function isTrialLocked(
+  tenant: { planStatus?: string | null; trialEndsAt?: Date | string | null } | null | undefined,
+): boolean {
+  if (!tenant) return false;
+  if (tenant.planStatus === 'expired') return true;
+  if (tenant.planStatus === 'trial' && tenant.trialEndsAt) {
+    return new Date(tenant.trialEndsAt).getTime() < Date.now();
+  }
+  return false;
+}
+
 /**
  * Guard que verifica que el usuario tiene acceso al tenant solicitado.
  * Busca el tenantId en params.tenantId, params.id, query.tenantId, o body.tenantId.
  * SuperAdmins tienen acceso a todos los tenants.
+ * Una cuenta con la prueba gratis vencida queda en solo lectura: se rechazan las escrituras.
  * Usar DESPUÉS de JwtAuthGuard.
  */
 @Injectable()
@@ -35,6 +53,14 @@ export class TenantAccessGuard implements CanActivate {
 
     if (!membership || !membership.tenant) {
       throw new ForbiddenException('No tienes acceso a esta cuenta');
+    }
+
+    if (!SAFE_METHODS.has(String(request.method).toUpperCase()) && isTrialLocked(membership.tenant)) {
+      throw new ForbiddenException({
+        statusCode: 403,
+        code: 'TRIAL_EXPIRED',
+        message: 'Tu prueba gratis terminó. Elige un plan para seguir enviando y editando.',
+      });
     }
 
     return true;

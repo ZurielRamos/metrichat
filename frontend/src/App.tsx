@@ -71,6 +71,9 @@ const Login = lazy(() => import("./pages/Login").then((m) => ({ default: m.Login
 const Pending = lazy(() => import("./pages/Pending").then((m) => ({ default: m.Pending })));
 const SetupPassword = lazy(() => import("./pages/SetupPassword").then((m) => ({ default: m.SetupPassword })));
 const ForgotPassword = lazy(() => import("./pages/ForgotPassword").then((m) => ({ default: m.ForgotPassword })));
+const Register = lazy(() => import("./pages/signup/Register").then((m) => ({ default: m.Register })));
+const VerifyEmail = lazy(() => import("./pages/signup/VerifyEmail").then((m) => ({ default: m.VerifyEmail })));
+const Onboarding = lazy(() => import("./pages/signup/Onboarding").then((m) => ({ default: m.Onboarding })));
 
 /** Guarda la cuenta que se está usando para volver a ella al iniciar sesión o abrir el sitio. */
 function useRememberAccount() {
@@ -86,6 +89,8 @@ function RootRedirect() {
   if (isLoading) return <AppLoader />;
   if (!user) return <Navigate to="/login" replace />;
   const first = user.tenantRoles[0]?.tenant.slug;
+  // Se registró por su cuenta y falta el asistente: lo retoma donde quedó.
+  if (user.needsOnboarding && !user.isSuperAdmin && !first) return <Navigate to="/onboarding" replace />;
   const fallback = user.isSuperAdmin ? "/admin" : first ? `/${first}` : "/pending";
   return <Navigate to={lastAccountPath(user, fallback)} replace />;
 }
@@ -108,7 +113,7 @@ function ProtectedAppLayout() {
       if (user.tenantRoles.length > 0) {
         return <Navigate to={lastAccountPath(user, `/${user.tenantRoles[0].tenant.slug}`)} replace />;
       }
-      return <Navigate to="/pending" replace />;
+      return <Navigate to={user.needsOnboarding ? "/onboarding" : "/pending"} replace />;
     }
   }
 
@@ -164,6 +169,9 @@ function App() {
           <Routes>
             {/* Public routes */}
             <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/register/verify" element={<VerifyEmail />} />
+            <Route path="/onboarding" element={<Onboarding />} />
             <Route path="/pending" element={<Pending />} />
             <Route path="/setup-password" element={<SetupPassword />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />

@@ -32,6 +32,8 @@ import { ConversationFlowsModule } from './conversation-flows/conversation-flows
 import { LegalModule } from './legal/legal.module';
 import { AutomatizacionesModule } from './automatizaciones/automatizaciones.module';
 import { CompaniesModule } from './companies/companies.module';
+import { TrialModule } from './trial/trial.module';
+import { SignupModule } from './signup/signup.module';
 
 @Module({
   imports: [
@@ -96,6 +98,8 @@ import { CompaniesModule } from './companies/companies.module';
     LegalModule,
     AutomatizacionesModule,
     CompaniesModule,
+    TrialModule,
+    SignupModule,
   ],
   providers: [
     {

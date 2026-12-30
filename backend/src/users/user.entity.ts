@@ -34,6 +34,13 @@ export class User {
   @Column({ name: 'needs_password_setup', type: 'boolean', default: false })
   needsPasswordSetup: boolean;
 
+  /**
+   * true si el usuario se registró por su cuenta y aún no completó el asistente de configuración
+   * (empresa, equipo, WhatsApp). Mientras sea true, el login lo lleva a /onboarding.
+   */
+  @Column({ name: 'needs_onboarding', type: 'boolean', default: false })
+  needsOnboarding: boolean;
+
   @Column({ name: 'avatar_path', type: 'varchar', nullable: true })
   avatarPath: string;
 

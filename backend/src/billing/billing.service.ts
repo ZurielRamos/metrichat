@@ -71,6 +71,66 @@ export class BillingService {
     return savedPlan;
   }
 
+  /**
+   * Otorga el saldo de una prueba gratis: un único abono, sin renovación mensual.
+   * Cada cuenta lo recibe una sola vez (si ya hay un abono 'trial_grant', no hace nada).
+   */
+  async grantTrialCredits(tenantId: string, amount: number): Promise<CreditBalance> {
+    return this.dataSource.transaction(async (manager) => {
+      let balance = await manager.findOne(CreditBalance, {
+        where: { tenantId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!balance) {
+        balance = await manager.save(manager.create(CreditBalance, { tenantId, available: 0, reserved: 0 }));
+      }
+      const already = await manager.findOne(CreditTransaction, { where: { tenantId, source: 'trial_grant' } });
+      if (already) return balance;
+
+      balance.available += amount;
+      await manager.save(balance);
+      await manager.save(
+        manager.create(CreditTransaction, {
+          tenantId,
+          type: TransactionType.GRANT,
+          amount,
+          balanceAfter: balance.available,
+          source: 'trial_grant',
+          description: `Créditos de la prueba gratis: +${amount}`,
+        }),
+      );
+      return balance;
+    });
+  }
+
+  /**
+   * Vence el saldo restante de una prueba terminada. Deja el balance disponible en 0
+   * y registra la expiración. Los créditos reservados por envíos en curso no se tocan.
+   */
+  async expireTrialCredits(tenantId: string): Promise<number> {
+    return this.dataSource.transaction(async (manager) => {
+      const balance = await manager.findOne(CreditBalance, {
+        where: { tenantId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!balance || balance.available <= 0) return 0;
+      const expired = balance.available;
+      balance.available = 0;
+      await manager.save(balance);
+      await manager.save(
+        manager.create(CreditTransaction, {
+          tenantId,
+          type: TransactionType.EXPIRE,
+          amount: -expired,
+          balanceAfter: 0,
+          source: 'trial_expired',
+          description: `Fin de la prueba gratis: vencen ${expired} créditos no usados`,
+        }),
+      );
+      return expired;
+    });
+  }
+
   async updatePlan(tenantId: string, dto: Partial<CreatePlanDto>): Promise<CreditPlan> {
     const plan = await this.planRepo.findOne({ where: { tenantId } });
     if (!plan) {

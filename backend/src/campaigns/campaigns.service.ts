@@ -23,6 +23,7 @@ import { WhatsAppService } from './whatsapp.service';
 import { CallService } from './call.service';
 import type { CampaignSendJobData } from './campaign-send.worker';
 import { BillingService } from '../billing/billing.service';
+import { TrialService } from '../trial/trial.service';
 import { CampaignsGateway } from './campaigns.gateway';
 import { EmailDomainService } from '../providers/email-domain.service';
 
@@ -49,6 +50,7 @@ export class CampaignsService {
     private readonly whatsappService: WhatsAppService,
     private readonly callService: CallService,
     private readonly billingService: BillingService,
+    private readonly trialService: TrialService,
     private readonly gateway: CampaignsGateway,
     private readonly emailDomainService: EmailDomainService,
   ) {}
@@ -713,6 +715,11 @@ export class CampaignsService {
     // Apply max sends limit
     const maxSends = campaign.maxSends || clients.length;
     const recipientIds = clients.slice(0, maxSends).map((c) => c.id);
+
+    // Prueba gratis: canales con costo real bloqueados y tope de destinatarios por envío.
+    if (campaign.tenantId) {
+      await this.trialService.assertCampaignAllowed(campaign.tenantId, campaign.channel, recipientIds.length);
+    }
 
     // Create send record with snapshot
     const send = this.sendRepository.create({

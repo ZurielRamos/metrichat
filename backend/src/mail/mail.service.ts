@@ -225,6 +225,87 @@ export class MailService {
     }
   }
 
+  /** Escapa texto para insertarlo en HTML. */
+  private escapeHtml(value: string): string {
+    return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  /**
+   * Código de 6 dígitos para verificar el correo al registrarse (prueba gratis).
+   * A diferencia de otros avisos, NO traga el error: si el correo no sale, el registro debe
+   * decírselo a la persona en vez de dejarla esperando un código que nunca llega.
+   */
+  async sendSignupCode(params: { to: string; name: string; code: string; expiresInMinutes: number }): Promise<void> {
+    const { to, name, code, expiresInMinutes } = params;
+    const html = `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 0;">
+        <div style="background: #454898; padding: 24px 32px; border-radius: 12px 12px 0 0;">
+          <img src="${this.logoUrl}" alt="Metri.chat" style="height: 28px;" />
+        </div>
+        <div style="background: #ffffff; padding: 32px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 12px 12px;">
+          <h2 style="color: #1a1a1a; margin: 0 0 16px 0; font-size: 20px;">Confirma tu correo</h2>
+          <p style="color: #4b5563; font-size: 14px; line-height: 1.6; margin: 0 0 8px 0;">
+            Hola <strong>${this.escapeHtml(name)}</strong>,
+          </p>
+          <p style="color: #4b5563; font-size: 14px; line-height: 1.6; margin: 0 0 24px 0;">
+            Escribe este código en Metri.chat para activar tu prueba gratis:
+          </p>
+          <div style="background: #f3f4f6; border-radius: 8px; padding: 18px; text-align: center; margin: 0 0 24px 0;">
+            <span style="font-family: 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 32px; font-weight: 700; letter-spacing: 8px; color: #1a1a1a;">${code}</span>
+          </div>
+          <p style="color: #9ca3af; font-size: 12px; margin: 24px 0 0 0; padding-top: 16px; border-top: 1px solid #f3f4f6;">
+            El código expira en ${expiresInMinutes} minutos. Si no creaste una cuenta en Metri.chat, ignora este correo.
+          </p>
+        </div>
+      </div>
+    `;
+    await this.transporter.sendMail({
+      from: this.from,
+      to,
+      subject: `${code} es tu código de Metri.chat`,
+      text: `Tu código para activar tu prueba gratis de Metri.chat es ${code}. Expira en ${expiresInMinutes} minutos. Si no creaste una cuenta, ignora este correo.`,
+      html,
+    });
+    this.logger.log(`Signup code sent to ${to}`);
+  }
+
+  /**
+   * Alguien intentó registrarse con un correo que ya tiene cuenta. En vez de decírselo a quien
+   * escribe (eso permitiría averiguar qué correos están registrados), se le avisa al dueño del correo.
+   */
+  async sendSignupExistingAccount(params: { to: string; name: string; loginUrl: string }): Promise<void> {
+    const { to, name, loginUrl } = params;
+    const html = `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 0;">
+        <div style="background: #454898; padding: 24px 32px; border-radius: 12px 12px 0 0;">
+          <img src="${this.logoUrl}" alt="Metri.chat" style="height: 28px;" />
+        </div>
+        <div style="background: #ffffff; padding: 32px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 12px 12px;">
+          <h2 style="color: #1a1a1a; margin: 0 0 16px 0; font-size: 20px;">Ya tienes una cuenta</h2>
+          <p style="color: #4b5563; font-size: 14px; line-height: 1.6; margin: 0 0 24px 0;">
+            Hola <strong>${this.escapeHtml(name)}</strong>, alguien pidió crear una cuenta en Metri.chat con este correo, pero ya tienes una. Inicia sesión para continuar:
+          </p>
+          <a href="${loginUrl}" style="display: inline-block; background: #454898; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-size: 14px; font-weight: 600;">Iniciar sesión</a>
+          <p style="color: #9ca3af; font-size: 12px; margin: 24px 0 0 0; padding-top: 16px; border-top: 1px solid #f3f4f6;">
+            Si olvidaste tu contraseña, puedes restablecerla desde la pantalla de inicio de sesión. Si no fuiste tú, ignora este correo.
+          </p>
+        </div>
+      </div>
+    `;
+    try {
+      await this.transporter.sendMail({
+        from: this.from,
+        to,
+        subject: 'Ya tienes una cuenta en Metri.chat',
+        text: `Alguien pidió crear una cuenta en Metri.chat con este correo, pero ya tienes una. Inicia sesión en ${loginUrl}.`,
+        html,
+      });
+      this.logger.log(`Signup existing-account notice sent to ${to}`);
+    } catch (err) {
+      this.logger.error(`Failed to send existing-account notice to ${to}:`, err);
+    }
+  }
+
   async sendPasswordReset(params: {
     to: string;
     name: string;

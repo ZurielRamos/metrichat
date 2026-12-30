@@ -32,6 +32,17 @@ export class Tenant {
   @Column({ name: 'max_agents', type: 'int', default: 5 })
   maxAgents: number;
 
+  /**
+   * Estado comercial de la cuenta: 'active' (cuenta normal, el valor de todas las existentes),
+   * 'trial' (prueba gratis en curso) o 'expired' (prueba vencida: solo lectura hasta contratar).
+   */
+  @Column({ name: 'plan_status', type: 'varchar', length: 20, default: 'active' })
+  planStatus: 'active' | 'trial' | 'expired';
+
+  /** Fin de la prueba gratis. Solo tiene valor mientras `planStatus` es 'trial' o 'expired'. */
+  @Column({ name: 'trial_ends_at', type: 'timestamptz', nullable: true })
+  trialEndsAt: Date | null;
+
   // === CONFIGURACIÓN ===
   @Column({ name: 'table_config', type: 'jsonb', nullable: true })
   tableConfig: Record<string, any> | null;

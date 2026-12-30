@@ -42,6 +42,7 @@ export class AuthService {
         name: true,
         isSuperAdmin: true,
         isActive: true,
+        needsOnboarding: true,
       },
       relations: {
         tenantRoles: { tenant: true },
@@ -83,6 +84,11 @@ export class AuthService {
       redirectTo = '/pending';
     }
 
+    // Registro autoservicio sin terminar: lo lleva al asistente de configuración.
+    if (user.needsOnboarding && !user.isSuperAdmin && activeRoles.length === 0) {
+      redirectTo = '/onboarding';
+    }
+
     return {
       access_token: token,
       user: {
@@ -91,6 +97,7 @@ export class AuthService {
         email: user.email,
         isSuperAdmin: user.isSuperAdmin,
         needsPasswordSetup: user.needsPasswordSetup,
+        needsOnboarding: user.needsOnboarding ?? false,
         tenantRoles: activeRoles.map((tr) => ({
           tenantId: tr.tenantId,
           role: tr.role,
@@ -100,6 +107,8 @@ export class AuthService {
             slug: tr.tenant.slug,
             iconPath: tr.tenant.iconPath,
             features: tr.tenant.features ?? null,
+            planStatus: tr.tenant.planStatus ?? 'active',
+            trialEndsAt: tr.tenant.trialEndsAt ?? null,
           },
         })),
         pendingInvites: pendingInvites.map((tr) => ({
@@ -141,6 +150,31 @@ export class AuthService {
     }
 
     return this.loginExistingUser(email, picture);
+  }
+
+  /**
+   * Resuelve la identidad de un token de acceso de Google. Exige correo verificado.
+   * Lo usa el registro autoservicio; el login conserva su propia lógica.
+   */
+  async fetchGoogleProfile(credential: string): Promise<{ email: string; name: string; picture?: string }> {
+    let googleUser: { email?: string; name?: string; picture?: string; email_verified?: boolean };
+    try {
+      const response = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: `Bearer ${credential}` },
+      });
+      if (!response.ok) throw new Error('Invalid token');
+      googleUser = await response.json();
+    } catch {
+      throw new UnauthorizedException('Token de Google inválido');
+    }
+    if (!googleUser.email || !googleUser.email_verified) {
+      throw new UnauthorizedException('El email de Google no está verificado');
+    }
+    return {
+      email: googleUser.email.trim().toLowerCase(),
+      name: (googleUser.name || googleUser.email.split('@')[0]).trim(),
+      picture: googleUser.picture,
+    };
   }
 
   /**
@@ -192,6 +226,10 @@ export class AuthService {
       redirectTo = '/pending';
     }
 
+    if (user.needsOnboarding && !user.isSuperAdmin && activeRoles.length === 0) {
+      redirectTo = '/onboarding';
+    }
+
     return {
       access_token: token,
       user: {
@@ -200,6 +238,7 @@ export class AuthService {
         email: user.email,
         isSuperAdmin: user.isSuperAdmin,
         needsPasswordSetup: false,
+        needsOnboarding: user.needsOnboarding ?? false,
         tenantRoles: activeRoles.map((tr) => ({
           tenantId: tr.tenantId,
           role: tr.role,
@@ -209,6 +248,8 @@ export class AuthService {
             slug: tr.tenant.slug,
             iconPath: tr.tenant.iconPath,
             features: tr.tenant.features ?? null,
+            planStatus: tr.tenant.planStatus ?? 'active',
+            trialEndsAt: tr.tenant.trialEndsAt ?? null,
           },
         })),
         pendingInvites: pendingInvites.map((tr) => ({
@@ -264,6 +305,7 @@ export class AuthService {
       email: user.email,
       isSuperAdmin: user.isSuperAdmin,
       needsPasswordSetup: user.needsPasswordSetup,
+      needsOnboarding: user.needsOnboarding ?? false,
       avatarPath: user.avatarPath ?? null,
       apiToken: user.apiToken ?? null,
       notificationPreferences: user.notificationPreferences ?? null,
@@ -276,6 +318,8 @@ export class AuthService {
           slug: tr.tenant.slug,
           iconPath: tr.tenant.iconPath,
           features: tr.tenant.features ?? null,
+          planStatus: tr.tenant.planStatus ?? 'active',
+          trialEndsAt: tr.tenant.trialEndsAt ?? null,
         },
       })),
       pendingInvites: pendingInvites.map((tr) => ({
