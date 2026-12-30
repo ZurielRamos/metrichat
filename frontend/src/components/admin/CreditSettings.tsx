@@ -174,7 +174,10 @@ export function CreditSettings() {
   }
 
   const behavior = (t: CreditType) =>
-    [t.renewsMonthly ? "Se reemplazan cada mes" : "Se mantienen de un mes a otro", t.expiresWithPlan ? "vencen al terminar la prueba o el plan" : null, t.validityDays ? `vencen a los ${t.validityDays} días` : null]
+    [
+      t.renewsMonthly ? "Se reemplazan cada mes y vencen al terminar el plan" : t.expiresWithPlan ? "Vencen al terminar la prueba o el plan" : "Se mantienen de un mes a otro",
+      t.validityDays ? `cada entrega vence a los ${t.validityDays} días` : null,
+    ]
       .filter(Boolean)
       .join(" · ");
 
