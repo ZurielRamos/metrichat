@@ -163,6 +163,7 @@ const DAY = 24 * 60 * 60 * 1000;
         ds.getRepository(Message),
         ds.getRepository(Activity),
         conversions,
+        {} as any,
       );
       campaigns = new AdCampaignsService(ds);
       meta = {

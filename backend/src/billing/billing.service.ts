@@ -7,6 +7,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { templateCreditAction } from './template-billing';
 import {
   CreditPlan,
   CreditBalance,
@@ -268,6 +269,45 @@ export class BillingService {
       source: action,
       referenceId,
     }, performedBy);
+  }
+
+  // ─── PLANTILLAS DE WHATSAPP ─────────────────────────
+
+  /**
+   * Cobra el envío de una plantilla de WhatsApp según su categoría de Meta.
+   * Si la acción no tiene costo configurado (o es 0) no se cobra. Devuelve lo cobrado, para
+   * poder devolverlo con refundTemplate si Meta rechaza el envío.
+   */
+  async chargeTemplate(
+    tenantId: string,
+    category: string | null | undefined,
+    referenceId?: string,
+    performedBy?: string,
+  ): Promise<number> {
+    const action = templateCreditAction(category);
+    const cost = await this.getEffectiveActionCost(tenantId, action);
+    if (!cost || cost <= 0) return 0;
+    try {
+      await this.consume(tenantId, { amount: cost, source: action, referenceId }, performedBy);
+    } catch (err) {
+      // Sin balance es lo mismo que sin créditos.
+      if (err instanceof NotFoundException) {
+        throw new BadRequestException(`Créditos insuficientes. Disponible: 0, requerido: ${cost}`);
+      }
+      throw err;
+    }
+    return cost;
+  }
+
+  /** Devuelve lo cobrado por una plantilla que Meta no aceptó. */
+  async refundTemplate(
+    tenantId: string,
+    amount: number,
+    category: string | null | undefined,
+    referenceId?: string,
+  ): Promise<void> {
+    if (!amount || amount <= 0) return;
+    await this.refund(tenantId, amount, templateCreditAction(category), referenceId);
   }
 
   // ─── RESERVA (para campañas en proceso) ─────────────
