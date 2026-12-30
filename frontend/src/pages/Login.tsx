@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Eye, EyeOff, Check, MessageCircle, Sparkles, Zap } from 'lucide-react';
 import { useGoogleLogin } from '@react-oauth/google';
 import { useAuth } from '../context/AuthContext';
+import { SIGNUP_URL } from '../services/signup';
 import { useBranding } from '../context/BrandingContext';
 import logo from '../assets/logo-metrichat.svg';
 import icon from '../assets/icono-metrichat.svg';
@@ -257,7 +258,12 @@ export function Login() {
             </button>
           </form>
 
-          <p className="mt-10 text-center text-xs text-gray-400">
+          <p className="mt-8 text-center text-sm text-gray-500">
+            ¿No tienes cuenta?{' '}
+            <a href={SIGNUP_URL} className="font-medium text-[#454898] hover:text-[#383b7d]">Empieza gratis</a>
+          </p>
+
+          <p className="mt-6 text-center text-xs text-gray-400">
             © {new Date().getFullYear()} {branding.name}
           </p>
         </motion.div>

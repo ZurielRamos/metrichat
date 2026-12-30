@@ -34,9 +34,16 @@ api.interceptors.response.use(
     }
 
     if (error.response?.status === 403) {
-      toast.error('Acceso denegado', {
-        description: 'No tienes permisos para realizar esta acción.',
-      });
+      const data = error.response?.data;
+      if (data?.code === 'TRIAL_EXPIRED') {
+        toast.error('Tu prueba gratis terminó', { description: data.message });
+      } else if (data?.code === 'TRIAL_LIMIT') {
+        toast.error('Límite de la prueba gratis', { description: data.message });
+      } else {
+        toast.error('Acceso denegado', {
+          description: 'No tienes permisos para realizar esta acción.',
+        });
+      }
       return Promise.reject(error);
     }
 

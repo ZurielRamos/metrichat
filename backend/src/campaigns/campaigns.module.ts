@@ -24,6 +24,7 @@ import { CallService } from './call.service';
 import { SmsService } from './sms.service';
 import { EmailService } from './email.service';
 import { BillingModule } from '../billing/billing.module';
+import { TrialModule } from '../trial/trial.module';
 import { WebhooksModule } from '../webhooks/webhooks.module';
 import { UsersModule } from '../users/users.module';
 import { NotificationsModule } from '../notifications/notifications.module';
@@ -35,6 +36,7 @@ import { ProvidersModule } from '../providers/providers.module';
     TypeOrmModule.forFeature([Campaign, CampaignSend, CampaignSendLog, ClientRecord, Activity, ChannelConfig, RecordList, CustomField, Inbox, Conversation, Message, Tenant]),
     BullModule.registerQueue({ name: 'campaign-send' }),
     BillingModule,
+    TrialModule,
     WebhooksModule,
     UsersModule,
     NotificationsModule,

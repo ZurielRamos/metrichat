@@ -21,6 +21,9 @@ interface TenantRole {
     slug: string;
     iconPath: string | null;
     features?: TenantFeatures | null;
+    /** 'trial' = prueba gratis en curso, 'expired' = vencida (solo lectura), 'active' = cuenta normal. */
+    planStatus?: 'active' | 'trial' | 'expired';
+    trialEndsAt?: string | null;
   };
 }
 
@@ -41,10 +44,19 @@ interface AuthUser {
   email: string;
   isSuperAdmin: boolean;
   needsPasswordSetup?: boolean;
+  /** Se registró por su cuenta y falta el asistente (empresa, equipo, WhatsApp). */
+  needsOnboarding?: boolean;
   avatarPath?: string | null;
   apiToken?: string | null;
   tenantRoles: TenantRole[];
   pendingInvites: PendingInvite[];
+}
+
+/** Respuesta de /auth/login y de los pasos del registro. */
+export interface SessionResponse {
+  access_token: string;
+  user: AuthUser;
+  redirectTo: string;
 }
 
 interface AuthContextType {
@@ -53,6 +65,8 @@ interface AuthContextType {
   isLoading: boolean;
   login: (email: string, password: string) => Promise<string>;
   loginWithGoogle: (credential: string) => Promise<string>;
+  /** Inicia la sesión con la respuesta del registro y devuelve a dónde llevar a la persona. */
+  applySession: (data: SessionResponse) => string;
   logout: () => void;
   acceptInvite: (tenantId: string) => Promise<void>;
   declineInvite: (tenantId: string) => void;
@@ -92,6 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         email: data.email,
         isSuperAdmin: data.isSuperAdmin,
         needsPasswordSetup: data.needsPasswordSetup,
+        needsOnboarding: data.needsOnboarding ?? false,
         avatarPath: data.avatarPath ?? null,
         apiToken: data.apiToken ?? null,
         tenantRoles: data.tenantRoles?.map((tr: any) => ({
@@ -103,6 +118,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             slug: tr.tenant.slug,
             iconPath: tr.tenant.iconPath,
             features: tr.tenant.features ?? null,
+            planStatus: tr.tenant.planStatus ?? 'active',
+            trialEndsAt: tr.tenant.trialEndsAt ?? null,
           },
         })) ?? [],
         pendingInvites: data.pendingInvites?.map((tr: any) => ({
@@ -141,6 +158,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           slug: tr.tenant.slug,
           iconPath: tr.tenant.iconPath,
           features: tr.tenant.features ?? null,
+          planStatus: tr.tenant.planStatus ?? 'active',
+          trialEndsAt: tr.tenant.trialEndsAt ?? null,
         },
       });
       setUser((prev) =>
@@ -177,6 +196,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setToken(data.access_token);
     setUser(data.user);
 
+    return lastAccountPath(data.user, data.redirectTo);
+  }
+
+  function applySession(data: SessionResponse): string {
+    localStorage.setItem('token', data.access_token);
+    setToken(data.access_token);
+    setUser(data.user);
     return lastAccountPath(data.user, data.redirectTo);
   }
 
@@ -227,6 +253,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isLoading,
         login,
         loginWithGoogle,
+        applySession,
         logout,
         acceptInvite,
         declineInvite,
