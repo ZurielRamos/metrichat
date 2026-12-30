@@ -112,7 +112,8 @@ export class MercadoPagoService {
       items: [{ id: input.externalReference, title: input.title, quantity: 1, currency_id: 'COP', unit_price: input.amountCop }],
       external_reference: input.externalReference,
       back_urls: { success: input.backUrl, pending: input.backUrl, failure: input.backUrl },
-      auto_return: 'approved',
+      // Mercado Pago solo acepta volver solo a la tienda con direcciones https públicas.
+      ...(input.backUrl.startsWith('https://') ? { auto_return: 'approved' } : {}),
       statement_descriptor: 'METRICHAT',
       ...(input.payerEmail ? { payer: { email: input.payerEmail } } : {}),
       ...(input.notificationUrl ? { notification_url: input.notificationUrl } : {}),
@@ -141,10 +142,12 @@ export class MercadoPagoService {
    * ahí Mercado Pago cobra cada `months` meses. El primer cobro se hace al autorizar.
    */
   async createPreapproval(input: { externalReference: string; reason: string; amountCop: number; months: number; payerEmail: string; backUrl: string; notificationUrl: string | null }) {
+    // En pruebas Mercado Pago solo acepta como suscriptor a un usuario de prueba (comprador).
+    const testPayer = String(this.config.get('MERCADOPAGO_TEST_PAYER_EMAIL', '') || '').trim();
     const body: Record<string, unknown> = {
       reason: input.reason.slice(0, 250),
       external_reference: input.externalReference,
-      payer_email: input.payerEmail,
+      payer_email: testPayer || input.payerEmail,
       back_url: input.backUrl,
       status: 'pending',
       auto_recurring: { frequency: input.months, frequency_type: 'months', transaction_amount: input.amountCop, currency_id: 'COP' },

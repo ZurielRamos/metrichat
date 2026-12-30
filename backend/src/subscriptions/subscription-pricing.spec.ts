@@ -25,6 +25,15 @@ describe('quotePrice', () => {
 });
 
 describe('MercadoPagoService', () => {
+  // ConfigService también lee process.env: se aíslan las credenciales del .env local.
+  const saved: Record<string, string | undefined> = {};
+  beforeAll(() => {
+    for (const k of Object.keys(process.env).filter((k) => k.startsWith('MERCADOPAGO_'))) {
+      saved[k] = process.env[k];
+      delete process.env[k];
+    }
+  });
+  afterAll(() => Object.assign(process.env, saved));
   const svc = (env: Record<string, string>) => new MercadoPagoService(new ConfigService(env));
   it('las credenciales de ejemplo no cuentan como configuradas', () => {
     expect(svc({ MERCADOPAGO_ACCESS_TOKEN: 'TEST-0000000000000000-000000-00000000000000000000000000000000-000000000' }).configured).toBe(false);
