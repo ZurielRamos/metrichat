@@ -278,7 +278,7 @@ export function PlanPage() {
 
         {/* Período */}
         <div className="mt-8 flex justify-center">
-          <div className="inline-flex flex-wrap justify-center gap-1 rounded-full bg-card p-1.5 shadow-sm ring-1 ring-border" role="radiogroup" aria-label="Período de pago">
+          <div className="inline-flex flex-wrap justify-center gap-1 rounded-full bg-card p-1.5 shadow-sm border border-border" role="radiogroup" aria-label="Período de pago">
             {BILLING_PERIODS.map((p) => {
               const d = catalog?.discounts[p] ?? 0;
               const on = period === p;
@@ -318,7 +318,7 @@ export function PlanPage() {
                 className={`relative flex flex-col rounded-3xl p-7 transition duration-300 hover:-translate-y-1 ${
                   pop
                     ? "bg-gradient-to-b from-brand-800 to-brand-900 text-white shadow-2xl shadow-brand-800/40 ring-2 ring-accent-400"
-                    : "bg-card text-foreground ring-1 ring-border hover:shadow-xl"
+                    : "bg-card text-foreground border border-border hover:shadow-xl"
                 } ${selected ? "outline outline-[3px] outline-offset-4 outline-brand-500/70" : ""}`}
               >
                 {pop && (
@@ -392,7 +392,7 @@ export function PlanPage() {
 
         {/* Resumen y pago */}
         {plan && quote && (
-          <div ref={summaryRef} className="mx-auto mt-10 max-w-2xl rounded-3xl bg-card p-6 shadow-xl ring-1 ring-border">
+          <div ref={summaryRef} className="mx-auto mt-10 max-w-2xl rounded-3xl bg-card p-6 shadow-xl border border-border">
             <h2 className="text-lg font-extrabold text-foreground">
               {plan.name} · {PERIOD_LABELS[period]}
             </h2>
