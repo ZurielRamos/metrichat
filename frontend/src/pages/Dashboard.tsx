@@ -1,3 +1,4 @@
+import { TrialDashboardCard } from "@/components/trial/TrialDashboardCard";
 import { useEffect, useState } from "react";
 import { Users, Megaphone, Upload, Send, TrendingUp, MessageSquare, Phone } from "lucide-react";
 import { UsersThree, PaperPlaneTilt, ChartLineUp, ChatCircleDots, Funnel, Megaphone as PhMegaphone, Lightning } from "@phosphor-icons/react";
@@ -143,9 +144,12 @@ export function Dashboard() {
         className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl"
         style={{ backgroundImage: HEADER_BG, backgroundSize: "cover", backgroundPosition: "center" }}
       >
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold text-white">Dashboard</h1>
-          {currentTenant && <p className="text-sm text-white/70 mt-0.5">{currentTenant.tenant.name}</p>}
+        <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold text-white">Dashboard</h1>
+            {currentTenant && <p className="text-sm text-white/70 mt-0.5">{currentTenant.tenant.name}</p>}
+          </div>
+          <TrialDashboardCard />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {statCards.map((stat) => (

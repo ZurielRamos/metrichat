@@ -1,5 +1,6 @@
 import { NavLink, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
+import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { UserMenu } from "./UserMenu";
@@ -19,10 +20,12 @@ interface SidebarProps {
   showNotifications?: boolean;
   /** Prefijo único para el layoutId del indicador animado. */
   id: string;
+  /** Contenido extra abajo, encima de las notificaciones (p. ej. el indicador de la prueba). */
+  bottom?: ReactNode;
 }
 
 /** Sidebar izquierdo delgado, solo iconos. Arriba cuenta, centro módulos, abajo notificaciones y usuario. */
-export function Sidebar({ items, showNotifications = true, id }: SidebarProps) {
+export function Sidebar({ items, showNotifications = true, id, bottom }: SidebarProps) {
   const location = useLocation();
 
   return (
@@ -69,6 +72,7 @@ export function Sidebar({ items, showNotifications = true, id }: SidebarProps) {
 
       {/* Bottom: notifications + user */}
       <div className="flex flex-col items-center gap-2">
+        {bottom}
         {showNotifications && <NotificationBell />}
         <UserMenu />
       </div>
