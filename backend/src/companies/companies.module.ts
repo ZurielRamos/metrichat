@@ -15,10 +15,7 @@ import { CompaniesController } from './companies.controller';
 
 /**
  * Módulo Empresas: cadenas, sucursales y establecimientos de una cuenta, y su
- * vínculo con contactos del CRM. Requiere el feature flag `companies`.
- *
- * Tenant: lo necesita ModuleFeatureGuard. TenantAuditService viene del
- * AuditModule (global).
+ * vínculo con contactos del CRM. TenantAuditService viene del AuditModule (global).
  */
 @Module({
   imports: [TypeOrmModule.forFeature([Organization, ContactOrganization, ClientRecord, Tenant, ImportJob, ImportError]), EtlModule],

@@ -48,25 +48,14 @@ export class Tenant {
   tableConfig: Record<string, any> | null;
 
   /**
-   * Feature flags por tenant. Default (ausente) = módulo apagado.
-   * Permite activar módulos opcionales del CRM sin afectar a tenants existentes.
+   * Configuración por cuenta. Todas las cuentas tienen todos los módulos: los antiguos flags
+   * de módulo (companies, comunicaciones, automatizaciones...) que queden guardados se ignoran.
    */
   @Column({ name: 'features', type: 'jsonb', nullable: true })
   features: {
-    /** Módulo Empresas */
-    companies?: boolean;
-    /** Módulo Proyectos */
-    projects?: boolean;
     /** Ciclo de estados de proyecto configurable; si no se define, se usa el default del servicio */
     projectStatuses?: string[];
-    /** Módulo Comunicaciones (chat, campañas, canales) */
-    comunicaciones?: boolean;
-    /** Módulo Automatizaciones (canvas de flujos con integraciones) */
-    automatizaciones?: boolean;
-    /** Módulo Estudios (cuenta cliente: socios reclutadores, publicar estudios). Apagado por defecto. */
-    estudios?: boolean;
   } | null;
-
   /** Tracking configuration for ad attribution */
   @Column({ name: 'tracking_config', type: 'jsonb', nullable: true })
   trackingConfig: {

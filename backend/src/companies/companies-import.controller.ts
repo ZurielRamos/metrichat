@@ -1,8 +1,6 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { TenantAccessGuard } from '../auth/tenant-access.guard';
-import { ModuleFeatureGuard } from '../auth/module-feature.guard';
-import { RequiresFeature } from '../auth/requires-feature.decorator';
 import { CompaniesAccessGuard } from './companies-access.guard';
 import { CompaniesImportService } from './companies-import.service';
 
@@ -13,8 +11,7 @@ import { CompaniesImportService } from './companies-import.service';
  * vistas previas y ejecución. Roles y flag: los mismos que el resto del módulo.
  */
 @Controller('companies/:tenantId/import')
-@UseGuards(JwtAuthGuard, TenantAccessGuard, CompaniesAccessGuard, ModuleFeatureGuard)
-@RequiresFeature('companies')
+@UseGuards(JwtAuthGuard, TenantAccessGuard, CompaniesAccessGuard)
 export class CompaniesImportController {
   constructor(private readonly imports: CompaniesImportService) {}
 

@@ -3,7 +3,6 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Queue } from 'bullmq';
 import { Repository } from 'typeorm';
-import { Tenant } from '../tenants/tenant.entity';
 import { Automation } from './automation.entity';
 
 export const AUTOMATION_QUEUE = 'automation-run';
@@ -32,24 +31,14 @@ const EVENT_RATE_PER_MIN = 300;
 @Injectable()
 export class AutomationDispatcher {
   private readonly logger = new Logger(AutomationDispatcher.name);
-  private readonly tenantEnabled = new Map<string, { at: number; ok: boolean }>();
   private readonly activeCache = new Map<string, { at: number; list: Automation[] }>();
   private readonly rate = new Map<string, { windowStart: number; count: number }>();
 
   constructor(
     @InjectQueue(AUTOMATION_QUEUE) private readonly queue: Queue<AutomationJobData>,
     @InjectRepository(Automation) private readonly repo: Repository<Automation>,
-    @InjectRepository(Tenant) private readonly tenantRepo: Repository<Tenant>,
   ) {}
 
-  async moduleEnabled(tenantId: string): Promise<boolean> {
-    const hit = this.tenantEnabled.get(tenantId);
-    if (hit && Date.now() - hit.at < 30_000) return hit.ok;
-    const t = await this.tenantRepo.findOne({ where: { id: tenantId } });
-    const ok = !!t?.features?.automatizaciones;
-    this.tenantEnabled.set(tenantId, { at: Date.now(), ok });
-    return ok;
-  }
 
   /** Cuota de la cola: evita que un flujo de eventos sature Redis y el worker. */
   async assertCapacity() {
@@ -138,7 +127,6 @@ export class AutomationDispatcher {
     data: Record<string, unknown>,
     delayMs = 0,
   ) {
-    if (!(await this.moduleEnabled(tenantId))) return;
     const list = await this.activeFor(tenantId);
     for (const a of list) {
       const trigger = a.nodes?.find((n) => n.type === `trigger_${type}`);

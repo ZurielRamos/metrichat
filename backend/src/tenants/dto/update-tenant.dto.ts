@@ -6,8 +6,6 @@ export class UpdateTenantDto {
   maxAgents?: number;
   tableConfig?: Record<string, any>;
   features?: {
-    companies?: boolean;
-    projects?: boolean;
     projectStatuses?: string[];
   };
 }

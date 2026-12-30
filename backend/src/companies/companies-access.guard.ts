@@ -18,8 +18,7 @@ export const CompaniesAdminOnly = () => SetMetadata(COMPANIES_ADMIN_ONLY_KEY, tr
 
 /**
  * Control de rol del módulo Empresas. Va DESPUÉS de JwtAuthGuard y
- * TenantAccessGuard (que verifica pertenencia a la cuenta) y ANTES de
- * ModuleFeatureGuard.
+ * TenantAccessGuard (que verifica pertenencia a la cuenta).
  *
  * - Leer: cualquier miembro de la cuenta.
  * - Crear y editar: todos menos `viewer`.

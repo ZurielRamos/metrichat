@@ -30,11 +30,9 @@ import {
  * (enviar mensajes, buscar/crear contactos). Las ejecuciones en segundo plano
  * corren en una cola BullMQ y cada ejecución puede cobrar créditos
  * (acción `automation_run`).
- * Requiere el feature flag `automatizaciones` en el tenant.
  */
 @Module({
   imports: [
-    // Tenant: lo necesita ModuleFeatureGuard.
     TypeOrmModule.forFeature([
       Automation,
       AutomationRun,

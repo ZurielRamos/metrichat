@@ -249,7 +249,6 @@ export class AutomatizacionesService {
     const a = await this.repo.findOne({ where: { webhookToken: token } });
     // Misma respuesta si no existe o está apagada: no filtra información.
     if (!a || a.status !== 'active') throw new NotFoundException();
-    if (!(await this.moduleEnabled(a.tenantId))) throw new NotFoundException();
 
     const trigger = a.nodes.find((n) => n.type === 'trigger_webhook');
     if (!trigger) throw new NotFoundException();
@@ -286,9 +285,6 @@ export class AutomatizacionesService {
     return { accepted: true };
   }
 
-  private moduleEnabled(tenantId: string): Promise<boolean> {
-    return this.dispatcher.moduleEnabled(tenantId);
-  }
 
   // ─── Programador (cron) ────────────────────────────────────────
 
@@ -304,7 +300,6 @@ export class AutomatizacionesService {
       const tick = lastCronTick(String(trigger.data.cron), tz, now);
       if (!tick) continue;
       if (a.lastScheduledAt && a.lastScheduledAt.getTime() >= tick.getTime()) continue;
-      if (!(await this.moduleEnabled(a.tenantId))) continue;
 
       // Marca primero para que otro tick/instancia no dispare el mismo minuto.
       await this.repo.update({ id: a.id }, { lastScheduledAt: tick });

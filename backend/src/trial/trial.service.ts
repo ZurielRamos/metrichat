@@ -109,7 +109,6 @@ export class TrialService {
       planStatus: 'trial',
       trialEndsAt: endsAt,
       maxAgents: this.cfg.maxAgents,
-      features: { comunicaciones: true, automatizaciones: false, companies: false },
     });
     this.logger.log(`Prueba iniciada para la cuenta ${tenantId} (${this.cfg.credits} créditos)`);
     return trial;

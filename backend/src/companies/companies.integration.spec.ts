@@ -21,10 +21,8 @@ import { Tenant } from '../tenants/tenant.entity';
 import { ClientRecord } from '../records/record.entity';
 import { TenantAuditLog } from '../audit/tenant-audit-log.entity';
 import { TenantAuditService } from '../audit/tenant-audit.service';
-import { REQUIRES_FEATURE_KEY } from '../auth/requires-feature.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { TenantAccessGuard } from '../auth/tenant-access.guard';
-import { ModuleFeatureGuard } from '../auth/module-feature.guard';
 import { CompaniesAccessGuard } from './companies-access.guard';
 import { CompaniesController } from './companies.controller';
 import { CompaniesImportController } from './companies-import.controller';
@@ -579,9 +577,8 @@ suite('Empresas (PostgreSQL)', () => {
       }
     };
 
-    it('el controlador exige sesión, pertenencia, rol y flag, en ese orden', () => {
-      expect(Reflect.getMetadata(GUARDS_METADATA, CompaniesController)).toEqual([JwtAuthGuard, TenantAccessGuard, CompaniesAccessGuard, ModuleFeatureGuard]);
-      expect(Reflect.getMetadata(REQUIRES_FEATURE_KEY, CompaniesController)).toBe('companies');
+    it('el controlador exige sesión, pertenencia y rol, en ese orden (sin flag de módulo)', () => {
+      expect(Reflect.getMetadata(GUARDS_METADATA, CompaniesController)).toEqual([JwtAuthGuard, TenantAccessGuard, CompaniesAccessGuard]);
     });
 
     it('lectura para cualquier miembro; no para quien no pertenece', () => {
@@ -620,16 +617,5 @@ suite('Empresas (PostgreSQL)', () => {
       expect(status(() => guard.canActivate(ctx('DELETE', { isSuperAdmin: true, tenantRoles: [] })))).toBe(200);
     });
 
-    it('el flag apagado bloquea el módulo; sin definir también (apagado por defecto)', async () => {
-      const mfg = new ModuleFeatureGuard({ getAllAndOverride: () => 'companies' } as any, ds.getRepository(Tenant));
-      const run = (tenantId: string) =>
-        mfg.canActivate({ getHandler: () => null, getClass: () => null, switchToHttp: () => ({ getRequest: () => ({ params: { tenantId } }) }) } as any);
-      expect(await run(A.id)).toBe(true);
-      const off = await ds.getRepository(Tenant).save(ds.getRepository(Tenant).create({ name: 'Sin flag', slug: 'sin-flag' } as any) as unknown as Tenant);
-      expect((await rejects(run(off.id)))?.getStatus()).toBe(403);
-      await ds.getRepository(Tenant).update(A.id, { features: { companies: false } });
-      expect((await rejects(run(A.id)))?.getStatus()).toBe(403);
-      await ds.getRepository(Tenant).update(A.id, { features: { companies: true } });
-    });
   });
 });

@@ -13,8 +13,6 @@ import {
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { TenantAccessGuard } from '../auth/tenant-access.guard';
-import { ModuleFeatureGuard } from '../auth/module-feature.guard';
-import { RequiresFeature } from '../auth/requires-feature.decorator';
 import { Actor } from '../common/validation';
 import { CompaniesAccessGuard, CompaniesAdminOnly } from './companies-access.guard';
 import { CompaniesBulkService } from './companies-bulk.service';
@@ -26,8 +24,7 @@ import { CompaniesService } from './companies.service';
  * `companies` de la cuenta (apagado por defecto).
  */
 @Controller('companies/:tenantId')
-@UseGuards(JwtAuthGuard, TenantAccessGuard, CompaniesAccessGuard, ModuleFeatureGuard)
-@RequiresFeature('companies')
+@UseGuards(JwtAuthGuard, TenantAccessGuard, CompaniesAccessGuard)
 export class CompaniesController {
   constructor(
     private readonly companies: CompaniesService,

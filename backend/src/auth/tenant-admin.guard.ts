@@ -11,8 +11,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /**
  * Exige que el usuario sea owner/admin del tenant indicado en `params.tenantId`.
- * SuperAdmin pasa siempre. Usar DESPUÉS de JwtAuthGuard y TenantAccessGuard, y
- * ANTES de ModuleFeatureGuard (que consulta la BD con ese id).
+ * SuperAdmin pasa siempre. Usar DESPUÉS de JwtAuthGuard y TenantAccessGuard.
  *
  * Solo lee `params.tenantId` (no query ni body) para que la decisión de acceso
  * y el tenant sobre el que opera el controlador sean siempre el mismo valor.

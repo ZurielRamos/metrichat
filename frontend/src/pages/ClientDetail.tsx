@@ -209,7 +209,6 @@ export function ClientDetail() {
   const { user } = useAuth();
   const currentRole = user?.tenantRoles.find((tr) => tr.tenant.slug === slug);
   const tenantId = currentRole?.tenantId || "";
-  const companiesEnabled = !!currentRole?.tenant?.features?.companies;
   const [client, setClient] = useState<ClientRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [conversations, setConversations] = useState<ConversationRecord[]>([]);
@@ -429,7 +428,7 @@ export function ClientDetail() {
               {/* Origen / atribución */}
               <ContactOriginCard client={client} tenantId={tenantId} />
               {/* Empresas vinculadas */}
-              {companiesEnabled && slug && id && <ContactCompanies slug={slug} tenantId={tenantId} recordId={id} />}
+              {slug && id && <ContactCompanies slug={slug} tenantId={tenantId} recordId={id} />}
 
               {/* Activity / Conversations */}
               <div className="bg-card rounded-xl border border-border p-5">

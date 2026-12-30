@@ -16,8 +16,6 @@ import type { Request } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { TenantAccessGuard } from '../auth/tenant-access.guard';
-import { ModuleFeatureGuard } from '../auth/module-feature.guard';
-import { RequiresFeature } from '../auth/requires-feature.decorator';
 import { AutomatizacionesService } from './automatizaciones.service';
 import {
   CreateAutomationDto,
@@ -28,12 +26,11 @@ import {
 
 /**
  * API autenticada del módulo Automatizaciones. Todas las rutas llevan
- * tenantId (query o body) para TenantAccessGuard y ModuleFeatureGuard.
+ * tenantId (query o body) para TenantAccessGuard.
  * Las rutas estáticas van antes de `:id`.
  */
 @Controller('automatizaciones')
-@UseGuards(JwtAuthGuard, TenantAccessGuard, ModuleFeatureGuard)
-@RequiresFeature('automatizaciones')
+@UseGuards(JwtAuthGuard, TenantAccessGuard)
 export class AutomatizacionesController {
   constructor(private readonly svc: AutomatizacionesService) {}
 

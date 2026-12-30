@@ -299,7 +299,7 @@ suite('Registro con prueba gratis (PostgreSQL real)', () => {
       expect(tenant.name).toBe('Clínica Lumen');
       expect(tenant.planStatus).toBe('trial');
       expect(tenant.maxAgents).toBe(2);
-      expect(tenant.features).toMatchObject({ comunicaciones: true, automatizaciones: false });
+      expect(tenant.features).toBeNull(); // todas las cuentas tienen todos los módulos
       // Hasta que conecte un canal tiene la ventana de 14 días.
       const days = (tenant.trialEndsAt!.getTime() - Date.now()) / 86_400_000;
       expect(days).toBeGreaterThan(13.9);
