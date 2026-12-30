@@ -4,6 +4,7 @@ import { CalendarClock, Gift, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/services/api";
 import { ConfirmModal } from "@/components/ConfirmModal";
+import { NumberField } from "@/components/ui/number-field";
 
 /** Respuesta de GET /tenants/:id/trial. */
 interface TrialStatus {
@@ -41,8 +42,11 @@ export function TrialCard({ tenantId, onChanged }: { tenantId: string; onChanged
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<"convert" | null>(null);
   const [showExtend, setShowExtend] = useState(false);
-  const [days, setDays] = useState(7);
-  const [credits, setCredits] = useState(0);
+  // null = campo vacío mientras se escribe; cuenta como 0.
+  const [daysInput, setDays] = useState<number | null>(7);
+  const [creditsInput, setCredits] = useState<number | null>(0);
+  const days = daysInput ?? 0;
+  const credits = creditsInput ?? 0;
 
   const load = useCallback(async () => {
     try {
@@ -183,7 +187,7 @@ export function TrialCard({ tenantId, onChanged }: { tenantId: string; onChanged
               <div className="space-y-4 p-6">
                 <div>
                   <label htmlFor="trial-days" className="block text-sm font-medium text-foreground mb-1.5">Días adicionales</label>
-                  <input id="trial-days" type="number" min={0} max={60} value={days} onChange={(e) => setDays(parseInt(e.target.value) || 0)} className={fieldClass} />
+                  <NumberField id="trial-days" decimals={0} min={0} max={60} value={daysInput} onChange={setDays} className={fieldClass} />
                   <p className="text-xs text-muted-foreground mt-1">
                     De 0 a 60. Se suman a la fecha de fin; si ya venció, cuentan desde hoy y la cuenta se reactiva.
                     Deja 0 para solo dar créditos.
@@ -191,7 +195,7 @@ export function TrialCard({ tenantId, onChanged }: { tenantId: string; onChanged
                 </div>
                 <div>
                   <label htmlFor="trial-credits" className="block text-sm font-medium text-foreground mb-1.5">Créditos de prueba adicionales</label>
-                  <input id="trial-credits" type="number" min={0} step={50} value={credits} onChange={(e) => setCredits(parseInt(e.target.value) || 0)} className={fieldClass} />
+                  <NumberField id="trial-credits" decimals={0} min={0} max={100000} value={creditsInput} onChange={setCredits} className={fieldClass} />
                   <p className="text-xs text-muted-foreground mt-1">Opcional. Se suman al saldo actual.</p>
                 </div>
               </div>

@@ -11,6 +11,7 @@ interface NumberFieldProps {
   /** Decimales permitidos (0 = enteros). Default: 2. */
   decimals?: number;
   placeholder?: string;
+  id?: string;
   className?: string;
   disabled?: boolean;
 }
@@ -20,7 +21,7 @@ interface NumberFieldProps {
  * spinners del navegador). Usa type="text" con inputMode numérico y filtra la
  * entrada a dígitos (opcionalmente con signo y decimales). Mantiene un string
  * interno para permitir estados intermedios (vacío, "-", "1.") y emite number
- * al padre; al confirmar aplica min/max.
+ * al padre; al confirmar aplica min/max. Al enfocarlo selecciona todo el contenido.
  */
 export function NumberField({
   value,
@@ -30,6 +31,7 @@ export function NumberField({
   max,
   decimals = 2,
   placeholder,
+  id,
   className,
   disabled,
 }: NumberFieldProps) {
@@ -88,9 +90,11 @@ export function NumberField({
 
   return (
     <input
+      id={id}
       type="text"
       inputMode={decimals > 0 ? "decimal" : "numeric"}
       value={text}
+      onFocus={(e) => e.target.select()}
       disabled={disabled}
       placeholder={placeholder}
       onChange={(e) => handleChange(e.target.value)}
