@@ -4,10 +4,11 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { AlertTriangle, Sparkles } from 'lucide-react';
 import { fmtTrialDate, useTrialStatus } from './useTrialStatus';
 
+// Fondo sólido de color accent (se ve igual en modo claro y oscuro); el anillo blanco marca los días.
 const COLORS = {
-  normal: { ring: '#8f94d8', text: 'text-white', bg: 'bg-white/10 hover:bg-white/15' },
-  warn: { ring: '#f59e0b', text: 'text-amber-300', bg: 'bg-amber-500/15 hover:bg-amber-500/25' },
-  expired: { ring: '#ef4444', text: 'text-red-300', bg: 'bg-red-500/15 hover:bg-red-500/25' },
+  normal: { bg: 'bg-accent-500 hover:bg-accent-600 shadow-accent-500/40', pulse: false },
+  warn: { bg: 'bg-accent-600 hover:bg-accent-700 shadow-accent-600/50', pulse: true },
+  expired: { bg: 'bg-red-600 hover:bg-red-700 shadow-red-600/40', pulse: true },
 };
 
 /**
@@ -56,16 +57,17 @@ export function TrialIndicator() {
         onClick={() => setOpen((o) => !o)}
         aria-label={label}
         aria-expanded={open}
-        className={`relative flex h-10 w-10 items-center justify-center rounded-full transition-colors ${c.bg}`}
+        className={`relative flex h-10 w-10 items-center justify-center rounded-full text-white shadow-lg transition-colors ${c.bg}`}
       >
+        {c.pulse && <span className={`absolute inset-0 animate-ping rounded-full opacity-40 ${level === 'expired' ? 'bg-red-500' : 'bg-accent-500'}`} aria-hidden="true" />}
         <svg className="absolute inset-0 -rotate-90" viewBox="0 0 36 36" aria-hidden="true">
-          <circle cx="18" cy="18" r={R} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="2.5" />
+          <circle cx="18" cy="18" r={R} fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth="2.5" />
           <circle
             cx="18"
             cy="18"
             r={R}
             fill="none"
-            stroke={c.ring}
+            stroke="#ffffff"
             strokeWidth="2.5"
             strokeLinecap="round"
             strokeDasharray={CIRC}
@@ -74,11 +76,11 @@ export function TrialIndicator() {
           />
         </svg>
         {expired ? (
-          <AlertTriangle className={`relative h-4 w-4 ${c.text}`} />
+          <AlertTriangle className="relative h-4 w-4" />
         ) : waiting ? (
-          <Sparkles className={`relative h-4 w-4 ${c.text}`} />
+          <Sparkles className="relative h-4 w-4" />
         ) : (
-          <span className={`relative text-[11px] font-bold leading-none ${c.text}`}>{status.daysLeft}d</span>
+          <span className="relative text-[11px] font-extrabold leading-none">{status.daysLeft}d</span>
         )}
       </button>
 
@@ -110,7 +112,7 @@ export function TrialIndicator() {
             <Link
               to={planUrl}
               onClick={() => setOpen(false)}
-              className="mt-3 block rounded-lg bg-brand-600 px-3 py-2 text-center text-xs font-semibold text-white hover:bg-brand-700"
+              className="mt-3 block rounded-lg bg-accent-500 px-3 py-2 text-center text-xs font-semibold text-white hover:bg-accent-600"
             >
               Elegir un plan
             </Link>

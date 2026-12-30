@@ -30,13 +30,13 @@ export class AuthController {
     private readonly userTenantRepo: Repository<UserTenant>,
   ) {}
 
-  @Throttle({ short: { limit: 5, ttl: 60000 } })
+  @Throttle({ short: { limit: 15, ttl: 60000 } })
   @Post('login')
   login(@Body() dto: LoginDto) {
     return this.authService.login(dto.email, dto.password);
   }
 
-  @Throttle({ short: { limit: 5, ttl: 60000 } })
+  @Throttle({ short: { limit: 15, ttl: 60000 } })
   @Post('google')
   loginWithGoogle(@Body() body: { credential: string }) {
     return this.authService.loginWithGoogle(body.credential);
@@ -46,7 +46,7 @@ export class AuthController {
    * App móvil: Google o Apple vía Firebase Authentication. Recibe el ID token de Firebase,
    * lo verifica y emite la misma sesión que el login con contraseña (solo usuarios existentes).
    */
-  @Throttle({ short: { limit: 5, ttl: 60000 } })
+  @Throttle({ short: { limit: 15, ttl: 60000 } })
   @Post('firebase')
   async loginWithFirebase(@Body() body: { idToken?: string }) {
     const identity = await this.firebaseAuth.verify(body?.idToken ?? '');
