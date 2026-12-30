@@ -261,15 +261,7 @@ export class SubscriptionsService implements OnModuleInit {
 
   async startCheckout(tenantId: string, input: Partial<PurchaseInput>, user: { id: string; email?: string }) {
     if (!this.mp.configured) throw new BadRequestException('Los pagos en línea aún no están disponibles. Escríbenos por WhatsApp para activar tu plan.');
-    const tenant = await this.tenants.findOne({ where: { id: tenantId } });
-    if (!tenant) throw new NotFoundException('Cuenta no encontrada');
-    const q = await this.quote(input);
-    const members = await this.countMembers(tenantId);
-    if (members > q.plan.maxUsers + q.purchase.extraUsers) {
-      throw new BadRequestException(
-        `Tu cuenta tiene ${members} usuarios y este plan con ${q.purchase.extraUsers} adicionales permite ${q.plan.maxUsers + q.purchase.extraUsers}. Agrega usuarios adicionales o elige otro plan.`,
-      );
-    }
+    const { tenant, q, base, notificationUrl } = await this.prepareCheckout(tenantId, input);
     const sub = await this.subs.save(
       this.subs.create({
         tenantId, planId: q.plan.id, plan: q.plan, period: q.purchase.period, months: q.price.months, extraUsers: q.purchase.extraUsers,
@@ -277,9 +269,6 @@ export class SubscriptionsService implements OnModuleInit {
         startsAt: null, endsAt: null, nextCreditsAt: null, mpPreferenceId: null, mpPaymentId: null, createdBy: user.id,
       }),
     );
-    const base = String(this.config.get('FRONTEND_URL', 'http://localhost:5173')).replace(/\/+$/, '');
-    const apiBase = String(this.config.get('PUBLIC_API_URL', `${base}/api`)).replace(/\/+$/, '');
-    const notificationUrl = apiBase.startsWith('https://') ? `${apiBase}/payments/mercadopago/webhook` : null;
     const extra = q.purchase.extraUsers ? ` + ${q.purchase.extraUsers} usuario(s)` : '';
     const pref = await this.mp.createPreference({
       externalReference: sub.id,
@@ -325,6 +314,45 @@ export class SubscriptionsService implements OnModuleInit {
       return { status: 'failed' as const, subscriptionId: sub.id };
     }
     return { status: 'pending' as const, subscriptionId: sub.id };
+  }
+
+  /**
+   * Registra un período pagado fuera del checkout (un cobro de la renovación automática) y lo
+   * activa. Idempotente: el mismo pago de Mercado Pago no suma dos períodos.
+   */
+  async recordPaidPeriod(p: {
+    tenantId: string; planId: string; period: BillingPeriod; extraUsers: number; priceUsd: number;
+    amountCop: number; exchangeRate: number | null; paymentId: string; autoRenewalId: string; createdBy: string | null;
+  }): Promise<TenantSubscription | null> {
+    if (await this.subs.exists({ where: { mpPaymentId: p.paymentId } })) return null;
+    const plan = await this.plans.findOne({ where: { id: p.planId } });
+    if (!plan) throw new NotFoundException('Plan no encontrado');
+    const sub = await this.subs.save(
+      this.subs.create({
+        tenantId: p.tenantId, planId: plan.id, plan, period: p.period, months: PERIOD_MONTHS[p.period], extraUsers: p.extraUsers,
+        status: 'pending', source: 'mercadopago', priceUsd: p.priceUsd, amountCop: p.amountCop, exchangeRate: p.exchangeRate,
+        startsAt: null, endsAt: null, nextCreditsAt: null, mpPreferenceId: null, mpPaymentId: p.paymentId,
+        autoRenewalId: p.autoRenewalId, createdBy: p.createdBy,
+      }),
+    );
+    await this.activate(sub);
+    return sub;
+  }
+
+  /** Valida y cotiza una compra; la usa también la renovación automática. */
+  async prepareCheckout(tenantId: string, input: Partial<PurchaseInput>) {
+    const tenant = await this.tenants.findOne({ where: { id: tenantId } });
+    if (!tenant) throw new NotFoundException('Cuenta no encontrada');
+    const q = await this.quote(input);
+    const members = await this.countMembers(tenantId);
+    if (members > q.plan.maxUsers + q.purchase.extraUsers) {
+      throw new BadRequestException(
+        `Tu cuenta tiene ${members} usuarios y este plan con ${q.purchase.extraUsers} adicionales permite ${q.plan.maxUsers + q.purchase.extraUsers}. Agrega usuarios adicionales o elige otro plan.`,
+      );
+    }
+    const base = String(this.config.get('FRONTEND_URL', 'http://localhost:5173')).replace(/\/+$/, '');
+    const apiBase = String(this.config.get('PUBLIC_API_URL', `${base}/api`)).replace(/\/+$/, '');
+    return { tenant, q, base, notificationUrl: apiBase.startsWith('https://') ? `${apiBase}/payments/mercadopago/webhook` : null };
   }
 
   /**

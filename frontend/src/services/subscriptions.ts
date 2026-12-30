@@ -55,7 +55,21 @@ export interface TenantSubscription {
   /** Próxima entrega de los créditos del mes. */
   nextCreditsAt: string | null;
   exchangeRate: number | null;
+  /** El período lo cobró la renovación automática. */
+  autoRenewalId?: string | null;
   createdAt: string;
+}
+
+export interface AutoRenewal {
+  id: string;
+  planId: string;
+  plan: SubscriptionPlan;
+  period: BillingPeriod;
+  extraUsers: number;
+  priceUsd: number;
+  amountCop: number;
+  status: 'pending' | 'authorized' | 'paused' | 'cancelled';
+  nextChargeAt: string | null;
 }
 
 export interface SubscriptionState {
@@ -63,6 +77,10 @@ export interface SubscriptionState {
   endsAt: string | null;
   lastPending: TenantSubscription | null;
   paymentsEnabled: boolean;
+  /** Renovación automática vigente (Suscripciones de Mercado Pago). */
+  autoRenewal: AutoRenewal | null;
+  /** La renovación automática se puede contratar. */
+  autoRenewEnabled: boolean;
 }
 
 export interface Catalog {
@@ -106,7 +124,10 @@ export const getQuote = (tenantId: string, planId: string, period: BillingPeriod
   api
     .get<{ price: PriceQuote; rate: ExchangeRate; amountCop: number; maxUsers: number }>(`/tenants/${tenantId}/subscription/quote`, { params: { planId, period, extraUsers } })
     .then((r) => r.data);
-export const startCheckout = (tenantId: string, body: { planId: string; period: BillingPeriod; extraUsers: number }) =>
+export const verifyRenewal = (tenantId: string, preapprovalId: string) =>
+  api.post<SubscriptionState & { result: { status: string; charged: number } }>(`/tenants/${tenantId}/subscription/verify-renewal`, { preapprovalId }).then((r) => r.data);
+export const cancelAutoRenewal = (tenantId: string) => api.post<SubscriptionState>(`/tenants/${tenantId}/subscription/auto-renewal/cancel`, {}).then((r) => r.data);
+export const startCheckout = (tenantId: string, body: { planId: string; period: BillingPeriod; extraUsers: number; autoRenew?: boolean }) =>
   api.post<{ checkoutUrl: string; amountCop: number; totalUsd: number }>(`/tenants/${tenantId}/subscription/checkout`, body).then((r) => r.data);
 export interface CreditPurchaseRow {
   id: string;

@@ -1,3 +1,4 @@
+import { ConfirmModal } from "@/components/ConfirmModal";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Check, CheckCircle2, Clock, Coins, Loader2, ShieldCheck, Sparkles, Users, XCircle } from "lucide-react";
@@ -10,6 +11,7 @@ import { salesWhatsappUrl } from "@/services/signup";
 import {
   BILLING_PERIODS,
   PERIOD_LABELS,
+  PERIOD_MONTHS,
   formatCop,
   formatUsd,
   getCatalog,
@@ -18,6 +20,8 @@ import {
   getSubscriptionHistory,
   quotePrice,
   startCheckout,
+  verifyRenewal,
+  cancelAutoRenewal,
   verifyPayment,
   type BillingPeriod,
   type Catalog,
@@ -55,6 +59,10 @@ export function PlanPage() {
   const [history, setHistory] = useState<SubscriptionHistory | null>(null);
   // Con plan vigente se muestra el resumen; "choosing" abre el selector para renovar o cambiar.
   const [choosing, setChoosing] = useState(false);
+  // Renovación automática con tarjeta (opcional; solo si Suscripciones está configurado).
+  const [autoRenew, setAutoRenew] = useState(false);
+  const [cancellingRenewal, setCancellingRenewal] = useState(false);
+  const [confirmCancelRenewal, setConfirmCancelRenewal] = useState(false);
   const summaryRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -78,8 +86,34 @@ export function PlanPage() {
   // Vuelta desde Mercado Pago: se confirma el pago sin esperar la notificación.
   useEffect(() => {
     const kind = params.get("pago");
-    if (!tenantId || (kind !== "resultado" && kind !== "creditos")) return;
+    if (!tenantId || (kind !== "resultado" && kind !== "creditos" && kind !== "renovacion")) return;
     setReturnKind(kind === "creditos" ? "creditos" : "plan");
+    // Vuelta desde autorizar la renovación automática.
+    if (kind === "renovacion") {
+      const preapprovalId = params.get("preapproval_id");
+      const clearR = () => setParams({}, { replace: true });
+      if (!preapprovalId) {
+        setReturnState("pending");
+        clearR();
+        return;
+      }
+      setReturnState("checking");
+      verifyRenewal(tenantId, preapprovalId)
+        .then(async (s) => {
+          setState(s);
+          const ok = s.current?.status === "active";
+          setReturnState(ok && s.result.charged >= 0 && s.autoRenewal?.status === "authorized" ? "approved" : s.result.status === "cancelled" ? "failed" : "pending");
+          if (ok) {
+            setChoosing(false);
+            await refreshUser();
+            getSubscriptionHistory(tenantId).then(setHistory).catch(() => undefined);
+            getCredits(tenantId).then(setCredits).catch(() => undefined);
+          }
+        })
+        .catch(() => setReturnState("pending"))
+        .finally(clearR);
+      return;
+    }
     const paymentId = params.get("payment_id") || params.get("collection_id");
     const mpStatus = params.get("status") || params.get("collection_status");
     const clear = () => setParams({}, { replace: true });
@@ -139,7 +173,7 @@ export function PlanPage() {
     if (!plan) return;
     setPaying(true);
     try {
-      const { checkoutUrl } = await startCheckout(tenantId, { planId: plan.id, period, extraUsers: extraUsers ?? 0 });
+      const { checkoutUrl } = await startCheckout(tenantId, { planId: plan.id, period, extraUsers: extraUsers ?? 0, autoRenew: autoRenew && !!state?.autoRenewEnabled });
       window.location.assign(checkoutUrl);
     } catch {
       setPaying(false); // el interceptor ya mostró el motivo
@@ -153,6 +187,18 @@ export function PlanPage() {
       window.location.assign(checkoutUrl);
     } catch {
       setBuying(null); // el interceptor ya mostró el motivo
+    }
+  }
+
+  async function stopRenewal() {
+    setCancellingRenewal(true);
+    try {
+      setState(await cancelAutoRenewal(tenantId));
+      setConfirmCancelRenewal(false);
+    } catch {
+      /* el interceptor ya avisó */
+    } finally {
+      setCancellingRenewal(false);
     }
   }
 
@@ -263,6 +309,22 @@ export function PlanPage() {
               canBuy={canBuy}
               onChangePlan={() => openChooser(false)}
               onAddUsers={() => openChooser(true)}
+              onEnableAutoRenew={() => {
+                setAutoRenew(true);
+                openChooser(false);
+              }}
+              onCancelAutoRenew={() => setConfirmCancelRenewal(true)}
+            />
+            <ConfirmModal
+              open={confirmCancelRenewal}
+              onClose={() => setConfirmCancelRenewal(false)}
+              onConfirm={stopRenewal}
+              title="Cancelar la renovación automática"
+              description={`Mercado Pago dejará de cobrar a tu tarjeta. Tu plan sigue activo hasta el ${fmtDate(state.endsAt)}; después tendrás que renovarlo manualmente.`}
+              confirmLabel="Cancelar renovación"
+              cancelLabel="Mantenerla"
+              variant="warning"
+              loading={cancellingRenewal}
             />
           </div>
         )}
@@ -439,6 +501,24 @@ export function PlanPage() {
               <p className="mt-4 rounded-lg bg-muted/60 p-3 text-sm text-muted-foreground">Solo el propietario o un administrador de la cuenta puede comprar el plan.</p>
             ) : state?.paymentsEnabled ? (
               <>
+                {state.autoRenewEnabled && (
+                  <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-2xl border border-border bg-muted/40 p-4">
+                    <input
+                      type="checkbox"
+                      checked={autoRenew}
+                      onChange={(e) => setAutoRenew(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 shrink-0 accent-brand-600"
+                    />
+                    <span>
+                      <span className="block text-sm font-semibold text-foreground">Renovar automáticamente con tarjeta</span>
+                      <span className="mt-0.5 block text-xs text-muted-foreground">
+                        Mercado Pago cobra a tu tarjeta {period === "monthly" ? "cada mes" : `cada ${PERIOD_MONTHS[period]} meses`} y tu plan sigue sin interrupciones. El precio queda en{" "}
+                        {formatUsd(quote.totalUsd)} y se cobra en pesos con la TRM del día. Puedes cancelarla cuando quieras. Si no la activas, pagas solo este período con
+                        tarjeta, PSE, Nequi o efectivo.
+                      </span>
+                    </span>
+                  </label>
+                )}
                 <button
                   type="button"
                   onClick={pay}
@@ -446,9 +526,15 @@ export function PlanPage() {
                   className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-[#009ee3] px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#009ee3]/30 transition hover:-translate-y-0.5 hover:bg-[#008ccb] disabled:opacity-60 disabled:hover:translate-y-0"
                 >
                   {paying ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-                  {paying ? "Llevándote a Mercado Pago..." : `Pagar ${cop ? formatCop(cop.amountCop) : ""} con Mercado Pago`}
+                  {paying
+                    ? "Llevándote a Mercado Pago..."
+                    : autoRenew
+                      ? `Suscribirme con renovación automática · ${cop ? formatCop(cop.amountCop) : ""}`
+                      : `Pagar ${cop ? formatCop(cop.amountCop) : ""} con Mercado Pago`}
                 </button>
-                <p className="mt-2 text-center text-xs text-muted-foreground">El pago se procesa en Mercado Pago. Tu plan se activa apenas se confirme.</p>
+                <p className="mt-2 text-center text-xs text-muted-foreground">
+                  {autoRenew ? "Autorizas tu tarjeta en Mercado Pago. El primer cobro se hace ahora y tu plan se activa apenas se confirme." : "El pago se procesa en Mercado Pago. Tu plan se activa apenas se confirme."}
+                </p>
               </>
             ) : (
               <a

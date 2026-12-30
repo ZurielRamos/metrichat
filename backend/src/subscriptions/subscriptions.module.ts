@@ -12,14 +12,16 @@ import { AdminCreditConfigController, AdminPlansController, MercadoPagoWebhookCo
 import { CreditPackage } from './credit-package.entity';
 import { CreditPurchase } from './credit-purchase.entity';
 import { CreditPackagesService } from './credit-packages.service';
+import { AutoRenewal } from './auto-renewal.entity';
+import { AutoRenewalService } from './auto-renewal.service';
 import { SubscriptionsService } from './subscriptions.service';
 import { TenantSubscription } from './tenant-subscription.entity';
 
 /** Planes pagados por cuenta, configuración de precios y cobro con Mercado Pago. */
 @Module({
-  imports: [TypeOrmModule.forFeature([SubscriptionPlan, TenantSubscription, PlatformSetting, Tenant, CreditPackage, CreditPurchase]), BillingModule, TrialModule],
+  imports: [TypeOrmModule.forFeature([SubscriptionPlan, TenantSubscription, PlatformSetting, Tenant, CreditPackage, CreditPurchase, AutoRenewal]), BillingModule, TrialModule],
   controllers: [AdminPlansController, PublicPlansController, TenantSubscriptionController, MercadoPagoWebhookController, AdminCreditConfigController, TenantCreditsController],
-  providers: [SubscriptionsService, SettingsService, ExchangeRateService, MercadoPagoService, CreditPackagesService],
+  providers: [SubscriptionsService, SettingsService, ExchangeRateService, MercadoPagoService, CreditPackagesService, AutoRenewalService],
   exports: [SubscriptionsService, SettingsService],
 })
 export class SubscriptionsModule {}

@@ -1,4 +1,4 @@
-import { AlertTriangle, CalendarClock, CalendarDays, Check, Coins, CreditCard, RefreshCw, UserPlus, Users } from "lucide-react";
+import { AlertTriangle, CalendarClock, CalendarDays, Check, Coins, CreditCard, Repeat, RefreshCw, UserPlus, Users } from "lucide-react";
 import { PERIOD_LABELS, formatCop, formatUsd, type SubscriptionHistory, type SubscriptionState } from "@/services/subscriptions";
 import type { BalanceDetail } from "@/services/credits";
 
@@ -27,6 +27,8 @@ export function PlanOverview({
   canBuy,
   onChangePlan,
   onAddUsers,
+  onEnableAutoRenew,
+  onCancelAutoRenew,
 }: {
   state: SubscriptionState;
   history: SubscriptionHistory | null;
@@ -34,13 +36,17 @@ export function PlanOverview({
   canBuy: boolean;
   onChangePlan: () => void;
   onAddUsers: () => void;
+  onEnableAutoRenew: () => void;
+  onCancelAutoRenew: () => void;
 }) {
   const current = state.current!;
   const plan = current.plan;
   const now = Date.now();
   const endsAt = state.endsAt ?? current.endsAt;
   const daysLeft = endsAt ? Math.max(0, Math.ceil((new Date(endsAt).getTime() - now) / DAY)) : 0;
-  const expiringSoon = daysLeft <= 7;
+  const renewal = state.autoRenewal;
+  const autoOn = renewal?.status === "authorized";
+  const expiringSoon = daysLeft <= 7 && !autoOn;
   // Períodos ya pagados que empiezan cuando termine el actual.
   const queued = (history?.subscriptions ?? []).filter((s) => s.status === "active" && s.startsAt && new Date(s.startsAt).getTime() > now);
   const maxUsers = plan.maxUsers + current.extraUsers;
@@ -91,6 +97,43 @@ export function PlanOverview({
             </span>
           </p>
         )}
+
+        {/* Renovación automática */}
+        <div className={`mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 ${autoOn ? "border-brand-500/30 bg-brand-500/5" : "border-border bg-muted/40"}`}>
+          <p className="flex items-start gap-2 text-sm text-foreground">
+            <Repeat className={`mt-0.5 h-4 w-4 shrink-0 ${autoOn ? "text-brand-600" : "text-muted-foreground"}`} />
+            {autoOn ? (
+              <span>
+                <strong>Renovación automática activa.</strong>{" "}
+                {renewal?.nextChargeAt
+                  ? `Próximo cobro el ${fmtDate(renewal.nextChargeAt)}: ${formatUsd(renewal.priceUsd)} (cerca de ${formatCop(renewal.amountCop)} con la TRM de hoy).`
+                  : `Mercado Pago cobra ${formatUsd(renewal?.priceUsd ?? 0)} a tu tarjeta cada período.`}
+              </span>
+            ) : renewal?.status === "paused" ? (
+              <span>
+                <strong>Renovación automática en pausa.</strong> Mercado Pago no pudo cobrar a tu tarjeta. Revisa tu medio de pago en Mercado Pago o paga el período manualmente.
+              </span>
+            ) : renewal?.status === "pending" ? (
+              <span>
+                <strong>Renovación automática pendiente.</strong> Falta autorizar tu tarjeta en Mercado Pago.
+              </span>
+            ) : (
+              <span>
+                <strong>Renovación manual.</strong> Tu plan no se cobra solo: renuévalo antes del {fmtDate(endsAt)}.
+              </span>
+            )}
+          </p>
+          {canBuy &&
+            (renewal && renewal.status !== "cancelled" ? (
+              <button type="button" onClick={onCancelAutoRenew} className="shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
+                Cancelar renovación automática
+              </button>
+            ) : state.autoRenewEnabled ? (
+              <button type="button" onClick={onEnableAutoRenew} className="shrink-0 rounded-lg border border-brand-600 px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-50 dark:text-brand-100 dark:hover:bg-brand-700/30">
+                Activar renovación automática
+              </button>
+            ) : null)}
+        </div>
 
         <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-1.5 text-sm text-muted-foreground">
           <li className="flex items-center gap-1.5">

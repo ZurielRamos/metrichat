@@ -13,6 +13,41 @@ export interface MpPreferenceInput {
   notificationUrl: string | null;
 }
 
+const isPlaceholder = (token: string) => /^(TEST-|APP_USR-)?[0-]+$/.test(token);
+
+export interface MpPreapproval {
+  id: string;
+  /** pending | authorized | paused | cancelled */
+  status: string;
+  externalReference: string | null;
+  amount: number;
+  nextPaymentDate: Date | null;
+}
+
+export interface MpAuthorizedPayment {
+  id: string;
+  preapprovalId: string;
+  /** scheduled | recycling | processed | cancelled (no indica si se pagó: ver payment) */
+  status: string;
+  amount: number;
+  currency: string;
+  paymentId: string | null;
+  /** Estado del pago asociado: approved, rejected... */
+  paymentStatus: string | null;
+}
+
+function toAuthorizedPayment(d: any): MpAuthorizedPayment {
+  return {
+    id: String(d.id),
+    preapprovalId: String(d.preapproval_id ?? ''),
+    status: String(d.status ?? ''),
+    amount: Number(d.transaction_amount),
+    currency: String(d.currency_id ?? ''),
+    paymentId: d.payment?.id ? String(d.payment.id) : null,
+    paymentStatus: d.payment?.status ? String(d.payment.status) : null,
+  };
+}
+
 export interface MpPayment {
   id: string;
   status: string;
@@ -36,9 +71,20 @@ export class MercadoPagoService {
     return String(this.config.get('MERCADOPAGO_ACCESS_TOKEN', '') || '').trim();
   }
 
+  /** Credencial de la aplicación de Suscripciones (si no hay una propia, la de Checkout Pro). */
+  private get subsToken(): string {
+    const own = String(this.config.get('MERCADOPAGO_SUBS_ACCESS_TOKEN', '') || '').trim();
+    return own && !isPlaceholder(own) ? own : this.token;
+  }
+
   /** Hay credenciales reales (el valor de ejemplo del .env, solo ceros, no cuenta). */
   get configured(): boolean {
-    return this.token.length > 0 && !/^(TEST-|APP_USR-)?[0-]+$/.test(this.token);
+    return this.token.length > 0 && !isPlaceholder(this.token);
+  }
+
+  /** La renovación automática (Suscripciones) se puede usar. */
+  get subscriptionsConfigured(): boolean {
+    return this.subsToken.length > 0 && !isPlaceholder(this.subsToken);
   }
 
   /** Credenciales de prueba: Mercado Pago las entrega con prefijo TEST-. */
@@ -46,11 +92,11 @@ export class MercadoPagoService {
     return this.token.startsWith('TEST-');
   }
 
-  private async call(path: string, init: RequestInit = {}): Promise<any> {
-    if (!this.configured) throw new ServiceUnavailableException('Los pagos con Mercado Pago aún no están configurados.');
+  private async call(path: string, init: RequestInit = {}, token = this.token): Promise<any> {
+    if (!token || isPlaceholder(token)) throw new ServiceUnavailableException('Los pagos con Mercado Pago aún no están configurados.');
     const res = await fetch(`${API}${path}`, {
       ...init,
-      headers: { Authorization: `Bearer ${this.token}`, 'Content-Type': 'application/json', ...(init.headers ?? {}) },
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...(init.headers ?? {}) },
       signal: AbortSignal.timeout(15000),
     });
     const data = await res.json().catch(() => ({}));
@@ -88,13 +134,69 @@ export class MercadoPagoService {
     };
   }
 
+  // ─── Suscripciones (renovación automática) ───────────────
+
+  /**
+   * Crea una suscripción pendiente: la persona la autoriza con su tarjeta en el init_point y desde
+   * ahí Mercado Pago cobra cada `months` meses. El primer cobro se hace al autorizar.
+   */
+  async createPreapproval(input: { externalReference: string; reason: string; amountCop: number; months: number; payerEmail: string; backUrl: string; notificationUrl: string | null }) {
+    const body: Record<string, unknown> = {
+      reason: input.reason.slice(0, 250),
+      external_reference: input.externalReference,
+      payer_email: input.payerEmail,
+      back_url: input.backUrl,
+      status: 'pending',
+      auto_recurring: { frequency: input.months, frequency_type: 'months', transaction_amount: input.amountCop, currency_id: 'COP' },
+      ...(input.notificationUrl ? { notification_url: input.notificationUrl } : {}),
+    };
+    const data = await this.call('/preapproval', { method: 'POST', body: JSON.stringify(body) }, this.subsToken);
+    return { id: String(data.id), checkoutUrl: String(data.init_point) };
+  }
+
+  async getPreapproval(id: string): Promise<MpPreapproval> {
+    const d = await this.call(`/preapproval/${encodeURIComponent(id)}`, {}, this.subsToken);
+    return {
+      id: String(d.id),
+      status: String(d.status),
+      externalReference: d.external_reference ? String(d.external_reference) : null,
+      amount: Number(d.auto_recurring?.transaction_amount),
+      nextPaymentDate: d.next_payment_date ? new Date(d.next_payment_date) : null,
+    };
+  }
+
+  /** Cambia el monto de los próximos cobros o el estado (paused, cancelled, authorized). */
+  async updatePreapproval(id: string, change: { amountCop?: number; status?: 'paused' | 'cancelled' | 'authorized' }): Promise<void> {
+    const body: Record<string, unknown> = {};
+    if (change.amountCop !== undefined) body.auto_recurring = { transaction_amount: change.amountCop, currency_id: 'COP' };
+    if (change.status) body.status = change.status;
+    await this.call(`/preapproval/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(body) }, this.subsToken);
+  }
+
+  /** Un cobro de una suscripción (con el resultado del pago asociado). */
+  async getAuthorizedPayment(id: string): Promise<MpAuthorizedPayment> {
+    return toAuthorizedPayment(await this.call(`/authorized_payments/${encodeURIComponent(id)}`, {}, this.subsToken));
+  }
+
+  async searchAuthorizedPayments(preapprovalId: string): Promise<MpAuthorizedPayment[]> {
+    const d = await this.call(`/authorized_payments/search?preapproval_id=${encodeURIComponent(preapprovalId)}&limit=50`, {}, this.subsToken);
+    return (Array.isArray(d?.results) ? d.results : []).map(toAuthorizedPayment);
+  }
+
   /**
    * Valida la cabecera x-signature de una notificación (ts=...,v1=HMAC-SHA256). Si no hay secreto
    * configurado se acepta: de todos modos el pago se consulta a Mercado Pago antes de activar.
+   * Se aceptan el secreto de Checkout Pro y, si existe, el de la aplicación de Suscripciones.
    */
   verifySignature(headers: Record<string, unknown>, dataId: string): boolean {
-    const secret = String(this.config.get('MERCADOPAGO_WEBHOOK_SECRET', '') || '').trim();
-    if (!secret) return true;
+    const secrets = ['MERCADOPAGO_WEBHOOK_SECRET', 'MERCADOPAGO_SUBS_WEBHOOK_SECRET']
+      .map((k) => String(this.config.get(k, '') || '').trim())
+      .filter(Boolean);
+    if (!secrets.length) return true;
+    return secrets.some((secret) => this.checkSignature(headers, dataId, secret));
+  }
+
+  private checkSignature(headers: Record<string, unknown>, dataId: string, secret: string): boolean {
     const signature = String(headers['x-signature'] ?? '');
     const requestId = String(headers['x-request-id'] ?? '');
     const parts = Object.fromEntries(signature.split(',').map((p) => p.trim().split('=') as [string, string]));

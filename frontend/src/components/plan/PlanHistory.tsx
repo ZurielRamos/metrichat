@@ -60,7 +60,7 @@ export function PlanHistory({ tenantId, history }: { tenantId: string; history: 
       concept: `Plan ${s.plan.name} · ${PERIOD_LABELS[s.period]}`,
       detail: `${fmtDate(s.startsAt)} al ${fmtDate(s.endsAt)}${s.extraUsers ? ` · ${s.extraUsers} usuario${s.extraUsers === 1 ? "" : "s"} adicional${s.extraUsers === 1 ? "" : "es"}` : ""}`,
       amount: `${formatUsd(s.priceUsd)}${s.amountCop ? ` · ${formatCop(s.amountCop)}` : ""}`,
-      method: s.source === "mercadopago" ? "Mercado Pago" : "Activado por Metri.chat",
+      method: s.source !== "mercadopago" ? "Activado por Metri.chat" : s.autoRenewalId ? "Renovación automática" : "Mercado Pago",
       status: s.status === "active" && s.startsAt && new Date(s.startsAt).getTime() > now ? "scheduled" : s.status,
     })),
     ...(history?.purchases ?? []).map((p) => ({

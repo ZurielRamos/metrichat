@@ -19,7 +19,7 @@ export function isTrialLocked(
 
 /** Con la prueba o el plan vencido se puede comprar un plan (pago y confirmación del pago). */
 export function isPlanPurchasePath(path: string): boolean {
-  return /^\/api\/tenants\/[^/]+\/subscription\/(checkout|verify)$/.test(path.split('?')[0]);
+  return /^\/api\/tenants\/[^/]+\/subscription\/(checkout|verify|verify-renewal)$/.test(path.split('?')[0]);
 }
 
 /**

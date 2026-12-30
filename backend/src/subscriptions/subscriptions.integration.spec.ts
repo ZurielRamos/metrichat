@@ -24,6 +24,8 @@ import { SubscriptionPlan } from './subscription-plan.entity';
 import { TenantSubscription } from './tenant-subscription.entity';
 import { SubscriptionsService } from './subscriptions.service';
 import { addMonths } from './subscription-pricing';
+import { AutoRenewal } from './auto-renewal.entity';
+import { AutoRenewalService } from './auto-renewal.service';
 
 const suite = testDbEnabled ? describe : describe.skip;
 const UID = '00000000-0000-4000-8000-000000000001';
@@ -35,7 +37,9 @@ suite('Planes pagados (PostgreSQL real)', () => {
   let svc: SubscriptionsService;
   let billing: BillingService;
   let trial: TrialService;
-  let mp: { configured: boolean; sandbox: boolean; createPreference: jest.Mock; getPayment: jest.Mock; verifySignature: jest.Mock };
+  let mp: Record<string, any>;
+  let renewals: AutoRenewalService;
+  let rate = RATE;
 
   beforeAll(async () => {
     db = await openTestDb();
@@ -46,7 +50,7 @@ suite('Planes pagados (PostgreSQL real)', () => {
   });
   beforeEach(async () => {
     await ds.query(
-      'TRUNCATE TABLE tenant_subscriptions, subscription_plans, platform_settings, tenant_trials, user_tenants, credit_buckets, credit_types, credit_transactions, credit_balances, credit_plans, inboxes, users, tenants RESTART IDENTITY CASCADE',
+      'TRUNCATE TABLE plan_auto_renewals, tenant_subscriptions, subscription_plans, platform_settings, tenant_trials, user_tenants, credit_buckets, credit_types, credit_transactions, credit_balances, credit_plans, inboxes, users, tenants RESTART IDENTITY CASCADE',
     );
     const config = new ConfigService({ TRIAL_CREDITS: '300', FRONTEND_URL: 'https://crm.test' });
     billing = new BillingService(
@@ -60,15 +64,23 @@ suite('Planes pagados (PostgreSQL real)', () => {
       createPreference: jest.fn(async () => ({ id: 'pref-1', checkoutUrl: 'https://sandbox.mercadopago.com.co/checkout/pref-1' })),
       getPayment: jest.fn(),
       verifySignature: jest.fn(() => true),
+      subscriptionsConfigured: true,
+      createPreapproval: jest.fn(async () => ({ id: 'pre-1', checkoutUrl: 'https://mp.test/subscriptions/checkout?preapproval_id=pre-1' })),
+      getPreapproval: jest.fn(),
+      updatePreapproval: jest.fn(async () => undefined),
+      searchAuthorizedPayments: jest.fn(async () => []),
+      getAuthorizedPayment: jest.fn(),
     };
+    rate = RATE;
     const settings = new SettingsService(ds.getRepository(PlatformSetting));
     svc = new SubscriptionsService(
       ds.getRepository(SubscriptionPlan), ds.getRepository(TenantSubscription), ds.getRepository(Tenant),
-      settings, { usdToCop: async () => RATE } as any, mp as any, billing, trial, config,
+      settings, { usdToCop: async () => rate } as any, mp as any, billing, trial, config,
       { applyPayment: jest.fn(), cancelStale: jest.fn(), history: jest.fn(async () => []) } as any,
     );
     await billing.onModuleInit();
     await svc.onModuleInit();
+    renewals = new AutoRenewalService(ds.getRepository(AutoRenewal), svc, mp as any, { usdToCop: async () => rate } as any);
   });
 
   const plan = (key: string) => ds.getRepository(SubscriptionPlan).findOneByOrFail({ key });
@@ -210,5 +222,83 @@ suite('Planes pagados (PostgreSQL real)', () => {
     await svc.maintenance(new Date(first.endsAt!.getTime() + 1000));
     expect((await tenantRow(t.id)).planStatus).toBe('active');
     expect(await balance(t.id)).toBe(3000);
+  });
+
+  describe('renovación automática', () => {
+    const charge = (id: string, paymentId: string, amount = 100000, paymentStatus = 'approved') => ({
+      id, preapprovalId: 'pre-1', status: 'processed', amount, currency: 'COP', paymentId, paymentStatus,
+    });
+
+    it('crea la suscripción en Mercado Pago con el período y el monto en COP', async () => {
+      const t = await trialAccount();
+      const basico = await plan('basico');
+      const out = await renewals.start(t.id, { planId: basico.id, period: 'monthly' }, { id: UID, email: 'ana@go.co' });
+      expect(out).toMatchObject({ autoRenew: true, amountCop: 100000, checkoutUrl: expect.stringContaining('preapproval_id=pre-1') });
+      expect(mp.createPreapproval.mock.calls[0][0]).toMatchObject({
+        amountCop: 100000, months: 1, payerEmail: 'ana@go.co', externalReference: `ren_${out.autoRenewalId}`,
+        backUrl: 'https://crm.test/go-solar/plan?pago=renovacion',
+      });
+      expect(await renewals.current(t.id)).toMatchObject({ status: 'pending', mpPreapprovalId: 'pre-1' });
+      // Mientras no se autorice ni se cobre, la cuenta sigue en prueba.
+      expect((await tenantRow(t.id)).planStatus).toBe('trial');
+    });
+
+    it('al autorizarse y cobrarse activa el plan; repetir la sincronización no suma otro período', async () => {
+      const t = await trialAccount();
+      const basico = await plan('basico');
+      const out = await renewals.start(t.id, { planId: basico.id, period: 'quarterly' }, { id: UID, email: 'ana@go.co' });
+      mp.getPreapproval.mockResolvedValue({ id: 'pre-1', status: 'authorized', externalReference: `ren_${out.autoRenewalId}`, amount: 270000, nextPaymentDate: addMonths(new Date(), 3) });
+      mp.searchAuthorizedPayments.mockResolvedValue([charge('ap-1', 'pay-1', 270000)]);
+      expect(await renewals.sync('pre-1', t.id)).toMatchObject({ status: 'authorized', charged: 1 });
+      const tenant = await tenantRow(t.id);
+      expect(tenant.planStatus).toBe('active');
+      const first = (await svc.current(t.id)).current!;
+      expect(first).toMatchObject({ period: 'quarterly', source: 'mercadopago', mpPaymentId: 'pay-1', autoRenewalId: out.autoRenewalId });
+      expect(await renewals.sync('pre-1', t.id)).toMatchObject({ charged: 0 });
+
+      // El siguiente cobro (notificación de Mercado Pago) suma el período al final.
+      mp.getAuthorizedPayment.mockResolvedValue(charge('ap-2', 'pay-2', 271000));
+      expect(await renewals.processAuthorizedPayment('ap-2')).toMatchObject({ status: 'applied' });
+      expect((await svc.current(t.id)).endsAt!.toISOString()).toBe(addMonths(first.endsAt!, 3).toISOString());
+    });
+
+    it('un cobro rechazado no activa nada', async () => {
+      const t = await trialAccount();
+      const basico = await plan('basico');
+      await renewals.start(t.id, { planId: basico.id, period: 'monthly' }, { id: UID, email: 'ana@go.co' });
+      mp.getAuthorizedPayment.mockResolvedValue(charge('ap-1', 'pay-1', 100000, 'rejected'));
+      expect(await renewals.processAuthorizedPayment('ap-1')).toMatchObject({ status: 'skipped' });
+      expect((await tenantRow(t.id)).planStatus).toBe('trial');
+    });
+
+    it('cancelar apaga la suscripción en Mercado Pago y deja el período pagado', async () => {
+      const t = await trialAccount();
+      const basico = await plan('basico');
+      const out = await renewals.start(t.id, { planId: basico.id, period: 'monthly' }, { id: UID, email: 'ana@go.co' });
+      mp.getPreapproval.mockResolvedValue({ id: 'pre-1', status: 'authorized', externalReference: `ren_${out.autoRenewalId}`, amount: 100000, nextPaymentDate: addMonths(new Date(), 1) });
+      mp.searchAuthorizedPayments.mockResolvedValue([charge('ap-1', 'pay-1')]);
+      await renewals.sync('pre-1');
+      await renewals.cancel(t.id);
+      expect(mp.updatePreapproval).toHaveBeenCalledWith('pre-1', { status: 'cancelled' });
+      expect(await renewals.current(t.id)).toBeNull();
+      expect((await tenantRow(t.id)).planStatus).toBe('active');
+    });
+
+    it('antes del cobro ajusta el monto en COP a la TRM (el precio en USD no cambia)', async () => {
+      const t = await trialAccount();
+      const basico = await plan('basico');
+      const out = await renewals.start(t.id, { planId: basico.id, period: 'monthly' }, { id: UID, email: 'ana@go.co' });
+      mp.getPreapproval.mockResolvedValue({ id: 'pre-1', status: 'authorized', externalReference: `ren_${out.autoRenewalId}`, amount: 100000, nextPaymentDate: new Date(Date.now() + 86_400_000) });
+      await renewals.sync('pre-1');
+      rate = { ...RATE, copPerUsd: 4100 };
+      await renewals.adjustAmounts();
+      expect(mp.updatePreapproval).toHaveBeenCalledWith('pre-1', { amountCop: 102500 });
+      expect(await renewals.current(t.id)).toMatchObject({ amountCop: 102500, priceUsd: 25 });
+      // Un cambio menor al 1% no toca la suscripción.
+      mp.updatePreapproval.mockClear();
+      rate = { ...RATE, copPerUsd: 4110 };
+      await renewals.adjustAmounts();
+      expect(mp.updatePreapproval).not.toHaveBeenCalled();
+    });
   });
 });

@@ -7,6 +7,7 @@ import { ExchangeRateService } from './exchange-rate.service';
 import { MercadoPagoService } from './mercadopago.service';
 import { SubscriptionsService, type PlanInput, type PurchaseInput } from './subscriptions.service';
 import { CreditPackagesService, type PackageInput } from './credit-packages.service';
+import { AutoRenewalService } from './auto-renewal.service';
 import { BillingService } from '../billing/billing.service';
 import type { CreditType } from '../billing/entities';
 import type { PeriodDiscounts } from './subscription-pricing';
@@ -25,7 +26,7 @@ export class AdminPlansController {
   async list() {
     const [plans, discounts] = await Promise.all([this.subscriptions.listPlans(), this.subscriptions.getDiscounts()]);
     const rate = await this.fx.usdToCop().catch(() => null);
-    return { plans, discounts, rate, payments: { configured: this.mp.configured, sandbox: this.mp.sandbox } };
+    return { plans, discounts, rate, payments: { configured: this.mp.configured, sandbox: this.mp.sandbox, autoRenewal: this.mp.subscriptionsConfigured } };
   }
 
   @Post()
@@ -66,11 +67,19 @@ export class PublicPlansController {
 @Controller('tenants/:tenantId/subscription')
 @UseGuards(JwtAuthGuard, TenantAccessGuard)
 export class TenantSubscriptionController {
-  constructor(private readonly subscriptions: SubscriptionsService) {}
+  constructor(
+    private readonly subscriptions: SubscriptionsService,
+    private readonly renewals: AutoRenewalService,
+  ) {}
 
   @Get()
-  current(@Param('tenantId', ParseUUIDPipe) tenantId: string) {
-    return this.subscriptions.current(tenantId);
+  async current(@Param('tenantId', ParseUUIDPipe) tenantId: string) {
+    return this.withRenewal(tenantId);
+  }
+
+  private async withRenewal(tenantId: string) {
+    const [state, autoRenewal] = await Promise.all([this.subscriptions.current(tenantId), this.renewals.current(tenantId)]);
+    return { ...state, autoRenewal, autoRenewEnabled: this.renewals.enabled };
   }
 
   @Get('catalog')
@@ -93,9 +102,29 @@ export class TenantSubscriptionController {
   /** Inicia el pago en Mercado Pago. Devuelve la URL a la que se lleva a la persona. */
   @Post('checkout')
   @Throttle({ short: { limit: 5, ttl: 60000 } })
-  checkout(@Param('tenantId', ParseUUIDPipe) tenantId: string, @Body() body: Partial<PurchaseInput>, @Req() req: any) {
+  checkout(@Param('tenantId', ParseUUIDPipe) tenantId: string, @Body() body: Partial<PurchaseInput> & { autoRenew?: boolean }, @Req() req: any) {
     this.subscriptions.assertCanBuy(req.user, tenantId);
-    return this.subscriptions.startCheckout(tenantId, body ?? {}, { id: req.user.id, email: req.user.email });
+    const user = { id: req.user.id, email: req.user.email };
+    // Con renovación automática se crea una suscripción de Mercado Pago (solo tarjeta).
+    return body?.autoRenew === true ? this.renewals.start(tenantId, body, user) : this.subscriptions.startCheckout(tenantId, body ?? {}, user);
+  }
+
+  /** Al volver de autorizar la renovación automática: sincroniza la suscripción y sus cobros. */
+  @Post('verify-renewal')
+  @Throttle({ short: { limit: 10, ttl: 60000 } })
+  async verifyRenewal(@Param('tenantId', ParseUUIDPipe) tenantId: string, @Body() body: { preapprovalId?: string }) {
+    const id = String(body?.preapprovalId ?? '');
+    if (!/^[\w-]{1,100}$/.test(id)) throw new BadRequestException('Suscripción inválida');
+    const result = await this.renewals.sync(id, tenantId);
+    return { result, ...(await this.withRenewal(tenantId)) };
+  }
+
+  /** Apaga la renovación automática (el período pagado se mantiene). */
+  @Post('auto-renewal/cancel')
+  async cancelRenewal(@Param('tenantId', ParseUUIDPipe) tenantId: string, @Req() req: any) {
+    this.subscriptions.assertCanBuy(req.user, tenantId);
+    await this.renewals.cancel(tenantId);
+    return this.withRenewal(tenantId);
   }
 
   /** Al volver de Mercado Pago: confirma el pago sin esperar la notificación. */
@@ -103,7 +132,7 @@ export class TenantSubscriptionController {
   @Throttle({ short: { limit: 10, ttl: 60000 } })
   async verify(@Param('tenantId', ParseUUIDPipe) tenantId: string, @Body() body: { paymentId?: string }) {
     await this.subscriptions.processPayment(String(body?.paymentId ?? ''), tenantId);
-    return this.subscriptions.current(tenantId);
+    return this.withRenewal(tenantId);
   }
 
   /** Superadmin: asigna un plan sin pago (convenios, pagos por fuera, cortesías). */
@@ -119,6 +148,7 @@ export class TenantSubscriptionController {
 export class MercadoPagoWebhookController {
   constructor(
     private readonly subscriptions: SubscriptionsService,
+    private readonly renewals: AutoRenewalService,
     private readonly mp: MercadoPagoService,
   ) {}
 
@@ -128,10 +158,13 @@ export class MercadoPagoWebhookController {
   async webhook(@Body() body: any, @Query() query: Record<string, string>, @Req() req: any) {
     const type = String(body?.type ?? query.type ?? query.topic ?? '');
     const id = String(body?.data?.id ?? query['data.id'] ?? query.id ?? '');
-    if (type !== 'payment' || !id) return { ok: true };
+    const kinds = ['payment', 'subscription_preapproval', 'preapproval', 'subscription_authorized_payment', 'authorized_payment'];
+    if (!kinds.includes(type) || !id) return { ok: true };
     if (!this.mp.verifySignature(req.headers ?? {}, String(query['data.id'] ?? id))) return { ok: false };
     try {
-      await this.subscriptions.processPayment(id);
+      if (type === 'payment') await this.subscriptions.processPayment(id);
+      else if (type.includes('preapproval')) await this.renewals.sync(id);
+      else await this.renewals.processAuthorizedPayment(id);
     } catch {
       // Se responde 200 igual: Mercado Pago reintenta y el pago se puede confirmar al volver.
     }

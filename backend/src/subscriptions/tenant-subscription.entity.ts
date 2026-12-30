@@ -69,6 +69,10 @@ export class TenantSubscription {
   @Column({ name: 'mp_payment_id', type: 'varchar', length: 50, nullable: true })
   mpPaymentId: string | null;
 
+  /** Si el período lo pagó una renovación automática. */
+  @Column({ name: 'auto_renewal_id', type: 'uuid', nullable: true })
+  autoRenewalId: string | null;
+
   @Column({ name: 'created_by', type: 'uuid', nullable: true })
   createdBy: string | null;
 
