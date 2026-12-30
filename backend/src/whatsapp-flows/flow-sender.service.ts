@@ -7,6 +7,8 @@ import { Inbox } from '../chats/inbox.entity';
 import { Conversation } from '../chats/conversation.entity';
 import { ClientRecord } from '../records/record.entity';
 import { FlowSubmissionsService } from './flow-submissions.service';
+import { BillingService } from '../billing/billing.service';
+import { fetchTemplateCategory } from '../billing/template-billing';
 
 const GRAPH_VERSION = 'v21.0';
 
@@ -98,6 +100,7 @@ export class FlowSenderService {
     @InjectRepository(ClientRecord)
     private readonly recordRepo: Repository<ClientRecord>,
     private readonly submissions: FlowSubmissionsService,
+    private readonly billing: BillingService,
   ) {}
 
   async sendFlow(input: SendFlowInput): Promise<SendFlowResult> {
@@ -205,6 +208,15 @@ export class FlowSenderService {
       return { success: false, flowToken, messageId: null, error: 'Falta conversationId o to' };
     }
 
+    // Es una plantilla: Meta la cobra, así que consume créditos según su categoría.
+    const category = await fetchTemplateCategory(inbox, input.templateName);
+    let charged = 0;
+    try {
+      charged = await this.billing.chargeTemplate(inbox.tenantId, category, flowToken);
+    } catch (err: any) {
+      return { success: false, flowToken, messageId: null, error: err?.message || 'Créditos insuficientes' };
+    }
+
     await this.submissions.startSubmission({
       tenantId: inbox.tenantId,
       flowToken,
@@ -254,7 +266,13 @@ export class FlowSenderService {
       },
     };
 
-    return this.postToCloudApi(inbox, messageBody, flowToken);
+    const result = await this.postToCloudApi(inbox, messageBody, flowToken);
+    if (!result.success && charged > 0) {
+      await this.billing
+        .refundTemplate(inbox.tenantId, charged, category, flowToken)
+        .catch((err) => this.logger.error(`[FlowSender] No se pudo devolver el cobro: ${err?.message || err}`));
+    }
+    return result;
   }
 
   /**

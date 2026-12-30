@@ -1,3 +1,5 @@
+import { BillingService } from '../billing/billing.service';
+import { fetchTemplateCategory } from '../billing/template-billing';
 import { Injectable, Logger } from '@nestjs/common';
 import { withMessagingAccount } from '../chats/whatsapp-messaging-account.util';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -48,6 +50,7 @@ export class ContactEventsService {
     @InjectRepository(Activity)
     private readonly activityRepo: Repository<Activity>,
     private readonly conversionsService: ConversionsService,
+    private readonly billing: BillingService,
   ) {}
 
   /**
@@ -327,6 +330,16 @@ export class ContactEventsService {
       },
     };
 
+    // Meta cobra la plantilla: consume créditos según su categoría. Sin créditos no se envía.
+    const category = await fetchTemplateCategory(inbox, hook.config.templateName!);
+    let charged = 0;
+    try {
+      charged = await this.billing.chargeTemplate(inbox.tenantId, category, event.id);
+    } catch (err) {
+      this.logger.warn(`[WooHook] WhatsApp no enviado a ${cleanPhone}: ${(err as Error)?.message || err}`);
+      return;
+    }
+    let sent = false;
     try {
       const response = await fetch(
         `https://graph.facebook.com/v21.0/${inbox.phoneNumberId}/messages`,
@@ -345,6 +358,7 @@ export class ContactEventsService {
       const result = await response.json();
 
       if (response.ok && result.messages?.[0]?.id) {
+        sent = true;
         this.logger.log(`[WooHook] WhatsApp sent to ${cleanPhone}: messageId=${result.messages[0].id}`);
 
         // Add message to conversation (same as campaigns)
@@ -363,6 +377,13 @@ export class ContactEventsService {
       }
     } catch (error) {
       this.logger.error(`[WooHook] WhatsApp send exception for ${cleanPhone}:`, error);
+    } finally {
+      // Meta no aceptó la plantilla: no se cobra.
+      if (!sent && charged > 0) {
+        await this.billing
+          .refundTemplate(inbox.tenantId, charged, category, event.id)
+          .catch((e) => this.logger.error(`[WooHook] No se pudo devolver el cobro: ${String(e)}`));
+      }
     }
   }
 

@@ -13,6 +13,7 @@ import { ClientRecord } from '../records/record.entity';
 import { Conversation } from '../chats/conversation.entity';
 import { Inbox } from '../chats/inbox.entity';
 import { FlowSenderService } from './flow-sender.service';
+import { BillingModule } from '../billing/billing.module';
 import { FlowSyncService } from './flow-sync.service';
 import { FlowProvisioningService } from './flow-provisioning.service';
 import { SecretCryptoService } from './secret-crypto.service';
@@ -33,6 +34,7 @@ import { FlowEncryptionKeyService } from './flow-encryption-key.service';
 @Module({
   imports: [
     ConfigModule,
+    BillingModule,
     TypeOrmModule.forFeature([
       WhatsAppFlow,
       WhatsAppFlowSubmission,

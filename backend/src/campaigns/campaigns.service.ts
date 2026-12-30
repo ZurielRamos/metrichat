@@ -1,3 +1,4 @@
+import { fetchTemplateCategory } from '../billing/template-billing';
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { withMessagingAccount } from '../chats/whatsapp-messaging-account.util';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -619,6 +620,7 @@ export class CampaignsService {
 
     // Reservar créditos para el subconjunto (mismo patrón que sendCampaign).
     if (campaign.tenantId) {
+      await this.syncTemplateCategory(campaign);
       const costAction = this.getCostActionForChannel(campaign.channel, campaign.whatsappTemplateCategory);
       const unitCost = await this.billingService.getEffectiveActionCost(campaign.tenantId, costAction);
       if (unitCost !== null) {
@@ -725,6 +727,7 @@ export class CampaignsService {
 
     // Reserve credits for the full audience before sending
     if (campaign.tenantId) {
+      await this.syncTemplateCategory(campaign);
       const costAction = this.getCostActionForChannel(campaign.channel, campaign.whatsappTemplateCategory);
       const unitCost = await this.billingService.getEffectiveActionCost(campaign.tenantId, costAction);
       if (unitCost !== null) {
@@ -746,6 +749,21 @@ export class CampaignsService {
     );
 
     return savedSend;
+  }
+
+  /**
+   * Toma la categoría de la plantilla de Meta y la guarda en la campaña antes de reservar
+   * créditos. El trabajador del envío cobra con esa misma categoría, así que reserva y cobro
+   * coinciden y nadie puede cobrar una plantilla de marketing como si fuera de utilidad.
+   */
+  private async syncTemplateCategory(campaign: Campaign): Promise<void> {
+    if (campaign.channel !== 'whatsapp' || !campaign.whatsappTemplateName || !campaign.inboxId) return;
+    const inbox = await this.inboxRepo.findOneBy({ id: campaign.inboxId });
+    const category = inbox ? await fetchTemplateCategory(inbox, campaign.whatsappTemplateName) : null;
+    if (category && category !== campaign.whatsappTemplateCategory?.toUpperCase()) {
+      await this.campaignRepository.update(campaign.id, { whatsappTemplateCategory: category });
+      campaign.whatsappTemplateCategory = category;
+    }
   }
 
   private getCostActionForChannel(channel: string | null, templateCategory?: string | null): string {

@@ -1,3 +1,4 @@
+import { normalizeTemplateCategory } from '../billing/template-billing';
 import { withMessagingAccount } from './whatsapp-messaging-account.util';
 import { withOtpButtonComponents } from './whatsapp-otp-button.util';
 import {
@@ -7267,12 +7268,12 @@ export class ChatsService {
     inbox: Inbox,
     templateName: string,
     preferredLanguage: string,
-  ): Promise<{ language: string; components?: any[] }> {
+  ): Promise<{ language: string; components?: any[]; category?: string | null }> {
     const preferred = (preferredLanguage || '').trim();
     if (!inbox.wabaId || !inbox.accessToken) return { language: preferred || 'es' };
     try {
       const res = await fetch(
-        `https://graph.facebook.com/v21.0/${inbox.wabaId}/message_templates?fields=name,language,status,components&name=${encodeURIComponent(templateName)}&limit=50&access_token=${inbox.accessToken}`,
+        `https://graph.facebook.com/v21.0/${inbox.wabaId}/message_templates?fields=name,language,status,category,components&name=${encodeURIComponent(templateName)}&limit=50&access_token=${inbox.accessToken}`,
       );
       const data = await res.json();
       const all: any[] = Array.isArray(data.data) ? data.data : [];
@@ -7291,7 +7292,11 @@ export class ChatsService {
         langs[0] ||
         'es';
       const match = translations.find((t) => String(t.language) === language);
-      return { language, components: match?.components };
+      return {
+        language,
+        components: match?.components,
+        category: normalizeTemplateCategory((match ?? translations[0])?.category),
+      };
     } catch (err) {
       console.warn(
         '[Templates] resolveTemplateLanguage failed:',
@@ -7678,36 +7683,6 @@ export class ChatsService {
       }
     }
 
-    // Consumir créditos según categoría de plantilla
-    const categoryLower = (category || 'utility').toLowerCase();
-    const actionMap: Record<string, string> = {
-      utility: 'whatsapp_utility',
-      marketing: 'whatsapp_marketing',
-      authentication: 'whatsapp_authentication',
-    };
-    const billingAction = actionMap[categoryLower] || 'whatsapp_utility';
-
-    let templateCreditsCost = 0;
-    try {
-      const cost = await this.billingService.getEffectiveActionCost(
-        inbox.tenantId,
-        billingAction,
-      );
-      templateCreditsCost = cost ?? 0;
-      await this.billingService.consumeByAction(
-        inbox.tenantId,
-        billingAction,
-        conversationId,
-        performedBy,
-      );
-    } catch (err) {
-      throw new BadRequestException(
-        err.message?.includes('insuficientes')
-          ? 'Créditos insuficientes para enviar esta plantilla. Recarga tu saldo para continuar.'
-          : `No se pudo enviar la plantilla: ${err.message}`,
-      );
-    }
-
     // Send template via WhatsApp Cloud API
     const messageBody: any = {
       messaging_product: 'whatsapp',
@@ -7870,25 +7845,50 @@ export class ChatsService {
       }
     }
 
+    // Cobro según la categoría que reporta Meta (la que manda el cliente solo se usa si Meta no
+    // respondió). Se cobra justo antes de llamar a Meta y se devuelve si Meta rechaza el envío.
+    const billingCategory = resolvedTemplate.category ?? normalizeTemplateCategory(category);
+    let templateCreditsCost = 0;
+    if (!sendError) {
+      try {
+        templateCreditsCost = await this.billingService.chargeTemplate(
+          inbox.tenantId,
+          billingCategory,
+          conversationId,
+          performedBy,
+        );
+      } catch (err) {
+        throw new BadRequestException(
+          err.message?.includes('insuficientes')
+            ? 'Créditos insuficientes para enviar esta plantilla. Recarga tu saldo para continuar.'
+            : `No se pudo enviar la plantilla: ${err.message}`,
+        );
+      }
+    }
     let data: any = null;
     let externalId: string | null = null;
 
     // Solo se llama a Meta si la preparación de la media no falló
     if (!sendError) {
-      const res = await fetch(
-        `https://graph.facebook.com/v21.0/${inbox.phoneNumberId}/messages`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${inbox.accessToken}`,
+      try {
+        const res = await fetch(
+          `https://graph.facebook.com/v21.0/${inbox.phoneNumberId}/messages`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${inbox.accessToken}`,
+            },
+            body: JSON.stringify(
+              withMessagingAccount(messageBody, inbox.messagingAccountId),
+            ),
           },
-          body: JSON.stringify(
-            withMessagingAccount(messageBody, inbox.messagingAccountId),
-          ),
-        },
-      );
-      data = await res.json();
+        );
+        data = await res.json();
+      } catch (err: any) {
+        // Error de red: el mensaje queda como fallido y se devuelve el cobro.
+        data = { error: { message: err?.message || 'Error de conexión con WhatsApp' } };
+      }
       externalId = data.messages?.[0]?.id || null;
 
       if (!externalId) {
@@ -7904,6 +7904,15 @@ export class ChatsService {
       }
     }
 
+    // Meta no aceptó la plantilla: no se cobra.
+    if (!externalId && templateCreditsCost > 0) {
+      try {
+        await this.billingService.refundTemplate(inbox.tenantId, templateCreditsCost, billingCategory, conversationId);
+        templateCreditsCost = 0;
+      } catch (err) {
+        console.error('[Templates] No se pudo devolver el cobro de la plantilla:', err);
+      }
+    }
     // Save message with rendered content
     const displayContent = renderedContent || `[Plantilla: ${templateName}]`;
     const message = this.messageRepo.create({

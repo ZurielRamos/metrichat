@@ -11,6 +11,8 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { withMessagingAccount } from './whatsapp-messaging-account.util';
+import { BillingService } from '../billing/billing.service';
+import { fetchTemplateCategory } from '../billing/template-billing';
 import { ApiTokenGuard } from '../auth/api-token.guard';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -41,6 +43,7 @@ export class ApiWhatsappAuthController {
     private readonly tenantRepo: Repository<Tenant>,
     @InjectRepository(Inbox)
     private readonly inboxRepo: Repository<Inbox>,
+    private readonly billing: BillingService,
   ) {}
 
   private async resolveTenant(user: any, slug: string): Promise<{ tenantId: string; role: TenantRole }> {
@@ -154,6 +157,19 @@ export class ApiWhatsappAuthController {
       return `${e.message || 'Error'}${details} (code ${e.code}, fbtrace_id ${e.fbtrace_id || '-'})`;
     };
 
+    // Meta cobra la plantilla: consume créditos según su categoría (por defecto, autenticación).
+    const category = (await fetchTemplateCategory(inbox, templateName)) ?? 'AUTHENTICATION';
+    let charged = 0;
+    try {
+      charged = await this.billing.chargeTemplate(tenantId, category, undefined, req.user?.id);
+    } catch (err) {
+      throw new BadRequestException(
+        err instanceof Error && err.message.includes('insuficientes')
+          ? 'Créditos insuficientes para enviar esta plantilla. Recarga tu saldo para continuar.'
+          : `No se pudo enviar la plantilla: ${err instanceof Error ? err.message : 'error'}`,
+      );
+    }
+
     try {
       payload.template.language.code = await this.resolveTemplateLanguage(inbox, templateName, languageCode);
       let res = await send(payload);
@@ -172,6 +188,10 @@ export class ApiWhatsappAuthController {
       return { success: true, messageId, to, templateName };
     } catch (err) {
       this.logger.error(`Fallo envío auth-template a ${to}: ${String(err)}`);
+      // Meta no la aceptó: no se cobra.
+      await this.billing
+        .refundTemplate(tenantId, charged, category)
+        .catch((e) => this.logger.error(`No se pudo devolver el cobro de auth-template: ${String(e)}`));
       throw new BadRequestException(`No se pudo enviar la plantilla: ${err instanceof Error ? err.message : 'error'}`);
     }
   }

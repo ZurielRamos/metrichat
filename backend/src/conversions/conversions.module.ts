@@ -1,3 +1,4 @@
+import { BillingModule } from '../billing/billing.module';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { BullModule } from '@nestjs/bullmq';
@@ -31,6 +32,7 @@ import { ConversionDispatchWorker } from './conversion-dispatch.worker';
 
 @Module({
   imports: [
+    BillingModule,
     TypeOrmModule.forFeature([AdEvent, ConversionEvent, AdPlatform, ConversionLog, ContactEvent, WooHook, Inbox, Conversation, Message, Activity, Tenant, User]),
     BullModule.registerQueue({ name: 'conversion-dispatch' }),
   ],
