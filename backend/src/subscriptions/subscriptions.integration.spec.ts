@@ -46,7 +46,7 @@ suite('Planes pagados (PostgreSQL real)', () => {
   });
   beforeEach(async () => {
     await ds.query(
-      'TRUNCATE TABLE tenant_subscriptions, subscription_plans, platform_settings, tenant_trials, user_tenants, credit_transactions, credit_balances, credit_plans, inboxes, users, tenants RESTART IDENTITY CASCADE',
+      'TRUNCATE TABLE tenant_subscriptions, subscription_plans, platform_settings, tenant_trials, user_tenants, credit_buckets, credit_types, credit_transactions, credit_balances, credit_plans, inboxes, users, tenants RESTART IDENTITY CASCADE',
     );
     const config = new ConfigService({ TRIAL_CREDITS: '300', FRONTEND_URL: 'https://crm.test' });
     billing = new BillingService(
@@ -65,7 +65,9 @@ suite('Planes pagados (PostgreSQL real)', () => {
     svc = new SubscriptionsService(
       ds.getRepository(SubscriptionPlan), ds.getRepository(TenantSubscription), ds.getRepository(Tenant),
       settings, { usdToCop: async () => RATE } as any, mp as any, billing, trial, config,
+      { applyPayment: jest.fn(), cancelStale: jest.fn() } as any,
     );
+    await billing.onModuleInit();
     await svc.onModuleInit();
   });
 

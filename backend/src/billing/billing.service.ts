@@ -3,6 +3,7 @@ import {
   BadRequestException,
   NotFoundException,
   Logger,
+  OnModuleInit,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
@@ -16,11 +17,27 @@ import {
   TenantCreditCost,
   PlanType,
   TransactionType,
+  CreditType,
+  CreditBucket,
 } from './entities';
+import type { CreditAllocation } from './entities/credit-transaction.entity';
+import {
+  FALLBACK_TYPE,
+  SYSTEM_CREDIT_TYPES,
+  addBucket,
+  dueBuckets,
+  expireTypes,
+  lockBalance,
+  returnToBuckets,
+  spendableBuckets,
+  syncAvailable,
+  takeFromBuckets,
+  txn,
+} from './credit-ledger';
 import { CreatePlanDto, RechargeDto, ConsumeCreditsDto } from './dto';
 
 @Injectable()
-export class BillingService {
+export class BillingService implements OnModuleInit {
   private readonly logger = new Logger(BillingService.name);
 
   constructor(
@@ -72,100 +89,224 @@ export class BillingService {
     return savedPlan;
   }
 
+  // ─── LOTES POR CONCEPTO ──────────────────────────────
+
+  async onModuleInit(): Promise<void> {
+    try {
+      await this.seedCreditTypes();
+      await this.migrateLegacyBalances();
+    } catch (err) {
+      this.logger.warn(`No se pudieron preparar los conceptos de crédito: ${(err as Error).message}`);
+    }
+  }
+
+  private async seedCreditTypes(): Promise<void> {
+    const repo = this.dataSource.getRepository(CreditType);
+    for (const t of SYSTEM_CREDIT_TYPES) {
+      if (!(await repo.exists({ where: { key: t.key! } }))) await repo.save(repo.create(t));
+    }
+  }
+
   /**
-   * Otorga el saldo de una prueba gratis: un único abono, sin renovación mensual.
+   * Cuentas que tenían saldo antes de los lotes: su saldo pasa a un lote del concepto que
+   * corresponde (prueba si están en prueba, plan si tienen un plan vigente, regalo si no).
+   */
+  private async migrateLegacyBalances(): Promise<void> {
+    const rows: Array<{ tenant_id: string; available: string; bucket_total: string | null; plan_status: string | null; has_plan: boolean }> =
+      await this.dataSource.query(`
+        SELECT b.tenant_id, b.available,
+               (SELECT sum(remaining) FROM credit_buckets cb WHERE cb.tenant_id = b.tenant_id) AS bucket_total,
+               t.plan_status,
+               EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'tenant_subscriptions')
+                 AND EXISTS (SELECT 1 FROM tenant_subscriptions s WHERE s.tenant_id = b.tenant_id AND s.status = 'active') AS has_plan
+        FROM credit_balances b LEFT JOIN tenants t ON t.id = b.tenant_id
+        WHERE b.available > 0`);
+    for (const r of rows) {
+      if (r.bucket_total !== null) continue; // ya usa lotes
+      const typeKey = r.plan_status === 'trial' ? 'trial' : r.has_plan ? 'plan' : FALLBACK_TYPE;
+      await this.dataSource.transaction(async (manager) => {
+        const balance = await lockBalance(manager, r.tenant_id);
+        if (await manager.exists(CreditBucket, { where: { tenantId: r.tenant_id } })) return;
+        await addBucket(manager, r.tenant_id, typeKey, balance.available, { expiresAt: null, description: 'Saldo anterior a los conceptos de crédito' });
+        await syncAvailable(manager, balance);
+      });
+      this.logger.log(`Saldo de ${r.tenant_id} pasado a lotes (${typeKey}: ${r.available})`);
+    }
+  }
+
+  listCreditTypes(): Promise<CreditType[]> {
+    return this.dataSource.getRepository(CreditType).find({ order: { priority: 'ASC', name: 'ASC' } });
+  }
+
+  async saveCreditType(key: string | null, input: Partial<CreditType>): Promise<CreditType> {
+    const repo = this.dataSource.getRepository(CreditType);
+    const existing = key ? await repo.findOne({ where: { key } }) : null;
+    if (key && !existing) throw new NotFoundException('Concepto no encontrado');
+    const out: Partial<CreditType> = {};
+    if (!existing) {
+      const k = String(input.key ?? '').trim().toLowerCase();
+      if (!/^[a-z0-9_-]{2,40}$/.test(k)) throw new BadRequestException('El identificador usa minúsculas, números, guiones o guion bajo (2 a 40)');
+      if (await repo.exists({ where: { key: k } })) throw new BadRequestException('Ya existe un concepto con ese identificador');
+      out.key = k;
+      out.isSystem = false;
+      out.renewsMonthly = false;
+      const last = await repo.find({ order: { priority: 'DESC' }, take: 1 });
+      out.priority = (last[0]?.priority ?? 0) + 1;
+    }
+    if (input.name !== undefined || !existing) {
+      const name = String(input.name ?? '').trim();
+      if (name.length < 2 || name.length > 60) throw new BadRequestException('El nombre debe tener entre 2 y 60 caracteres');
+      out.name = name;
+    }
+    if (input.description !== undefined) out.description = String(input.description).trim().slice(0, 200);
+    if (input.expiresWithPlan !== undefined && !existing?.renewsMonthly) out.expiresWithPlan = !!input.expiresWithPlan;
+    if (input.validityDays !== undefined) {
+      const v = input.validityDays === null ? null : Number(input.validityDays);
+      if (v !== null && (!Number.isInteger(v) || v < 1 || v > 3650)) throw new BadRequestException('La vigencia debe ser un número de días entre 1 y 3650, o vacía');
+      out.validityDays = v;
+    }
+    if (input.isActive !== undefined) {
+      if (existing?.isSystem && !input.isActive) throw new BadRequestException('Los conceptos del sistema no se pueden desactivar');
+      out.isActive = !!input.isActive;
+    }
+    return repo.save(existing ? Object.assign(existing, out) : repo.create(out));
+  }
+
+  /** Orden de gasto: la lista de identificadores, del que se gasta primero al último. */
+  async reorderCreditTypes(keys: string[]): Promise<CreditType[]> {
+    const repo = this.dataSource.getRepository(CreditType);
+    const all = await repo.find();
+    if (!Array.isArray(keys) || keys.length !== all.length || new Set(keys).size !== keys.length || keys.some((k) => !all.some((t) => t.key === k))) {
+      throw new BadRequestException('Envía todos los conceptos, cada uno una vez');
+    }
+    await this.dataSource.transaction(async (manager) => {
+      for (const [i, key] of keys.entries()) await manager.update(CreditType, { key }, { priority: i + 1 });
+    });
+    return this.listCreditTypes();
+  }
+
+  /** Saldo con el detalle por concepto, en el orden en que se gasta. */
+  async getBalanceDetail(tenantId: string) {
+    const balance = await this.getBalance(tenantId);
+    const [types, buckets] = await Promise.all([this.listCreditTypes(), spendableBuckets(this.dataSource.manager, tenantId)]);
+    const byType = types
+      .map((t) => {
+        const own = buckets.filter((b) => b.typeKey === t.key);
+        const expiries = own.map((b) => b.expiresAt).filter((d): d is Date => !!d);
+        return {
+          key: t.key,
+          name: t.name,
+          priority: t.priority,
+          renewsMonthly: t.renewsMonthly,
+          expiresWithPlan: t.expiresWithPlan,
+          amount: Math.round(own.reduce((s, b) => s + b.remaining, 0) * 10000) / 10000,
+          nextExpiry: expiries.length ? new Date(Math.min(...expiries.map((d) => d.getTime()))) : null,
+        };
+      })
+      .filter((t) => t.amount > 0);
+    return { available: balance.available, reserved: balance.reserved, byType };
+  }
+
+  /** Entrega créditos de un concepto en un lote nuevo. */
+  async grantCredits(
+    tenantId: string,
+    typeKey: string,
+    amount: number,
+    opts: { source: string; description: string; referenceId?: string | null; performedBy?: string | null; expiresAt?: Date | null; type?: TransactionType },
+  ): Promise<CreditBalance> {
+    if (!(amount > 0)) throw new BadRequestException('La cantidad de créditos debe ser mayor que 0');
+    return this.dataSource.transaction(async (manager) => {
+      const balance = await lockBalance(manager, tenantId);
+      const bucket = await addBucket(manager, tenantId, typeKey, amount, { expiresAt: opts.expiresAt, referenceId: opts.referenceId, description: opts.description });
+      await syncAvailable(manager, balance);
+      await txn(manager, {
+        tenantId, type: opts.type ?? TransactionType.GRANT, amount, balanceAfter: balance.available, source: opts.source,
+        description: opts.description, referenceId: opts.referenceId, performedBy: opts.performedBy,
+        allocations: [{ bucketId: bucket.id, typeKey, amount }],
+      });
+      return balance;
+    });
+  }
+
+  /**
+   * Reemplaza los créditos de un concepto: vence lo que quede de él y entrega `amount` nuevos.
+   * Es la entrega mensual del plan y el saldo de la prueba. No toca los otros conceptos.
+   */
+  async setTypeCredits(tenantId: string, typeKey: string, amount: number, source: string, description: string, referenceId?: string): Promise<CreditBalance> {
+    return this.dataSource.transaction(async (manager) => {
+      const balance = await lockBalance(manager, tenantId);
+      const expired = await expireTypes(manager, tenantId, [typeKey]);
+      if (expired.amount <= 0 && amount <= 0) return balance; // nada que cambiar
+      const allocations = [...expired.allocations.map((a) => ({ ...a, amount: -a.amount }))];
+      if (amount > 0) {
+        const b = await addBucket(manager, tenantId, typeKey, amount, { referenceId, description });
+        allocations.push({ bucketId: b.id, typeKey, amount });
+      }
+      await syncAvailable(manager, balance);
+      await txn(manager, {
+        tenantId, type: amount >= expired.amount ? TransactionType.GRANT : TransactionType.EXPIRE,
+        amount: Math.round((amount - expired.amount) * 10000) / 10000, balanceAfter: balance.available, source, description, referenceId, allocations,
+      });
+      return balance;
+    });
+  }
+
+  /** Vence los créditos que se pierden al terminar la prueba o el plan (los paquetes y regalos quedan). */
+  async expirePlanCredits(tenantId: string, source: string, description: string, referenceId?: string): Promise<number> {
+    const keys = (await this.listCreditTypes()).filter((t) => t.expiresWithPlan).map((t) => t.key);
+    return this.dataSource.transaction(async (manager) => {
+      const balance = await lockBalance(manager, tenantId);
+      const expired = await expireTypes(manager, tenantId, keys);
+      if (expired.amount <= 0) return 0;
+      await syncAvailable(manager, balance);
+      await txn(manager, {
+        tenantId, type: TransactionType.EXPIRE, amount: -expired.amount, balanceAfter: balance.available, source, description: description.replace('{n}', String(expired.amount)), referenceId,
+        allocations: expired.allocations.map((a) => ({ ...a, amount: -a.amount })),
+      });
+      return expired.amount;
+    });
+  }
+
+  /**
+   * Otorga los créditos de una prueba gratis: un único abono del concepto "trial".
    * Cada cuenta lo recibe una sola vez (si ya hay un abono 'trial_grant', no hace nada).
    */
   async grantTrialCredits(tenantId: string, amount: number): Promise<CreditBalance> {
-    return this.dataSource.transaction(async (manager) => {
-      let balance = await manager.findOne(CreditBalance, {
-        where: { tenantId },
-        lock: { mode: 'pessimistic_write' },
-      });
-      if (!balance) {
-        balance = await manager.save(manager.create(CreditBalance, { tenantId, available: 0, reserved: 0 }));
-      }
-      const already = await manager.findOne(CreditTransaction, { where: { tenantId, source: 'trial_grant' } });
-      if (already) return balance;
-
-      balance.available += amount;
-      await manager.save(balance);
-      await manager.save(
-        manager.create(CreditTransaction, {
-          tenantId,
-          type: TransactionType.GRANT,
-          amount,
-          balanceAfter: balance.available,
-          source: 'trial_grant',
-          description: `Créditos de la prueba gratis: +${amount}`,
-        }),
-      );
-      return balance;
-    });
+    if (await this.transactionRepo.exists({ where: { tenantId, source: 'trial_grant' } })) return this.getBalance(tenantId);
+    return this.grantCredits(tenantId, 'trial', amount, { source: 'trial_grant', description: `Créditos de la prueba gratis: +${amount}` });
   }
 
-  /**
-   * Deja el saldo disponible en exactamente `amount` créditos de prueba (sube o baja lo que
-   * tenga) y registra el ajuste. Se usa al pasar a prueba una cuenta que ya existía.
-   */
+  /** Deja los créditos de prueba de la cuenta en exactamente `amount` (los demás conceptos no cambian). */
   async setTrialCredits(tenantId: string, amount: number): Promise<CreditBalance> {
-    return this.setCredits(tenantId, amount, 'trial_grant', `Saldo de la prueba gratis: ${amount} créditos`);
+    return this.setTypeCredits(tenantId, 'trial', amount, 'trial_grant', `Saldo de la prueba gratis: ${amount} créditos`);
   }
 
-  /**
-   * Deja el saldo disponible en exactamente `amount` (sube o baja lo que tenga) y registra el
-   * ajuste con `source`. Lo usan la prueba y los planes pagados (créditos del mes).
-   */
-  async setCredits(tenantId: string, amount: number, source: string, description: string, referenceId?: string): Promise<CreditBalance> {
-    return this.dataSource.transaction(async (manager) => {
-      let balance = await manager.findOne(CreditBalance, { where: { tenantId }, lock: { mode: 'pessimistic_write' } });
-      if (!balance) {
-        balance = await manager.save(manager.create(CreditBalance, { tenantId, available: 0, reserved: 0 }));
-      }
-      const diff = amount - balance.available;
-      balance.available = amount;
-      await manager.save(balance);
-      await manager.save(
-        manager.create(CreditTransaction, {
-          tenantId,
-          type: diff >= 0 ? TransactionType.GRANT : TransactionType.EXPIRE,
-          amount: diff,
-          balanceAfter: balance.available,
-          source,
-          referenceId: referenceId ?? null,
-          description,
-        }),
-      );
-      return balance;
-    });
-  }
-
-  /**
-   * Vence el saldo restante de una prueba terminada. Deja el balance disponible en 0
-   * y registra la expiración. Los créditos reservados por envíos en curso no se tocan.
-   */
+  /** Fin de la prueba: vencen los créditos de prueba (y los demás que se pierden con el plan). */
   async expireTrialCredits(tenantId: string): Promise<number> {
-    return this.dataSource.transaction(async (manager) => {
-      const balance = await manager.findOne(CreditBalance, {
-        where: { tenantId },
-        lock: { mode: 'pessimistic_write' },
-      });
-      if (!balance || balance.available <= 0) return 0;
-      const expired = balance.available;
-      balance.available = 0;
-      await manager.save(balance);
-      await manager.save(
-        manager.create(CreditTransaction, {
-          tenantId,
-          type: TransactionType.EXPIRE,
-          amount: -expired,
-          balanceAfter: 0,
-          source: 'trial_expired',
-          description: `Fin de la prueba gratis: vencen ${expired} créditos no usados`,
-        }),
-      );
-      return expired;
-    });
+    return this.expirePlanCredits(tenantId, 'trial_expired', 'Fin de la prueba gratis: vencen {n} créditos no usados');
+  }
+
+  /** Cada hora: vence los lotes cuya vigencia terminó. */
+  @Cron(CronExpression.EVERY_HOUR, { name: 'credit-bucket-expiry' })
+  async expireDueBuckets(now = new Date()): Promise<void> {
+    const due = await dueBuckets(this.dataSource.manager, now);
+    for (const tenantId of [...new Set(due.map((b) => b.tenantId))]) {
+      try {
+        await this.dataSource.transaction(async (manager) => {
+          const balance = await lockBalance(manager, tenantId);
+          const mine = (await dueBuckets(manager, now)).filter((b) => b.tenantId === tenantId);
+          const amount = Math.round(mine.reduce((s, b) => s + b.remaining, 0) * 10000) / 10000;
+          if (amount <= 0) return;
+          const allocations = mine.map((b) => ({ bucketId: b.id, typeKey: b.typeKey, amount: -b.remaining }));
+          for (const b of mine) b.remaining = 0;
+          await manager.save(mine);
+          await syncAvailable(manager, balance);
+          await txn(manager, { tenantId, type: TransactionType.EXPIRE, amount: -amount, balanceAfter: balance.available, source: 'credits_expired', description: `Vencen ${amount} créditos por fin de vigencia`, allocations });
+        });
+      } catch (err) {
+        this.logger.error(`No se pudieron vencer los lotes de ${tenantId}: ${(err as Error).message}`);
+      }
+    }
   }
 
   async updatePlan(tenantId: string, dto: Partial<CreatePlanDto>): Promise<CreditPlan> {
@@ -195,76 +336,38 @@ export class BillingService {
 
   // ─── RECARGA (PREPAGO) ──────────────────────────────
 
+  /** Recarga manual (admin): créditos del concepto indicado (por defecto, regalo). */
   async recharge(tenantId: string, dto: RechargeDto, performedBy?: string): Promise<CreditBalance> {
-    return this.dataSource.transaction(async (manager) => {
-      let balance = await manager.findOne(CreditBalance, {
-        where: { tenantId },
-        lock: { mode: 'pessimistic_write' },
-      });
-
-      if (!balance) {
-        balance = manager.create(CreditBalance, { tenantId, available: 0, reserved: 0 });
-        balance = await manager.save(balance);
-      }
-
-      balance.available += dto.amount;
-      await manager.save(balance);
-
-      const transaction = manager.create(CreditTransaction, {
-        tenantId,
-        type: TransactionType.PURCHASE,
-        amount: dto.amount,
-        balanceAfter: balance.available,
-        source: 'recharge',
-        referenceId: dto.paymentRef ?? null,
-        description: dto.description ?? `Recarga de ${dto.amount} créditos`,
-        performedBy: performedBy ?? null,
-      });
-      await manager.save(transaction);
-
-      return balance;
+    const typeKey = dto.typeKey || FALLBACK_TYPE;
+    const expiresAt = dto.expiresInDays ? new Date(Date.now() + dto.expiresInDays * 86_400_000) : undefined;
+    return this.grantCredits(tenantId, typeKey, dto.amount, {
+      type: TransactionType.PURCHASE,
+      source: 'recharge',
+      referenceId: dto.paymentRef ?? null,
+      description: dto.description ?? `Recarga de ${dto.amount} créditos`,
+      performedBy: performedBy ?? null,
+      expiresAt,
     });
   }
 
   // ─── CONSUMO ─────────────────────────────────────────
 
   /**
-   * Consume créditos de una cuenta. Usa lock pesimista para evitar race conditions.
-   * Retorna la transacción registrada.
+   * Consume créditos de una cuenta, en el orden de prioridad de los conceptos. Usa lock
+   * pesimista para evitar race conditions. Retorna la transacción registrada.
    */
   async consume(tenantId: string, dto: ConsumeCreditsDto, performedBy?: string): Promise<CreditTransaction> {
     return this.dataSource.transaction(async (manager) => {
-      const balance = await manager.findOne(CreditBalance, {
-        where: { tenantId },
-        lock: { mode: 'pessimistic_write' },
-      });
-
+      const balance = await manager.findOne(CreditBalance, { where: { tenantId }, lock: { mode: 'pessimistic_write' } });
       if (!balance) {
         throw new NotFoundException('No se encontró balance para esta cuenta');
       }
-
-      if (balance.available < dto.amount) {
-        throw new BadRequestException(
-          `Créditos insuficientes. Disponible: ${balance.available}, requerido: ${dto.amount}`,
-        );
-      }
-
-      balance.available -= dto.amount;
-      await manager.save(balance);
-
-      const transaction = manager.create(CreditTransaction, {
-        tenantId,
-        type: TransactionType.CONSUME,
-        amount: -dto.amount,
-        balanceAfter: balance.available,
-        source: dto.source,
-        referenceId: dto.referenceId ?? null,
-        description: dto.description ?? null,
-        performedBy: performedBy ?? null,
+      const allocations = await takeFromBuckets(manager, tenantId, dto.amount, balance.available);
+      await syncAvailable(manager, balance);
+      return txn(manager, {
+        tenantId, type: TransactionType.CONSUME, amount: -dto.amount, balanceAfter: balance.available, source: dto.source ?? 'consume',
+        referenceId: dto.referenceId ?? null, description: dto.description ?? `Consumo de ${dto.amount} créditos`, performedBy, allocations,
       });
-      await manager.save(transaction);
-
-      return transaction;
     });
   }
 
@@ -354,40 +457,27 @@ export class BillingService {
    */
   async reserve(tenantId: string, amount: number, referenceId?: string): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
-      const balance = await manager.findOne(CreditBalance, {
-        where: { tenantId },
-        lock: { mode: 'pessimistic_write' },
-      });
-
+      const balance = await manager.findOne(CreditBalance, { where: { tenantId }, lock: { mode: 'pessimistic_write' } });
       if (!balance) {
         throw new NotFoundException('No se encontró balance para esta cuenta');
       }
-
       if (balance.available < amount) {
         throw new BadRequestException(
           `Créditos insuficientes para reservar. Disponible: ${balance.available}, requerido: ${amount}`,
         );
       }
-
-      balance.available -= amount;
+      const allocations = await takeFromBuckets(manager, tenantId, amount, balance.available);
       balance.reserved += amount;
-      await manager.save(balance);
-
-      const transaction = manager.create(CreditTransaction, {
-        tenantId,
-        type: TransactionType.CONSUME,
-        amount: 0, // No consume aún, solo reserva
-        balanceAfter: balance.available,
-        source: 'campaign_reserve',
-        referenceId: referenceId ?? null,
-        description: `Reserva de ${amount} créditos para campaña`,
+      await syncAvailable(manager, balance);
+      await txn(manager, {
+        tenantId, type: TransactionType.CONSUME, amount: 0, balanceAfter: balance.available, source: 'campaign_reserve',
+        referenceId: referenceId ?? null, description: `Reserva de ${amount} créditos para campaña`, allocations,
       });
-      await manager.save(transaction);
     });
   }
 
   /**
-   * Liquida una reserva: cobra los créditos usados y libera el resto.
+   * Liquida una reserva: cobra los créditos usados y devuelve el resto a los lotes de donde salió.
    * @param reservedAmount - Total que se reservó inicialmente
    * @param usedAmount - Total efectivamente consumido
    */
@@ -400,45 +490,41 @@ export class BillingService {
     description?: string,
   ): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
-      const balance = await manager.findOne(CreditBalance, {
-        where: { tenantId },
-        lock: { mode: 'pessimistic_write' },
-      });
-
+      const balance = await manager.findOne(CreditBalance, { where: { tenantId }, lock: { mode: 'pessimistic_write' } });
       if (!balance) {
         throw new NotFoundException('No se encontró balance para esta cuenta');
       }
-
-      // Liberar toda la reserva
       const actualReserved = Math.min(reservedAmount, balance.reserved);
       balance.reserved -= actualReserved;
-
-      // Devolver la diferencia (no usados) a available
+      const reservation = referenceId
+        ? await manager.findOne(CreditTransaction, { where: { tenantId, source: 'campaign_reserve', referenceId }, order: { createdAt: 'DESC' } })
+        : null;
+      // Lo usado sale de los primeros lotes de la reserva; lo no usado vuelve a los últimos.
+      const used: CreditAllocation[] = [];
+      let left = usedAmount;
+      for (const a of reservation?.allocations ?? []) {
+        if (left <= 0) break;
+        const part = Math.min(a.amount, left);
+        used.push({ ...a, amount: part });
+        left -= part;
+      }
       const released = actualReserved - usedAmount;
       if (released > 0) {
-        balance.available += released;
+        await returnToBuckets(manager, tenantId, reservation?.allocations, released, 'Créditos liberados de una reserva');
       }
-
-      await manager.save(balance);
-
-      // Registrar la transacción de consumo real
+      await syncAvailable(manager, balance);
       if (usedAmount > 0) {
-        const transaction = manager.create(CreditTransaction, {
-          tenantId,
-          type: TransactionType.CONSUME,
-          amount: -usedAmount,
-          balanceAfter: balance.available,
-          source,
-          referenceId: referenceId ?? null,
-          description: description ?? `Consumo de ${usedAmount} créditos`,
+        await txn(manager, {
+          tenantId, type: TransactionType.CONSUME, amount: -usedAmount, balanceAfter: balance.available, source,
+          referenceId: referenceId ?? null, description: description ?? `Consumo de ${usedAmount} créditos`, allocations: used,
         });
-        await manager.save(transaction);
       }
     });
   }
 
   // ─── REEMBOLSO ──────────────────────────────────────
 
+  /** Devuelve créditos a los lotes del consumo original (el último con esa referencia). */
   async refund(
     tenantId: string,
     amount: number,
@@ -446,29 +532,19 @@ export class BillingService {
     referenceId?: string,
   ): Promise<CreditBalance> {
     return this.dataSource.transaction(async (manager) => {
-      const balance = await manager.findOne(CreditBalance, {
-        where: { tenantId },
-        lock: { mode: 'pessimistic_write' },
-      });
-
+      const balance = await manager.findOne(CreditBalance, { where: { tenantId }, lock: { mode: 'pessimistic_write' } });
       if (!balance) {
         throw new NotFoundException('No se encontró balance para esta cuenta');
       }
-
-      balance.available += amount;
-      await manager.save(balance);
-
-      const transaction = manager.create(CreditTransaction, {
-        tenantId,
-        type: TransactionType.REFUND,
-        amount,
-        balanceAfter: balance.available,
-        source,
-        referenceId: referenceId ?? null,
-        description: `Reembolso de ${amount} créditos`,
+      const original = referenceId
+        ? await manager.findOne(CreditTransaction, { where: { tenantId, type: TransactionType.CONSUME, source, referenceId }, order: { createdAt: 'DESC' } })
+        : null;
+      const allocations = await returnToBuckets(manager, tenantId, original?.allocations, amount, 'Reembolso');
+      await syncAvailable(manager, balance);
+      await txn(manager, {
+        tenantId, type: TransactionType.REFUND, amount, balanceAfter: balance.available, source,
+        referenceId: referenceId ?? null, description: `Reembolso de ${amount} créditos`, allocations,
       });
-      await manager.save(transaction);
-
       return balance;
     });
   }
@@ -620,67 +696,16 @@ export class BillingService {
   }
 
   private async renewMonthlyCredits(plan: CreditPlan): Promise<void> {
-    await this.dataSource.transaction(async (manager) => {
-      const balance = await manager.findOne(CreditBalance, {
-        where: { tenantId: plan.tenantId },
-        lock: { mode: 'pessimistic_write' },
-      });
-
-      if (!balance) return;
-
-      // Si no hay rollover, expirar créditos restantes
-      if (!plan.rollover && balance.available > 0) {
-        const expired = manager.create(CreditTransaction, {
-          tenantId: plan.tenantId,
-          type: TransactionType.EXPIRE,
-          amount: -balance.available,
-          balanceAfter: 0,
-          source: 'monthly_renewal',
-          description: `Expiración de ${balance.available} créditos no usados`,
-        });
-        await manager.save(expired);
-        balance.available = 0;
-      }
-
-      // Otorgar créditos del mes
-      balance.available += plan.monthlyCredits;
-      balance.lastRenewalAt = new Date();
-      await manager.save(balance);
-
-      const grant = manager.create(CreditTransaction, {
-        tenantId: plan.tenantId,
-        type: TransactionType.GRANT,
-        amount: plan.monthlyCredits,
-        balanceAfter: balance.available,
-        source: 'monthly_renewal',
-        description: `Renovación mensual: +${plan.monthlyCredits} créditos`,
-      });
-      await manager.save(grant);
-    });
+    if (plan.rollover) {
+      await this.grantCredits(plan.tenantId, 'plan', plan.monthlyCredits, { source: 'monthly_renewal', description: `Renovación mensual: +${plan.monthlyCredits} créditos` });
+    } else {
+      await this.setTypeCredits(plan.tenantId, 'plan', plan.monthlyCredits, 'monthly_renewal', `Renovación mensual: ${plan.monthlyCredits} créditos`);
+    }
+    await this.balanceRepo.update({ tenantId: plan.tenantId }, { lastRenewalAt: new Date() });
   }
 
   private async grantMonthlyCredits(tenantId: string, amount: number): Promise<void> {
-    await this.dataSource.transaction(async (manager) => {
-      const balance = await manager.findOne(CreditBalance, {
-        where: { tenantId },
-        lock: { mode: 'pessimistic_write' },
-      });
-
-      if (!balance) return;
-
-      balance.available += amount;
-      balance.lastRenewalAt = new Date();
-      await manager.save(balance);
-
-      const transaction = manager.create(CreditTransaction, {
-        tenantId,
-        type: TransactionType.GRANT,
-        amount,
-        balanceAfter: balance.available,
-        source: 'initial_grant',
-        description: `Créditos iniciales del plan mensual: +${amount}`,
-      });
-      await manager.save(transaction);
-    });
+    await this.grantCredits(tenantId, 'plan', amount, { source: 'initial_grant', description: `Créditos iniciales del plan mensual: +${amount}` });
+    await this.balanceRepo.update({ tenantId }, { lastRenewalAt: new Date() });
   }
 }

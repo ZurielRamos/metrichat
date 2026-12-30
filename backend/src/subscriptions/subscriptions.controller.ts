@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { SuperAdminGuard } from '../auth/super-admin.guard';
@@ -6,6 +6,9 @@ import { TenantAccessGuard } from '../auth/tenant-access.guard';
 import { ExchangeRateService } from './exchange-rate.service';
 import { MercadoPagoService } from './mercadopago.service';
 import { SubscriptionsService, type PlanInput, type PurchaseInput } from './subscriptions.service';
+import { CreditPackagesService, type PackageInput } from './credit-packages.service';
+import { BillingService } from '../billing/billing.service';
+import type { CreditType } from '../billing/entities';
 import type { PeriodDiscounts } from './subscription-pricing';
 
 /** Configuración de planes y descuentos (superadmin). */
@@ -126,5 +129,102 @@ export class MercadoPagoWebhookController {
       // Se responde 200 igual: Mercado Pago reintenta y el pago se puede confirmar al volver.
     }
     return { ok: true };
+  }
+}
+
+/** Conceptos de crédito (prioridad de gasto) y paquetes de créditos (superadmin). */
+@Controller('admin/credit-config')
+@UseGuards(JwtAuthGuard, SuperAdminGuard)
+export class AdminCreditConfigController {
+  constructor(
+    private readonly billing: BillingService,
+    private readonly packages: CreditPackagesService,
+  ) {}
+
+  @Get()
+  async get() {
+    const [types, packages] = await Promise.all([this.billing.listCreditTypes(), this.packages.list()]);
+    return { types, packages };
+  }
+
+  @Post('types')
+  createType(@Body() body: Partial<CreditType>) {
+    return this.billing.saveCreditType(null, body ?? {});
+  }
+
+  /** Orden de gasto: { keys: [del primero al último] }. Va antes de :key para no confundirse. */
+  @Put('types/order')
+  reorder(@Body() body: { keys?: string[] }) {
+    return this.billing.reorderCreditTypes(body?.keys ?? []);
+  }
+
+  @Patch('types/:key')
+  updateType(@Param('key') key: string, @Body() body: Partial<CreditType>) {
+    return this.billing.saveCreditType(key, body ?? {});
+  }
+
+  @Post('packages')
+  createPackage(@Body() body: PackageInput) {
+    return this.packages.save(null, body ?? {});
+  }
+
+  @Patch('packages/:id')
+  updatePackage(@Param('id', ParseUUIDPipe) id: string, @Body() body: PackageInput) {
+    return this.packages.save(id, body ?? {});
+  }
+}
+
+/** Créditos de una cuenta: saldo por concepto, paquetes y compra con Mercado Pago. */
+@Controller('tenants/:tenantId/credits')
+@UseGuards(JwtAuthGuard, TenantAccessGuard)
+export class TenantCreditsController {
+  constructor(
+    private readonly packages: CreditPackagesService,
+    private readonly subscriptions: SubscriptionsService,
+    private readonly billing: BillingService,
+  ) {}
+
+  @Get()
+  overview(@Param('tenantId', ParseUUIDPipe) tenantId: string) {
+    return this.packages.overview(tenantId);
+  }
+
+  @Post('checkout')
+  @Throttle({ short: { limit: 5, ttl: 60000 } })
+  checkout(@Param('tenantId', ParseUUIDPipe) tenantId: string, @Body() body: { packageId?: string }, @Req() req: any) {
+    this.subscriptions.assertCanBuy(req.user, tenantId);
+    return this.packages.startCheckout(tenantId, String(body?.packageId ?? ''), { id: req.user.id, email: req.user.email });
+  }
+
+  /** Al volver de Mercado Pago: confirma el pago sin esperar la notificación. */
+  @Post('verify')
+  @Throttle({ short: { limit: 10, ttl: 60000 } })
+  async verify(@Param('tenantId', ParseUUIDPipe) tenantId: string, @Body() body: { paymentId?: string }) {
+    const result = await this.subscriptions.processPayment(String(body?.paymentId ?? ''), tenantId);
+    return { result, ...(await this.packages.overview(tenantId)) };
+  }
+
+  /** Superadmin: entrega créditos de un concepto (regalo, paquete pagado por fuera, etc.). */
+  @Post('grant')
+  @UseGuards(SuperAdminGuard)
+  async grant(
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
+    @Body() body: { typeKey?: string; amount?: number; expiresInDays?: number | null; description?: string },
+    @Req() req: any,
+  ) {
+    const types = await this.billing.listCreditTypes();
+    const type = types.find((t) => t.key === body?.typeKey);
+    if (!type || type.renewsMonthly) throw new BadRequestException('Elige un concepto válido (los créditos del plan llegan solos con el plan)');
+    const amount = Number(body?.amount);
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 10_000_000) throw new BadRequestException('La cantidad debe ser mayor que 0');
+    const days = body?.expiresInDays == null ? null : Number(body.expiresInDays);
+    if (days !== null && (!Number.isInteger(days) || days < 1 || days > 3650)) throw new BadRequestException('La vigencia debe estar entre 1 y 3650 días');
+    await this.billing.grantCredits(tenantId, type.key, amount, {
+      source: 'admin_grant',
+      description: String(body?.description ?? '').trim().slice(0, 200) || `${type.name}: +${amount} créditos`,
+      performedBy: req.user?.id ?? null,
+      expiresAt: days ? new Date(Date.now() + days * 86_400_000) : undefined,
+    });
+    return this.billing.getBalanceDetail(tenantId);
   }
 }

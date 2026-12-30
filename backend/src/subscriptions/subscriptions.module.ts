@@ -8,15 +8,18 @@ import { MercadoPagoService } from './mercadopago.service';
 import { PlatformSetting } from './platform-setting.entity';
 import { SettingsService } from './settings.service';
 import { SubscriptionPlan } from './subscription-plan.entity';
-import { AdminPlansController, MercadoPagoWebhookController, PublicPlansController, TenantSubscriptionController } from './subscriptions.controller';
+import { AdminCreditConfigController, AdminPlansController, MercadoPagoWebhookController, PublicPlansController, TenantCreditsController, TenantSubscriptionController } from './subscriptions.controller';
+import { CreditPackage } from './credit-package.entity';
+import { CreditPurchase } from './credit-purchase.entity';
+import { CreditPackagesService } from './credit-packages.service';
 import { SubscriptionsService } from './subscriptions.service';
 import { TenantSubscription } from './tenant-subscription.entity';
 
 /** Planes pagados por cuenta, configuración de precios y cobro con Mercado Pago. */
 @Module({
-  imports: [TypeOrmModule.forFeature([SubscriptionPlan, TenantSubscription, PlatformSetting, Tenant]), BillingModule, TrialModule],
-  controllers: [AdminPlansController, PublicPlansController, TenantSubscriptionController, MercadoPagoWebhookController],
-  providers: [SubscriptionsService, SettingsService, ExchangeRateService, MercadoPagoService],
+  imports: [TypeOrmModule.forFeature([SubscriptionPlan, TenantSubscription, PlatformSetting, Tenant, CreditPackage, CreditPurchase]), BillingModule, TrialModule],
+  controllers: [AdminPlansController, PublicPlansController, TenantSubscriptionController, MercadoPagoWebhookController, AdminCreditConfigController, TenantCreditsController],
+  providers: [SubscriptionsService, SettingsService, ExchangeRateService, MercadoPagoService, CreditPackagesService],
   exports: [SubscriptionsService, SettingsService],
 })
 export class SubscriptionsModule {}

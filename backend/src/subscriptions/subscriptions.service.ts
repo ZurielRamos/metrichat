@@ -26,6 +26,7 @@ import {
   type PeriodDiscounts,
 } from './subscription-pricing';
 import { TenantSubscription } from './tenant-subscription.entity';
+import { CreditPackagesService, PACKAGE_REF_PREFIX } from './credit-packages.service';
 
 const DISCOUNTS_KEY = 'billing.periodDiscounts';
 
@@ -70,6 +71,7 @@ export class SubscriptionsService implements OnModuleInit {
     private readonly billing: BillingService,
     private readonly trial: TrialService,
     private readonly config: ConfigService,
+    private readonly packages: CreditPackagesService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -286,6 +288,11 @@ export class SubscriptionsService implements OnModuleInit {
     if (!/^\d{1,30}$/.test(paymentId)) throw new BadRequestException('Pago inválido');
     const payment = await this.mp.getPayment(paymentId);
     if (!payment.externalReference) return { status: 'ignored' as const };
+    // Compra de un paquete de créditos.
+    if (payment.externalReference.startsWith(PACKAGE_REF_PREFIX)) {
+      const r = await this.packages.applyPayment(payment, tenantId);
+      return { status: r.status, purchaseId: r.purchase.id };
+    }
     const sub = await this.subs.findOne({ where: { id: payment.externalReference } });
     if (!sub || (tenantId && sub.tenantId !== tenantId)) throw new NotFoundException('Pago no encontrado');
     if (sub.status === 'active' || sub.status === 'expired' || sub.status === 'replaced') return { status: sub.status, subscriptionId: sub.id };
@@ -325,7 +332,9 @@ export class SubscriptionsService implements OnModuleInit {
       sub.startsAt = now;
       sub.nextCreditsAt = addMonths(now, 1);
       if (active.length) await this.subs.update({ id: In(active.map((s) => s.id)) }, { status: 'replaced' });
-      await this.billing.setCredits(sub.tenantId, plan.creditsPerMonth, 'plan_credits', `Plan ${plan.name}: ${plan.creditsPerMonth} créditos del mes`, sub.id);
+      await this.billing.setTypeCredits(sub.tenantId, 'plan', plan.creditsPerMonth, 'plan_credits', `Plan ${plan.name}: ${plan.creditsPerMonth} créditos del mes`, sub.id);
+      // Al pasar a un plan pagado vencen los créditos de prueba; los paquetes y regalos se mantienen.
+      await this.billing.setTypeCredits(sub.tenantId, 'trial', 0, 'trial_converted', 'Fin de la prueba: la cuenta pasó a un plan pagado', sub.id);
     }
     sub.endsAt = addMonths(sub.startsAt, sub.months);
     sub.status = 'active';
@@ -363,7 +372,7 @@ export class SubscriptionsService implements OnModuleInit {
         let next = sub.nextCreditsAt!;
         while (next <= now) next = addMonths(next, 1);
         if (sub.endsAt && sub.nextCreditsAt! < sub.endsAt) {
-          await this.billing.setCredits(sub.tenantId, sub.plan.creditsPerMonth, 'plan_credits', `Plan ${sub.plan.name}: ${sub.plan.creditsPerMonth} créditos del mes`, sub.id);
+          await this.billing.setTypeCredits(sub.tenantId, 'plan', sub.plan.creditsPerMonth, 'plan_credits', `Plan ${sub.plan.name}: ${sub.plan.creditsPerMonth} créditos del mes`, sub.id);
         }
         await this.subs.update(sub.id, { nextCreditsAt: sub.endsAt && next < sub.endsAt ? next : null });
       } catch (err) {
@@ -379,13 +388,13 @@ export class SubscriptionsService implements OnModuleInit {
         const next = await this.subs.findOne({ where: { tenantId: sub.tenantId, status: 'active' }, order: { startsAt: 'ASC' } });
         if (next) {
           if (!next.nextCreditsAt) {
-            await this.billing.setCredits(next.tenantId, next.plan.creditsPerMonth, 'plan_credits', `Plan ${next.plan.name}: ${next.plan.creditsPerMonth} créditos del mes`, next.id);
+            await this.billing.setTypeCredits(next.tenantId, 'plan', next.plan.creditsPerMonth, 'plan_credits', `Plan ${next.plan.name}: ${next.plan.creditsPerMonth} créditos del mes`, next.id);
             await this.subs.update(next.id, { nextCreditsAt: addMonths(next.startsAt ?? now, 1) });
           }
           continue;
         }
         await this.tenants.update(sub.tenantId, { planStatus: 'expired' });
-        await this.billing.setCredits(sub.tenantId, 0, 'plan_expired', `Fin del plan ${sub.plan.name}: vencen los créditos no usados`, sub.id);
+        await this.billing.expirePlanCredits(sub.tenantId, 'plan_expired', `Fin del plan ${sub.plan.name}: vencen {n} créditos del plan`, sub.id);
         this.logger.log(`Plan vencido para la cuenta ${sub.tenantId}`);
       } catch (err) {
         this.logger.error(`No se pudo vencer la suscripción ${sub.id}: ${(err as Error).message}`);
@@ -393,6 +402,7 @@ export class SubscriptionsService implements OnModuleInit {
     }
 
     // Pagos iniciados y nunca completados.
+    await this.packages.cancelStale(now);
     await this.subs.update({ status: 'pending', createdAt: LessThan(new Date(now.getTime() - 3 * 86_400_000)) }, { status: 'cancelled' });
   }
 }

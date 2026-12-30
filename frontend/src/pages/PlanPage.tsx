@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
-import { Check, CheckCircle2, Clock, Loader2, ShieldCheck, Users, XCircle } from "lucide-react";
+import { Check, CheckCircle2, Clock, Coins, Loader2, ShieldCheck, Users, XCircle } from "lucide-react";
+import { buyCreditPackage, formatCredits, getCredits, verifyCreditPayment, type CreditsOverview } from "@/services/credits";
 import { useAuth } from "@/context/AuthContext";
 import { NumberField } from "@/components/ui/number-field";
 import { salesWhatsappUrl } from "@/services/signup";
@@ -44,14 +45,18 @@ export function PlanPage() {
   const [cop, setCop] = useState<{ amountCop: number; rate: ExchangeRate } | null>(null);
   const [paying, setPaying] = useState(false);
   const [returnState, setReturnState] = useState<ReturnState>(null);
+  const [returnKind, setReturnKind] = useState<"plan" | "creditos">("plan");
+  const [credits, setCredits] = useState<CreditsOverview | null>(null);
+  const [buying, setBuying] = useState<string | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!tenantId) return;
-    Promise.all([getCatalog(tenantId), getSubscription(tenantId)])
-      .then(([c, s]) => {
+    Promise.all([getCatalog(tenantId), getSubscription(tenantId), getCredits(tenantId).catch(() => null)])
+      .then(([c, s, cr]) => {
         setCatalog(c);
         setState(s);
+        setCredits(cr);
         if (s.current) {
           setPlanId(s.current.planId);
           setPeriod(s.current.period);
@@ -64,7 +69,9 @@ export function PlanPage() {
 
   // Vuelta desde Mercado Pago: se confirma el pago sin esperar la notificación.
   useEffect(() => {
-    if (!tenantId || params.get("pago") !== "resultado") return;
+    const kind = params.get("pago");
+    if (!tenantId || (kind !== "resultado" && kind !== "creditos")) return;
+    setReturnKind(kind === "creditos" ? "creditos" : "plan");
     const paymentId = params.get("payment_id") || params.get("collection_id");
     const mpStatus = params.get("status") || params.get("collection_status");
     const clear = () => setParams({}, { replace: true });
@@ -74,6 +81,16 @@ export function PlanPage() {
       return;
     }
     setReturnState("checking");
+    if (kind === "creditos") {
+      verifyCreditPayment(tenantId, paymentId)
+        .then((r) => {
+          setCredits(r);
+          setReturnState(r.result.status === "paid" ? "approved" : r.result.status === "failed" || mpStatus === "rejected" ? "failed" : "pending");
+        })
+        .catch(() => setReturnState("pending"))
+        .finally(clear);
+      return;
+    }
     verifyPayment(tenantId, paymentId)
       .then(async (s) => {
         setState(s);
@@ -112,6 +129,16 @@ export function PlanPage() {
       window.location.assign(checkoutUrl);
     } catch {
       setPaying(false); // el interceptor ya mostró el motivo
+    }
+  }
+
+  async function buyPackage(packageId: string) {
+    setBuying(packageId);
+    try {
+      const { checkoutUrl } = await buyCreditPackage(tenantId, packageId);
+      window.location.assign(checkoutUrl);
+    } catch {
+      setBuying(null); // el interceptor ya mostró el motivo
     }
   }
 
@@ -156,14 +183,20 @@ export function PlanPage() {
             {returnState === "failed" && <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />}
             <p className="text-foreground">
               {returnState === "checking" && "Estamos confirmando tu pago con Mercado Pago..."}
-              {returnState === "approved" && (
+              {returnState === "approved" && returnKind === "plan" && (
                 <>
                   <strong>¡Pago recibido!</strong> Tu plan {current?.plan.name} está activo hasta el {fmtDate(state?.endsAt)}.
                 </>
               )}
+              {returnState === "approved" && returnKind === "creditos" && (
+                <>
+                  <strong>¡Pago recibido!</strong> Tus créditos ya están en tu cuenta.
+                </>
+              )}
               {returnState === "pending" && (
                 <>
-                  <strong>Tu pago está en proceso.</strong> Si pagaste en efectivo o por PSE puede tardar unos minutos. Activaremos tu plan apenas Mercado Pago lo confirme.
+                  <strong>Tu pago está en proceso.</strong> Si pagaste en efectivo o por PSE puede tardar unos minutos.{" "}
+                  {returnKind === "plan" ? "Activaremos tu plan" : "Recibirás tus créditos"} apenas Mercado Pago lo confirme.
                 </>
               )}
               {returnState === "failed" && (
@@ -325,6 +358,69 @@ export function PlanPage() {
               </a>
             )}
           </div>
+        )}
+
+        {/* Créditos */}
+        {credits && (
+          <section className="mx-auto mt-10 max-w-4xl" aria-labelledby="creditos-titulo">
+            <h2 id="creditos-titulo" className="flex items-center gap-2 text-lg font-bold text-foreground">
+              <Coins className="h-5 w-5 text-brand-600" /> Créditos de tu cuenta
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Tienes {formatCredits(credits.balance.available)} créditos. Se gastan en este orden:
+            </p>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {credits.balance.byType.map((t, i) => (
+                <div key={t.key} className="rounded-xl border border-border bg-card p-3">
+                  <p className="text-xs text-muted-foreground">
+                    {i + 1}. {t.name}
+                  </p>
+                  <p className="mt-1 text-lg font-bold text-foreground">{formatCredits(t.amount)}</p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {t.renewsMonthly ? "Se renuevan cada mes" : t.expiresWithPlan ? "Vencen al terminar la prueba o el plan" : "Se mantienen de un mes a otro"}
+                    {t.nextExpiry ? ` · vencen el ${fmtDate(t.nextExpiry)}` : ""}
+                  </p>
+                </div>
+              ))}
+              {credits.balance.byType.length === 0 && <p className="text-sm text-muted-foreground">Aún no tienes créditos.</p>}
+            </div>
+
+            {credits.packages.length > 0 && (
+              <>
+                <h3 className="mt-8 text-base font-semibold text-foreground">Recarga créditos adicionales</h3>
+                <p className="mt-1 text-sm text-muted-foreground">No vencen al final del mes: se mantienen mientras tu cuenta esté activa.</p>
+                <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                  {credits.packages.map((p) => (
+                    <div key={p.id} className="flex flex-col rounded-xl border border-border bg-card p-4">
+                      <p className="text-sm font-semibold text-foreground">{p.name}</p>
+                      <p className="mt-1 text-2xl font-extrabold text-foreground">{formatUsd(p.priceUsd)}</p>
+                      <p className="text-xs text-muted-foreground">{formatCredits(p.credits)} créditos</p>
+                      {!canBuy ? null : credits.paymentsEnabled ? (
+                        <button
+                          type="button"
+                          onClick={() => buyPackage(p.id)}
+                          disabled={!!buying}
+                          className="mt-4 flex items-center justify-center gap-2 rounded-lg bg-[#009ee3] px-3 py-2 text-sm font-semibold text-white hover:bg-[#008ccb] disabled:opacity-60"
+                        >
+                          {buying === p.id && <Loader2 className="h-4 w-4 animate-spin" />} Comprar
+                        </button>
+                      ) : (
+                        <a
+                          href={salesWhatsappUrl(`Hola, quiero recargar ${p.name} para la cuenta ${membership?.tenant.name ?? slug}.`)}
+                          target="_blank"
+                          rel="noopener"
+                          className="mt-4 rounded-lg border border-brand-600 px-3 py-2 text-center text-sm font-semibold text-brand-700 hover:bg-brand-50 dark:text-brand-100 dark:hover:bg-brand-700/30"
+                        >
+                          Pedir por WhatsApp
+                        </a>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                {!canBuy && <p className="mt-2 text-xs text-muted-foreground">Solo el propietario o un administrador puede comprar créditos.</p>}
+              </>
+            )}
+          </section>
         )}
       </div>
     </div>

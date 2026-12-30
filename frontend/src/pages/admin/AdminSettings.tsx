@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { BadgePercent, CheckCircle2, CreditCard, Layers, Loader2, Pencil, Plus, Star, X } from "lucide-react";
+import { BadgePercent, CheckCircle2, Coins, CreditCard, Layers, Loader2, Pencil, Plus, Star, X } from "lucide-react";
+import { CreditSettings } from "@/components/admin/CreditSettings";
 import { toast } from "sonner";
 import { HEADER_BG } from "@/lib/backgrounds";
 import { NumberField } from "@/components/ui/number-field";
@@ -19,7 +20,10 @@ import {
   type SubscriptionPlan,
 } from "@/services/subscriptions";
 
-const SECTIONS = [{ id: "planes", label: "Planes", icon: Layers }] as const;
+const SECTIONS = [
+  { id: "planes", label: "Planes", icon: Layers },
+  { id: "creditos", label: "Créditos", icon: Coins },
+] as const;
 
 const fieldClass =
   "w-full px-3 py-2.5 rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent";
@@ -79,7 +83,7 @@ function Toggle({ checked, onChange, label, hint }: { checked: boolean; onChange
 
 /** Configuración general de la plataforma (superadmin). Por ahora: planes, descuentos y pagos. */
 export function AdminSettings() {
-  const [section] = useState<(typeof SECTIONS)[number]["id"]>("planes");
+  const [section, setSection] = useState<(typeof SECTIONS)[number]["id"]>("planes");
   const [data, setData] = useState<AdminPlansResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [discounts, setDiscounts] = useState<Record<string, number | null>>({});
@@ -185,6 +189,7 @@ export function AdminSettings() {
               <button
                 key={id}
                 type="button"
+                onClick={() => setSection(id)}
                 aria-current={section === id ? "page" : undefined}
                 className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium ${section === id ? "bg-brand-50 text-brand-700 dark:bg-brand-700/30 dark:text-brand-100" : "text-muted-foreground hover:bg-muted"}`}
               >
@@ -194,7 +199,9 @@ export function AdminSettings() {
           </nav>
 
           <div className="min-w-0 flex-1 space-y-6">
-            {loading ? (
+            {section === "creditos" ? (
+              <CreditSettings />
+            ) : loading ? (
               <div className="flex justify-center py-12">
                 <Loader2 className="h-6 w-6 animate-spin text-brand-500" />
               </div>

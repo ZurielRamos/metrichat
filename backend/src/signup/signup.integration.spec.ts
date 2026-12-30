@@ -81,7 +81,7 @@ suite('Registro con prueba gratis (PostgreSQL real)', () => {
   beforeEach(async () => {
     // Esquema limpio entre pruebas: cada una cuenta su propia historia.
     await ds.query(
-      'TRUNCATE TABLE signup_requests, tenant_trials, user_tenants, credit_transactions, credit_balances, credit_plans, inboxes, conversion_events, custom_fields, users, tenants RESTART IDENTITY CASCADE',
+      'TRUNCATE TABLE signup_requests, tenant_trials, user_tenants, credit_buckets, credit_types, credit_transactions, credit_balances, credit_plans, inboxes, conversion_events, custom_fields, users, tenants RESTART IDENTITY CASCADE',
     );
     sentCodes = [];
     existingNotices = [];
@@ -90,6 +90,7 @@ suite('Registro con prueba gratis (PostgreSQL real)', () => {
       sendSignupExistingAccount: jest.fn(async (p: { to: string }) => void existingNotices.push(p.to)),
     };
     signup = build();
+    await billing.onModuleInit(); // conceptos de crédito del sistema
   });
 
   const lastCode = () => sentCodes[sentCodes.length - 1].code;

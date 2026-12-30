@@ -230,7 +230,7 @@ export class TrialService {
       await this.trials.save(trial);
     }
     if (credits > 0) {
-      await this.billing.recharge(tenantId, { amount: credits, description: `Extensión de la prueba: +${credits} créditos` });
+      await this.billing.recharge(tenantId, { amount: credits, typeKey: 'trial', description: `Extensión de la prueba: +${credits} créditos` });
     }
     return this.getStatus(tenantId);
   }

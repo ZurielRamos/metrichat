@@ -38,7 +38,7 @@ suite('Prueba gratis para cuentas existentes (PostgreSQL real)', () => {
   });
   beforeEach(async () => {
     await ds.query(
-      'TRUNCATE TABLE tenant_trials, user_tenants, credit_transactions, credit_balances, credit_plans, inboxes, users, tenants RESTART IDENTITY CASCADE',
+      'TRUNCATE TABLE tenant_trials, user_tenants, credit_buckets, credit_types, credit_transactions, credit_balances, credit_plans, inboxes, users, tenants RESTART IDENTITY CASCADE',
     );
     const config = new ConfigService({ TRIAL_CREDITS: '300' });
     billing = new BillingService(
@@ -46,6 +46,7 @@ suite('Prueba gratis para cuentas existentes (PostgreSQL real)', () => {
       ds.getRepository(CreditCost), ds.getRepository(TenantCreditCost), ds,
     );
     trial = new TrialService(ds.getRepository(Tenant), ds.getRepository(TenantTrial), ds.getRepository(Inbox), billing, config);
+    await billing.onModuleInit(); // conceptos de crédito del sistema
   });
 
   /** Cuenta normal con plan mensual, saldo y `members` miembros activos (el primero propietario). */
@@ -79,13 +80,12 @@ suite('Prueba gratis para cuentas existentes (PostgreSQL real)', () => {
     expect(plan.type).toBe(PlanType.PREPAID);
   });
 
-  it('deja el saldo en exactamente 300, tenga más o menos', async () => {
-    const rich = await account('Con mucho', 1, { credits: 2998 });
-    expect((await trial.startForExisting(rich.id)).creditsAvailable).toBe(300);
-    const poor = await account('Con poco', 1, { credits: 50 });
-    expect((await trial.startForExisting(poor.id)).creditsAvailable).toBe(300);
-    const tx = await ds.getRepository(CreditTransaction).findOneByOrFail({ tenantId: rich.id, source: 'trial_grant' });
-    expect(tx.amount).toBe(-2698);
+  it('deja los créditos de prueba en 300 y no toca los de otros conceptos (paquetes, regalos)', async () => {
+    const t = await account('Con paquete', 1, { credits: 2998 }); // recarga = concepto regalo
+    expect((await trial.startForExisting(t.id)).creditsAvailable).toBe(3298);
+    const detail = await billing.getBalanceDetail(t.id);
+    expect(detail.byType.map((x) => [x.key, x.amount])).toEqual([['trial', 300], ['gift', 2998]]);
+    expect(await ds.getRepository(CreditTransaction).exists({ where: { tenantId: t.id, source: 'trial_grant' } })).toBe(true);
   });
 
   it('no inicia dos veces la prueba de una cuenta', async () => {

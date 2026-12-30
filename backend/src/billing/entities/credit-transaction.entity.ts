@@ -9,6 +9,13 @@ import {
 } from 'typeorm';
 import { Tenant } from '../../tenants/tenant.entity';
 
+/** Parte de un movimiento que corresponde a un lote. */
+export interface CreditAllocation {
+  bucketId: string;
+  typeKey: string;
+  amount: number;
+}
+
 export enum TransactionType {
   /** Otorgamiento de créditos (renovación mensual) */
   GRANT = 'grant',
@@ -59,6 +66,13 @@ export class CreditTransaction {
   /** Descripción legible */
   @Column({ type: 'varchar', length: 255, nullable: true })
   description: string | null;
+
+  /**
+   * De qué lotes salieron (o a cuáles entraron) los créditos. Sirve para devolverlos al mismo
+   * lote si se reembolsa o se libera una reserva.
+   */
+  @Column({ type: 'jsonb', nullable: true })
+  allocations: CreditAllocation[] | null;
 
   /** ID del usuario que ejecutó la acción (null = sistema) */
   @Column({ name: 'performed_by', type: 'uuid', nullable: true })
