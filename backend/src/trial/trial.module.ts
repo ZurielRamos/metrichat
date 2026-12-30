@@ -6,11 +6,11 @@ import { AuthModule } from '../auth/auth.module';
 import { BillingModule } from '../billing/billing.module';
 import { TenantTrial } from './tenant-trial.entity';
 import { TrialService } from './trial.service';
-import { TrialController } from './trial.controller';
+import { TrialController, TrialsAdminController } from './trial.controller';
 
 @Module({
   imports: [TypeOrmModule.forFeature([TenantTrial, Tenant, Inbox]), BillingModule, AuthModule],
-  controllers: [TrialController],
+  controllers: [TrialController, TrialsAdminController],
   providers: [TrialService],
   exports: [TrialService],
 })

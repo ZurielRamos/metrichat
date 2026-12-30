@@ -28,7 +28,7 @@ cliente OAuth de Google de la app.
 | Créditos de regalo, una sola vez, sin renovación | 300 | `TRIAL_CREDITS` |
 | Días de prueba, desde que conecta su primer canal | 7 | `TRIAL_DAYS` |
 | Plazo para conectar el primer canal | 14 días | `TRIAL_CONNECT_WINDOW_DAYS` |
-| Usuarios | 2 | `TRIAL_MAX_AGENTS` |
+| Usuarios (los que ya tenía la cuenta se conservan) | 1 | `TRIAL_MAX_AGENTS` |
 | Destinatarios por campaña | 10 | `TRIAL_MAX_CAMPAIGN_RECIPIENTS` |
 | Canales de campaña bloqueados | `sms`, `llamada` | `TRIAL_BLOCKED_CHANNELS` |
 | Registros por red y por día | 8 | `SIGNUP_MAX_PER_IP_DAY` |

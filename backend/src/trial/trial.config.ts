@@ -21,7 +21,7 @@ export const DEFAULT_TRIAL_CONFIG: TrialConfig = {
   days: 7,
   connectWindowDays: 14,
   credits: 300,
-  maxAgents: 2,
+  maxAgents: 1,
   maxCampaignRecipients: 10,
   blockedChannels: ['sms', 'llamada'],
 };

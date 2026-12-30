@@ -210,24 +210,100 @@ export class TrialService {
 
   /** Regala tiempo (y opcionalmente créditos) a una prueba, incluso vencida. */
   async extend(tenantId: string, days: number, credits = 0): Promise<TrialStatus> {
-    if (!Number.isInteger(days) || days < 1 || days > 60) throw new BadRequestException('Los días deben ser un entero entre 1 y 60');
-    if (!Number.isFinite(credits) || credits < 0 || credits > 100000) throw new BadRequestException('Créditos inválidos');
+    if (!Number.isInteger(days) || days < 0 || days > 60) throw new BadRequestException('Los días deben ser un entero entre 0 y 60');
+    if (!Number.isInteger(credits) || credits < 0 || credits > 100000) throw new BadRequestException('Créditos inválidos');
+    if (days === 0 && credits === 0) throw new BadRequestException('Agrega días, créditos o ambos');
     const tenant = await this.tenants.findOne({ where: { id: tenantId } });
     const trial = await this.trials.findOne({ where: { tenantId } });
     if (!tenant || !trial) throw new NotFoundException('Esta cuenta no tiene una prueba gratis');
     if (tenant.planStatus === 'active') throw new BadRequestException('La cuenta ya tiene un plan activo');
-
-    // Una prueba ya vencida cuenta desde ahora; una en curso suma sobre su fecha de fin.
-    const base = tenant.planStatus === 'expired' ? Date.now() : Math.max(Date.now(), tenant.trialEndsAt?.getTime() ?? 0);
-    const endsAt = new Date(base + days * DAY_MS);
-    await this.tenants.update(tenantId, { planStatus: 'trial', trialEndsAt: endsAt });
-    trial.endsAt = endsAt;
-    trial.expiredAt = null;
-    await this.trials.save(trial);
+    const ended = tenant.planStatus === 'expired' || (tenant.trialEndsAt?.getTime() ?? 0) < Date.now();
+    if (ended && days === 0) throw new BadRequestException('La prueba ya venció: agrega días para reactivarla');
+    if (days > 0) {
+      // Una prueba ya vencida cuenta desde ahora; una en curso suma sobre su fecha de fin.
+      const base = ended ? Date.now() : Math.max(Date.now(), tenant.trialEndsAt?.getTime() ?? 0);
+      const endsAt = new Date(base + days * DAY_MS);
+      await this.tenants.update(tenantId, { planStatus: 'trial', trialEndsAt: endsAt });
+      trial.endsAt = endsAt;
+      trial.expiredAt = null;
+      await this.trials.save(trial);
+    }
     if (credits > 0) {
       await this.billing.recharge(tenantId, { amount: credits, description: `Extensión de la prueba: +${credits} créditos` });
     }
     return this.getStatus(tenantId);
+  }
+
+  /**
+   * Pone en prueba una cuenta que ya existía. A diferencia del registro, los días corren desde
+   * hoy (no esperan a que conecte un canal). Recibe los créditos de una prueba normal, una sola
+   * vez, y el límite de usuarios de la prueba: los miembros que ya tiene se conservan, solo no
+   * puede invitar más.
+   */
+  async startForExisting(tenantId: string, days = this.cfg.days): Promise<TrialStatus> {
+    if (!Number.isInteger(days) || days < 1 || days > 60) throw new BadRequestException('Los días deben ser un entero entre 1 y 60');
+    const tenant = await this.tenants.findOne({ where: { id: tenantId } });
+    if (!tenant) throw new NotFoundException('Cuenta no encontrada');
+    if (await this.trials.exists({ where: { tenantId } })) {
+      throw new BadRequestException('Esta cuenta ya tuvo una prueba gratis. Usa "Extender prueba".');
+    }
+    // Dueño de la prueba: el propietario o, si no hay, el primer miembro activo.
+    const [owner] = await this.tenants.manager.query(
+      `SELECT user_id FROM user_tenants WHERE tenant_id = $1 AND status = 'active'
+       ORDER BY (role = 'owner') DESC, created_at ASC LIMIT 1`,
+      [tenantId],
+    );
+    if (!owner?.user_id) throw new BadRequestException('La cuenta no tiene miembros activos');
+
+    const now = new Date();
+    const endsAt = addDays(now, days);
+    await this.billing.createPlan(tenantId, { type: PlanType.PREPAID, monthlyCredits: 0, rollover: false } as CreatePlanDto);
+    await this.billing.grantTrialCredits(tenantId, this.cfg.credits);
+    await this.trials.save(
+      this.trials.create({
+        tenantId,
+        ownerUserId: owner.user_id,
+        startedAt: now,
+        activatedAt: now,
+        endsAt,
+        creditsGranted: this.cfg.credits,
+        companyName: tenant.name.slice(0, 100),
+        teamSize: '',
+        ownerRole: 'owner',
+        website: null,
+        phone: '',
+        phoneVerified: false,
+        source: { origin: 'existing_account' },
+        expiredAt: null,
+        convertedAt: null,
+      }),
+    );
+    await this.tenants.update(tenantId, { planStatus: 'trial', trialEndsAt: endsAt, maxAgents: this.cfg.maxAgents });
+    this.logger.log(`Prueba iniciada para la cuenta existente ${tenantId}: vence ${endsAt.toISOString()}`);
+    return this.getStatus(tenantId);
+  }
+
+  /**
+   * Pone en prueba todas las cuentas normales que nunca tuvieron una. Las de desarrollo se
+   * saltan salvo que se pida. Devuelve qué pasó con cada una.
+   */
+  async startForAllExisting(days = this.cfg.days, includeDev = false) {
+    const candidates = await this.tenants.find({ where: { planStatus: 'active', isActive: true } });
+    const started: string[] = [];
+    const skipped: Array<{ tenantId: string; name: string; reason: string }> = [];
+    for (const t of candidates) {
+      if (t.isDev && !includeDev) {
+        skipped.push({ tenantId: t.id, name: t.name, reason: 'Cuenta de desarrollo' });
+        continue;
+      }
+      try {
+        await this.startForExisting(t.id, days);
+        started.push(t.name);
+      } catch (err) {
+        skipped.push({ tenantId: t.id, name: t.name, reason: (err as Error).message });
+      }
+    }
+    return { started, skipped };
   }
 
   /** La cuenta contrató un plan: sale de la prueba y se levantan todos los límites. */

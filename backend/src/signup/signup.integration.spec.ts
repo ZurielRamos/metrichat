@@ -298,7 +298,7 @@ suite('Registro con prueba gratis (PostgreSQL real)', () => {
       const tenant = await ds.getRepository(Tenant).findOneByOrFail({ slug: 'clinica-lumen' });
       expect(tenant.name).toBe('Clínica Lumen');
       expect(tenant.planStatus).toBe('trial');
-      expect(tenant.maxAgents).toBe(2);
+      expect(tenant.maxAgents).toBe(1);
       expect(tenant.features).toBeNull(); // todas las cuentas tienen todos los módulos
       // Hasta que conecte un canal tiene la ventana de 14 días.
       const days = (tenant.trialEndsAt!.getTime() - Date.now()) / 86_400_000;
@@ -475,8 +475,8 @@ suite('Registro con prueba gratis (PostgreSQL real)', () => {
       const status = await trial.extend(tenant.id, 5, 100);
       expect(status).toMatchObject({ planStatus: 'trial', creditsAvailable: 100 });
       expect(status.daysLeft).toBe(5);
-      expect((await rejects(trial.extend(tenant.id, 0))).message).toMatch(/entre 1 y 60/);
-      expect((await rejects(trial.extend(tenant.id, 61))).message).toMatch(/entre 1 y 60/);
+      expect((await rejects(trial.extend(tenant.id, 0))).message).toMatch(/Agrega días, créditos o ambos/);
+      expect((await rejects(trial.extend(tenant.id, 61))).message).toMatch(/entre 0 y 60/);
     });
 
     it('al contratar un plan se levantan los límites', async () => {

@@ -54,6 +54,8 @@ export class ApiTokenGuard implements CanActivate {
           id: tr.tenant.id,
           name: tr.tenant.name,
           slug: tr.tenant.slug,
+          planStatus: tr.tenant.planStatus ?? 'active',
+          trialEndsAt: tr.tenant.trialEndsAt ?? null,
         },
       })),
     };

@@ -13,6 +13,7 @@ import {
   Power,
   Trash2,
   Coins,
+  Gift,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ import { ConfirmModal } from "@/components/ConfirmModal";
 import { ImageCropper } from "@/components/ImageCropper";
 import { useAuth } from "@/context/AuthContext";
 import { api } from "@/services/api";
+import { toast } from "sonner";
 
 interface Tenant {
   id: string;
@@ -62,6 +64,30 @@ export function AdminAccounts() {
   const [rechargeBalance, setRechargeBalance] = useState<number | null>(null);
   const [deleteTenant, setDeleteTenant] = useState<Tenant | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
+
+  // Poner en prueba todas las cuentas normales que nunca tuvieron una.
+  const [showBulkTrial, setShowBulkTrial] = useState(false);
+  const [bulkTrialLoading, setBulkTrialLoading] = useState(false);
+  const startTrialForExisting = async () => {
+    setBulkTrialLoading(true);
+    try {
+      const { data } = await api.post<{ started: string[]; skipped: { name: string; reason: string }[] }>(
+        "/trials/start-existing",
+        {},
+      );
+      const skipped = data.skipped.map((s) => `${s.name} (${s.reason})`).join(", ");
+      toast.success(`${data.started.length} cuenta(s) en prueba`, {
+        description: skipped ? `Sin cambios: ${skipped}` : undefined,
+        duration: 10000,
+      });
+      setShowBulkTrial(false);
+      fetchTenants();
+    } catch {
+      toast.error("No se pudieron poner las cuentas en prueba");
+    } finally {
+      setBulkTrialLoading(false);
+    }
+  };
 
   const fetchTenants = () => {
     api.get<Tenant[]>("/tenants").then(({ data }) => setTenants(data)).catch(() => {});
@@ -255,6 +281,15 @@ export function AdminAccounts() {
       >
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-bold text-white">Cuentas</h1>
+          <div className="flex items-center gap-2">
+          <Button
+            onClick={() => setShowBulkTrial(true)}
+            variant="outline"
+            className="gap-2 border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+          >
+            <Gift className="h-4 w-4" />
+            Poner cuentas en prueba
+          </Button>
           <Button
             onClick={() => setShowForm(true)}
             className="bg-brand-700 hover:bg-brand-600 text-white gap-2"
@@ -262,6 +297,7 @@ export function AdminAccounts() {
             <Plus className="h-4 w-4" />
             Nueva Cuenta
           </Button>
+          </div>
         </div>
       </div>
 
@@ -628,6 +664,18 @@ export function AdminAccounts() {
         </AnimatePresence>
 
         {/* Delete Confirmation Modal */}
+        <ConfirmModal
+          open={showBulkTrial}
+          onClose={() => setShowBulkTrial(false)}
+          onConfirm={startTrialForExisting}
+          title="Poner las cuentas existentes en prueba"
+          description="Todas las cuentas normales que nunca tuvieron prueba pasan a prueba gratis: 7 días desde hoy, 300 créditos de prueba y límite de 1 usuario (los miembros actuales se conservan). Al vencer quedan en solo lectura y pierden los créditos que les queden. Las cuentas de desarrollo no se tocan."
+          confirmLabel="Poner en prueba"
+          variant="warning"
+          verificationText="PRUEBA"
+          verificationPlaceholder="Escribe PRUEBA"
+          loading={bulkTrialLoading}
+        />
         <ConfirmModal
           open={!!deleteTenant}
           onClose={() => setDeleteTenant(null)}

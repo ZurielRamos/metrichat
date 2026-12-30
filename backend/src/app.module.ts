@@ -3,7 +3,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { BullModule } from '@nestjs/bullmq';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { TrialLockInterceptor } from './auth/trial-lock.interceptor';
 import { getDatabaseConfig } from './config/database.config';
 import { MediaModule } from './media/media.module';
 import { UploadModule } from './upload/upload.module';
@@ -106,6 +107,8 @@ import { SignupModule } from './signup/signup.module';
       provide: APP_GUARD,
       useClass: ThrottlerGuard,
     },
+    // Prueba gratis vencida: la cuenta queda en solo lectura en toda la API.
+    { provide: APP_INTERCEPTOR, useClass: TrialLockInterceptor },
   ],
 })
 export class AppModule {}
