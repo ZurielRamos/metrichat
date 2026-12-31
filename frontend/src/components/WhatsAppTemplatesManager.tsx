@@ -853,7 +853,7 @@ function CreateTemplateModal({ inboxId, onClose, onCreated }: { inboxId: string;
                   Último vistazo. Al enviarla, Meta la revisa y verás el resultado en tu lista de plantillas.
                 </StepIntro>
                 <div className="rounded-3xl border border-border bg-card p-6 shadow-sm">
-                  <h4 className="mb-3 flex items-center gap-2 text-base font-extrabold text-foreground tracking-tight"><ListChecks className="h-4 w-4 text-muted-foreground" /> Resumen</h4>
+                  <h4 className="mb-3 flex items-center gap-3 text-base font-extrabold text-foreground tracking-tight"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400"><ListChecks className="h-4 w-4" /></span> Resumen</h4>
                   <div className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
                     <div><p className="text-sm text-muted-foreground">Nombre</p><p className="font-mono font-medium text-foreground">{name}</p></div>
                     <div><p className="text-sm text-muted-foreground">Categoría</p><span className={`mt-0.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${categoryInfo(category).tile}`}>{categoryInfo(category).label}</span></div>
@@ -862,7 +862,7 @@ function CreateTemplateModal({ inboxId, onClose, onCreated }: { inboxId: string;
                   </div>
                 </div>
                 <div className="rounded-3xl border border-border bg-card p-6 shadow-sm">
-                  <h4 className="mb-3 flex items-center gap-2 text-base font-extrabold text-foreground tracking-tight"><CheckCircle2 className="h-4 w-4 text-muted-foreground" /> Lista de verificación</h4>
+                  <h4 className="mb-3 flex items-center gap-3 text-base font-extrabold text-foreground tracking-tight"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400"><CheckCircle2 className="h-4 w-4" /></span> Lista de verificación</h4>
                   <Checklist items={reviewChecks} />
                 </div>
                 <div>

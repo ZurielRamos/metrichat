@@ -18,6 +18,10 @@ import { motion } from "framer-motion";
 import { getRecordLists } from "@/services/api";
 import type { RecordListItem } from "@/services/api";
 import { api } from "@/services/api";
+import { TabBar } from "@/components/ui/module-ui";
+
+const CAMPAIGN_STATUS_LABELS: Record<string, string> = { draft: "Borrador", active: "Activa", paused: "Pausada", completed: "Enviada" };
+const CAMPAIGN_CHANNEL_LABELS: Record<string, string> = { whatsapp: "WhatsApp", sms: "SMS", email: "Email", email_transaccional: "Email", llamada: "Llamada" };
 
 interface Campaign {
   id: string;
@@ -618,34 +622,28 @@ export function CampanaDetail() {
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
-      {/* Tabs with campaign info */}
-      <div className="px-5 border-b border-border flex items-center gap-4 shrink-0 bg-card">
-        <div className="flex items-center gap-1 flex-1">
-        {([
+      {/* Encabezado de la campaña y pestañas */}
+      <div className="shrink-0 border-b border-border px-6 pt-5 pb-1">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="truncate text-xl font-extrabold tracking-tight text-foreground">{campaign.name}</h1>
+          <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusStyle.bg} ${statusStyle.text}`}>{CAMPAIGN_STATUS_LABELS[campaign.status] ?? campaign.status}</span>
+          {campaign.channel && <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">{CAMPAIGN_CHANNEL_LABELS[campaign.channel] ?? campaign.channel}</span>}
+        </div>
+        {campaign.description && <p className="mt-1 text-sm text-muted-foreground">{campaign.description}</p>}
+      </div>
+      <TabBar
+        tabs={[
           { key: "general", label: "General", icon: Settings2 },
           { key: "segmentacion", label: "Segmentación", icon: Filter },
           { key: "programacion", label: "Programación", icon: Calendar },
           { key: "ejecuciones", label: "Ejecuciones", icon: Play },
-        ] as const).map(({ key, label, icon: Icon }) => (
-          <button
-            key={key}
-            onClick={() => setCampaignTab(key)}
-            className={`flex items-center gap-1.5 px-3 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px ${
-              campaignTab === key
-                ? "border-brand-600 dark:border-brand-300 text-brand-700 dark:text-brand-200"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Icon className="h-3.5 w-3.5" />
-            {label}
-          </button>
-        ))}
-        </div>
-      </div>
-
+        ]}
+        active={campaignTab}
+        onChange={(k) => setCampaignTab(k as typeof campaignTab)}
+      />
       {/* Content */}
       {campaignTab === "general" && (
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.1, ease: 'easeOut' }} className="flex-1 min-h-0 overflow-auto px-6 py-6">
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.1, ease: 'easeOut' }} className="flex-1 min-h-0 overflow-auto bg-muted/20 px-6 py-6">
         <div className="max-w-3xl space-y-6">
           {/* Main info */}
           <div className="space-y-6">
@@ -767,7 +765,7 @@ export function CampanaDetail() {
 
 
       {campaignTab === "segmentacion" && (
-        <div className="flex-1 min-h-0 overflow-auto px-6 py-6">
+        <div className="flex-1 min-h-0 overflow-auto bg-muted/20 px-6 py-6">
           <div className="max-w-3xl space-y-6">
             {/* Segmentation */}
             <div className="bg-card rounded-2xl border border-border p-6">
@@ -780,7 +778,7 @@ export function CampanaDetail() {
                   className={`p-4 rounded-xl border-2 text-left transition-all ${!campaign.listId ? "border-brand-500 bg-brand-50/50 dark:bg-brand-500/10" : "border-border hover:border-border"}`}
                 >
                   <p className={`text-sm font-semibold ${!campaign.listId ? "text-brand-800 dark:text-brand-200" : "text-foreground"}`}>Segmentación</p>
-                  <p className="text-[11px] text-muted-foreground mt-1">Define condiciones para filtrar contactos dinámicamente al enviar</p>
+                  <p className="text-sm text-muted-foreground mt-1">Define condiciones para filtrar contactos dinámicamente al enviar</p>
                 </button>
                 <button
                   onClick={() => { if (!campaign.listId) setCampaign({ ...campaign, listId: "pending" }); }}
@@ -790,7 +788,7 @@ export function CampanaDetail() {
                     <List className="h-4 w-4" />
                     <p className={`text-sm font-semibold ${campaign.listId ? "text-brand-800 dark:text-brand-200" : "text-foreground"}`}>Lista</p>
                   </div>
-                  <p className="text-[11px] text-muted-foreground mt-1">Usa una lista pre-definida de contactos (estática o dinámica)</p>
+                  <p className="text-sm text-muted-foreground mt-1">Usa una lista pre-definida de contactos (estática o dinámica)</p>
                 </button>
               </div>
 
@@ -804,7 +802,7 @@ export function CampanaDetail() {
                         <div className="flex items-center justify-between px-4 py-3 rounded-2xl border border-brand-200 dark:border-brand-500/30 bg-brand-50/50 dark:bg-brand-500/10">
                           <div>
                             <p className="text-sm font-medium text-foreground">{selectedList.name}</p>
-                            <p className="text-[11px] text-muted-foreground">{selectedList.type === "dynamic" ? "Dinámica — se recalcula al enviar" : "Estática"}{selectedList.type === "static" && selectedList.recordIds ? ` · ${selectedList.recordIds.length} contactos` : ""}</p>
+                            <p className="text-sm text-muted-foreground">{selectedList.type === "dynamic" ? "Dinámica — se recalcula al enviar" : "Estática"}{selectedList.type === "static" && selectedList.recordIds ? ` · ${selectedList.recordIds.length} contactos` : ""}</p>
                           </div>
                           <button
                             onClick={() => setCampaign({ ...campaign, listId: "pending" })}
@@ -833,7 +831,7 @@ export function CampanaDetail() {
                           >
                             <div>
                               <p className="text-sm font-medium text-foreground">{list.name}</p>
-                              <p className="text-[11px] text-muted-foreground">{list.type === "dynamic" ? "Dinámica" : "Estática"}{list.type === "static" && list.recordIds ? ` · ${list.recordIds.length} contactos` : ""}</p>
+                              <p className="text-sm text-muted-foreground">{list.type === "dynamic" ? "Dinámica" : "Estática"}{list.type === "static" && list.recordIds ? ` · ${list.recordIds.length} contactos` : ""}</p>
                             </div>
                           </button>
                         ))}
@@ -884,7 +882,7 @@ export function CampanaDetail() {
       )}
 
       {campaignTab === "programacion" && (
-        <div className="flex-1 min-h-0 overflow-auto px-6 py-6">
+        <div className="flex-1 min-h-0 overflow-auto bg-muted/20 px-6 py-6">
           <div className="max-w-lg space-y-6">
             {/* Type selector cards */}
             <div className="bg-card rounded-2xl border border-border p-6">
@@ -901,7 +899,7 @@ export function CampanaDetail() {
                     <Calendar className="h-4 w-4" />
                     <p className={cn("text-sm font-semibold", !campaign.isRecurring ? "text-brand-800 dark:text-brand-200" : "text-foreground")}>Envío único</p>
                   </div>
-                  <p className="text-[11px] text-muted-foreground">Enviar una vez, de forma manual o en una fecha programada</p>
+                  <p className="text-sm text-muted-foreground">Enviar una vez, de forma manual o en una fecha programada</p>
                 </button>
                 <button
                   onClick={() => autoSaveSchedule({ isRecurring: true })}
@@ -914,7 +912,7 @@ export function CampanaDetail() {
                     <RefreshCw className="h-4 w-4" />
                     <p className={cn("text-sm font-semibold", campaign.isRecurring ? "text-brand-800 dark:text-brand-200" : "text-foreground")}>Envío recurrente</p>
                   </div>
-                  <p className="text-[11px] text-muted-foreground">Enviar automáticamente en días y horas específicos cada semana</p>
+                  <p className="text-sm text-muted-foreground">Enviar automáticamente en días y horas específicos cada semana</p>
                 </button>
               </div>
             </div>
@@ -954,14 +952,14 @@ export function CampanaDetail() {
 
                   {/* Date & Time (only if scheduled) */}
                   {campaign.sendDate && (
-                    <div className="space-y-4 p-4 rounded-2xl bg-muted border border-border">
+                    <div className="space-y-4 p-6 rounded-3xl bg-muted border border-border shadow-sm">
                       <div>
                         <label className="text-sm font-medium text-foreground block mb-1.5">Fecha de envío</label>
                         <input
                           type="date"
                           value={campaign.sendDate ? campaign.sendDate.split("T")[0] : ""}
                           onChange={(e) => autoSaveSchedule({ sendDate: e.target.value || null })}
-                          className="w-full px-3 py-2 border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
+                          className="w-full px-3.5 py-2.5 border border-border rounded-xl text-sm focus:outline-none focus:ring-4 focus:ring-brand-400 bg-background focus:border-brand-500"
                         />
                       </div>
                       <div>
@@ -980,9 +978,9 @@ export function CampanaDetail() {
                       value={campaign.maxSends || null}
                       onChange={(v) => autoSaveSchedule({ maxSends: v || null })}
                       placeholder="Sin límite (se envía a toda la audiencia)"
-                      className="w-full px-3 py-2 border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
+                      className="w-full px-3.5 py-2.5 border border-border rounded-xl text-sm focus:outline-none focus:ring-4 focus:ring-brand-400 bg-background focus:border-brand-500"
                     />
-                    <p className="text-[11px] text-muted-foreground mt-1">Máximo de mensajes a enviar en esta ejecución. Déjalo vacío para enviar a todos.</p>
+                    <p className="text-sm text-muted-foreground mt-1">Máximo de mensajes a enviar en esta ejecución. Déjalo vacío para enviar a todos.</p>
                   </div>
                 </div>
               </div>
@@ -994,7 +992,7 @@ export function CampanaDetail() {
                   {/* Days with individual time */}
                   <div>
                     <label className="text-sm font-medium text-foreground block mb-2">Días y horas de envío</label>
-                    <p className="text-[11px] text-muted-foreground mb-3">Selecciona los días y configura la hora de envío para cada uno</p>
+                    <p className="text-sm text-muted-foreground mb-3">Selecciona los días y configura la hora de envío para cada uno</p>
                     <div className="space-y-2">
                       {["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"].map((dayLabel, idx) => {
                         const dayKey = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"][idx];
@@ -1056,9 +1054,9 @@ export function CampanaDetail() {
                       value={campaign.maxSends || null}
                       onChange={(v) => autoSaveSchedule({ maxSends: v || null })}
                       placeholder="Sin límite"
-                      className="w-full px-3 py-2 border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
+                      className="w-full px-3.5 py-2.5 border border-border rounded-xl text-sm focus:outline-none focus:ring-4 focus:ring-brand-400 bg-background focus:border-brand-500"
                     />
-                    <p className="text-[11px] text-muted-foreground mt-1">Máximo de mensajes a enviar en cada ejecución recurrente. Déjalo vacío para enviar a todos.</p>
+                    <p className="text-sm text-muted-foreground mt-1">Máximo de mensajes a enviar en cada ejecución recurrente. Déjalo vacío para enviar a todos.</p>
                   </div>
                 </div>
               </div>
@@ -1068,7 +1066,7 @@ export function CampanaDetail() {
       )}
 
       {campaignTab === "ejecuciones" && (
-        <div className="flex-1 min-h-0 overflow-auto px-6 py-6">
+        <div className="flex-1 min-h-0 overflow-auto bg-muted/20 px-6 py-6">
           <div className="max-w-3xl space-y-6">
             {/* Action buttons */}
             <div className="bg-card rounded-2xl border border-border p-6">
@@ -1147,7 +1145,7 @@ export function CampanaDetail() {
                       <p className="text-[11px] text-amber-600 text-center">Programación pausada — no se ejecutarán envíos hasta reactivar</p>
                     )}
                     {campaign.status === "completed" && (
-                      <p className="text-[11px] text-muted-foreground text-center">Campaña terminada — no se ejecutarán más envíos</p>
+                      <p className="text-sm text-muted-foreground text-center">Campaña terminada — no se ejecutarán más envíos</p>
                     )}
                   </div>
                 );
@@ -1168,8 +1166,8 @@ export function CampanaDetail() {
 
                     return (
                       <div key={s.id} className={cn(
-                        "p-4 rounded-2xl border transition-all",
-                        isActive ? "border-amber-200 dark:border-amber-500/30 bg-amber-50/30 dark:bg-amber-500/10" : s.status === "paused" ? "border-orange-200 dark:border-orange-500/30 bg-orange-50/30 dark:bg-orange-500/10" : s.status === "completed" ? "border-green-100 dark:border-green-500/25 bg-green-50/20 dark:bg-green-500/10" : s.status === "failed" ? "border-red-100 dark:border-red-500/25 bg-red-50/20 dark:bg-red-500/10" : "border-border bg-muted"
+                        "p-6 rounded-3xl border transition-all",
+                        isActive ? "border-border dark:border-border bg-amber-50/30 dark:bg-amber-500/10" : s.status === "paused" ? "border-border dark:border-border bg-orange-50/30 dark:bg-orange-500/10" : s.status === "completed" ? "border-border dark:border-border bg-green-50/20 dark:bg-green-500/10" : s.status === "failed" ? "border-border dark:border-border bg-red-50/20 dark:bg-red-500/10" : "border-border bg-muted"
                       )}>
                         <div className="flex items-center justify-between mb-2">
                           <div className="flex items-center gap-2">
@@ -1279,9 +1277,9 @@ export function CampanaDetail() {
                             {expandedFailures === s.id && (
                               <div className="mt-2 rounded-md border border-red-100 dark:border-red-500/25 bg-red-50/40 dark:bg-red-500/10 divide-y divide-red-100 dark:divide-red-500/20">
                                 {loadingFailures === s.id ? (
-                                  <p className="text-[11px] text-muted-foreground px-3 py-2">Cargando...</p>
+                                  <p className="text-sm text-muted-foreground px-3 py-2">Cargando...</p>
                                 ) : (failuresBySend[s.id]?.length ?? 0) === 0 ? (
-                                  <p className="text-[11px] text-muted-foreground px-3 py-2">Sin detalle disponible.</p>
+                                  <p className="text-sm text-muted-foreground px-3 py-2">Sin detalle disponible.</p>
                                 ) : (
                                   failuresBySend[s.id].map((f, i) => (
                                     <div key={i} className="flex items-start justify-between gap-3 px-3 py-1.5">
@@ -1365,9 +1363,9 @@ export function CampanaDetail() {
                                 {/* Lista de destinatarios no entregados */}
                                 <div className="divide-y divide-orange-100 dark:divide-orange-500/20">
                                   {loadingUndelivered === s.id ? (
-                                    <p className="text-[11px] text-muted-foreground px-3 py-2">Cargando...</p>
+                                    <p className="text-sm text-muted-foreground px-3 py-2">Cargando...</p>
                                   ) : (undeliveredBySend[s.id]?.items.length ?? 0) === 0 ? (
-                                    <p className="text-[11px] text-muted-foreground px-3 py-2">Sin detalle disponible.</p>
+                                    <p className="text-sm text-muted-foreground px-3 py-2">Sin detalle disponible.</p>
                                   ) : (
                                     undeliveredBySend[s.id].items.map((u, i) => (
                                       <div key={i} className="flex items-start justify-between gap-3 px-3 py-1.5">
@@ -1478,7 +1476,7 @@ export function CampanaDetail() {
               onChange={(e) => setNewName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleRename()}
               placeholder="Nombre de la campaña"
-              className="w-full px-3 py-2.5 border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
+              className="w-full px-3.5 py-2.5 border border-border rounded-xl text-sm focus:outline-none focus:ring-4 focus:ring-brand-400 bg-background focus:border-brand-500"
               autoFocus
             />
             <div className="flex justify-end gap-2 mt-4">

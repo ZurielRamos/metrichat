@@ -103,17 +103,17 @@ export function EmailEditor({
   };
 
   return (
-    <div className="bg-card rounded-xl border border-border p-6">
+    <div className="bg-card rounded-2xl border border-border p-6">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <Mail className="h-5 w-5 text-orange-600" />
-          <h2 className="text-base font-semibold text-foreground">Contenido del Email</h2>
+          <h2 className="text-base font-extrabold text-foreground tracking-tight">Contenido del Email</h2>
         </div>
         <div className="flex items-center gap-1 bg-muted rounded-lg p-0.5">
           <button
             onClick={() => setViewMode("edit")}
             className={cn(
-              "flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors",
+              "flex items-center gap-1 px-4 py-2 rounded-full text-sm font-medium transition-colors",
               viewMode === "edit" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
             )}
           >
@@ -122,7 +122,7 @@ export function EmailEditor({
           <button
             onClick={() => setViewMode("preview")}
             className={cn(
-              "flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors",
+              "flex items-center gap-1 px-4 py-2 rounded-full text-sm font-medium transition-colors",
               viewMode === "preview" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
             )}
           >
@@ -144,7 +144,7 @@ export function EmailEditor({
             </button>
           </div>
           {showTemplates && (
-            <div className="grid grid-cols-2 gap-2 p-3 bg-muted rounded-lg border border-border">
+            <div className="grid grid-cols-2 gap-2 p-3 bg-muted rounded-2xl border border-border">
               {templates.map((tpl) => (
                 <button
                   key={tpl.id}
@@ -153,7 +153,7 @@ export function EmailEditor({
                     onBodyChange(tpl.html || tpl.body || "");
                     setShowTemplates(false);
                   }}
-                  className="text-left px-3 py-2 rounded-lg border border-border bg-card hover:border-orange-300 hover:bg-orange-50/50 dark:hover:bg-orange-500/10 transition-colors"
+                  className="text-left px-4 py-2 rounded-full border border-border bg-card hover:border-orange-300 hover:bg-orange-50/50 dark:hover:bg-orange-500/10 transition-colors"
                 >
                   <p className="text-xs font-medium text-foreground truncate">{tpl.name}</p>
                   <p className="text-[10px] text-muted-foreground truncate mt-0.5">{tpl.subject}</p>
@@ -172,7 +172,7 @@ export function EmailEditor({
           value={subject}
           onChange={(e) => onSubjectChange(e.target.value)}
           placeholder="Ej: Hola {{firstName}}, tenemos una oferta para ti"
-          className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
+          className="w-full px-3.5 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-4 focus:ring-brand-400 bg-background focus:border-brand-500"
         />
         <p className="text-[10px] text-muted-foreground mt-1">Puedes usar variables como {"{{firstName}}"} en el asunto</p>
       </div>
@@ -203,7 +203,7 @@ export function EmailEditor({
               value={body}
               onChange={(e) => onBodyChange(e.target.value)}
               placeholder={"<h1>Hola {{firstName}}</h1>\n<p>Te invitamos a descubrir nuestras novedades...</p>"}
-              className="w-full min-h-[250px] px-4 py-3 border border-border rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-400 resize-y"
+              className="w-full min-h-[250px] px-4 py-3 border border-border rounded-xl text-sm font-mono focus:outline-none focus:ring-4 focus:ring-brand-400 resize-y bg-background focus:border-brand-500"
             />
           ) : (
             <div className="border border-border rounded-lg overflow-hidden">
@@ -228,7 +228,7 @@ export function EmailEditor({
               type="button"
               onClick={onSave}
               disabled={saving || !subject.trim() || !body.trim()}
-              className="px-3 py-1.5 rounded-md text-xs font-medium bg-brand-800 text-white hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="px-4 py-2 rounded-full text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-colors bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-md shadow-accent-500/25"
             >
               {saving ? "Guardando..." : "Guardar email"}
             </button>

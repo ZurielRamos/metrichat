@@ -51,9 +51,9 @@ export function ReplyFlowSelector({ campaignId, tenantId, value, onSaved }: Prop
   const selected = flows?.find((f) => f.id === value);
 
   return (
-    <div className="bg-card rounded-xl border border-border p-6">
-      <h2 className="text-base font-semibold text-foreground mb-1 flex items-center gap-2">
-        <Workflow className="h-4 w-4 text-brand-600 dark:text-brand-200" />
+    <div className="bg-card rounded-2xl border border-border p-6">
+      <h2 className="text-base font-extrabold text-foreground mb-1 flex items-center gap-3 tracking-tight">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400"><Workflow className="h-4 w-4" /></span>
         Flujo al responder
       </h2>
       <p className="text-xs text-muted-foreground mb-4">
@@ -66,7 +66,7 @@ export function ReplyFlowSelector({ campaignId, tenantId, value, onSaved }: Prop
           value={value ?? ""}
           disabled={flows === null || saving}
           onChange={(e) => change(e.target.value)}
-          className="w-full max-w-md px-3 py-2 rounded-lg border border-border bg-background text-sm text-foreground focus:outline-none focus:border-brand-300 focus:ring-1 focus:ring-brand-200"
+          className="w-full max-w-md px-3.5 py-2.5 rounded-xl border border-border bg-background text-sm text-foreground focus:outline-none focus:border-brand-300 focus:ring-1 focus:ring-brand-200 focus:border-brand-500"
         >
           <option value="">{flows === null ? "Cargando flujos…" : "Ninguno (los disparadores atienden la respuesta)"}</option>
           {(flows ?? []).map((f) => (
@@ -92,7 +92,7 @@ export function ReplyFlowSelector({ campaignId, tenantId, value, onSaved }: Prop
         </Link>
       )}
       {error && <p className="mt-2 text-xs text-red-600 dark:text-red-400">{error}</p>}
-      <p className="mt-3 text-[11px] text-muted-foreground">
+      <p className="mt-3 text-sm text-muted-foreground">
         En el flujo puedes usar <code className="font-mono">{"{{campaign_name}}"}</code>,{" "}
         <code className="font-mono">{"{{template_button}}"}</code> y <code className="font-mono">{"{{template_name}}"}</code>.
         Aplica a los envíos hechos desde ahora.

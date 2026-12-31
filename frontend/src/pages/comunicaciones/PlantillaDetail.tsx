@@ -6,6 +6,7 @@ import { ConfirmModal } from "@/components/ConfirmModal";
 import { SmsTemplateModal } from "@/components/SmsTemplateModal";
 import { toast } from "sonner";
 import { api } from "@/services/api";
+import { ListEmpty } from "@/components/ui/module-ui";
 
 interface TemplateTranslation {
   id: string;
@@ -256,20 +257,20 @@ export function PlantillaDetail() {
   const ChannelIcon = channelInfo.icon;
 
   return (
-    <div className="flex-1 overflow-y-auto">
+    <div className="flex-1 overflow-y-auto bg-muted/20">
       {/* Header */}
-      <div className="px-6 py-4 border-b border-border flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-6 py-5">
         <div className="flex items-center gap-3">
-          <div className={`h-9 w-9 rounded-lg ${channelInfo.bg} flex items-center justify-center`}>
+          <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${channelInfo.bg}`}>
             <ChannelIcon className={`h-4.5 w-4.5 ${channelInfo.color}`} />
           </div>
           <div>
-            <h2 className="text-sm font-extrabold text-foreground tracking-tight">{template.name}</h2>
-            <p className="text-[11px] text-muted-foreground mt-0.5">
+            <h2 className="text-xl font-extrabold tracking-tight text-foreground">{template.name}</h2>
+            <p className="text-sm text-muted-foreground mt-0.5">
               {channelInfo.label} · Idioma por defecto: {getLanguageLabel(template.defaultLanguage)} · {template.translations.length} traducción(es)
             </p>
             {template.whatsappTemplateName && (
-              <p className="text-[11px] text-green-600 dark:text-green-400 mt-0.5">
+              <p className="mt-1 text-xs font-semibold text-green-600 dark:text-green-400">
                 Meta: {template.whatsappTemplateName} ({template.whatsappCategory || "N/A"})
               </p>
             )}
@@ -278,14 +279,14 @@ export function PlantillaDetail() {
         <div className="flex items-center gap-2">
           <button
             onClick={handleAddTranslation}
-            className="flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs transition-colors bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-md shadow-accent-500/25"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm transition-colors bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-md shadow-accent-500/25"
           >
-            <Plus className="h-3 w-3" /> Agregar idioma
+            <Plus className="h-4 w-4" /> Agregar idioma
           </button>
           <button
             onClick={() => setConfirmDelete(true)}
             disabled={deleting}
-            className="flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 text-xs font-semibold transition-colors disabled:opacity-50"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-full border border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 text-sm font-semibold transition-colors disabled:opacity-50"
           >
             {deleting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Trash2 className="h-3 w-3" />}
             Eliminar
@@ -294,9 +295,12 @@ export function PlantillaDetail() {
       </div>
 
       {/* Translations list */}
-      <div className="px-6 py-4 space-y-3">
+      <div className="max-w-4xl space-y-3 px-6 py-6">
+        {template.translations.length === 0 && (
+          <ListEmpty icon={Globe} title="Sin idiomas todavía" hint="Agrega el primer idioma para escribir el contenido de la plantilla." />
+        )}
         {template.translations.map((translation) => (
-          <div key={translation.id} className="bg-card rounded-xl border border-border overflow-hidden">
+          <div key={translation.id} className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
             <div className="flex items-center gap-3 px-4 py-3">
               <div className="flex items-center gap-2 flex-1 min-w-0">
                 <span
@@ -312,7 +316,7 @@ export function PlantillaDetail() {
                   <p className="text-sm font-medium text-foreground truncate">
                     {getLanguageLabel(translation.language)}
                   </p>
-                  <p className="text-[11px] text-muted-foreground truncate">
+                  <p className="text-sm text-muted-foreground truncate">
                     {template.channel === "email" && translation.subject
                       ? `Asunto: ${translation.subject}`
                       : template.channel === "sms" || template.channel === "llamada"

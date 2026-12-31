@@ -198,7 +198,7 @@ export function SmsTemplateModal({ open, onClose, onSave, translations, defaultL
                       <>
                         <div className="border-t border-border my-1.5" />
                         <div className="px-3 py-1">
-                          <p className="text-[9px] text-muted-foreground font-medium uppercase">Agregar idioma</p>
+                          <p className="text-xs text-muted-foreground font-medium">Agregar idioma</p>
                         </div>
                         {availableLangs.map((opt) => (
                           <button
@@ -229,7 +229,7 @@ export function SmsTemplateModal({ open, onClose, onSave, translations, defaultL
 
         {/* Body */}
         <div className="px-5 py-4">
-          <label className="block text-[10px] font-medium text-muted-foreground uppercase mb-1.5">Mensaje</label>
+          <label className="block text-xs font-medium text-muted-foreground mb-1.5">Mensaje</label>
           <div className="relative">
             <textarea
               ref={textareaRef}
@@ -240,7 +240,7 @@ export function SmsTemplateModal({ open, onClose, onSave, translations, defaultL
               onBlur={() => setTimeout(() => setAutocomplete(null), 150)}
               placeholder={channel === "llamada" ? "Escribe el mensaje de voz... Usa {{ para insertar variables" : "Escribe el mensaje SMS... Usa {{ para insertar variables"}
               rows={5}
-              className="w-full px-3 py-2.5 rounded-xl border border-border text-sm text-foreground focus:outline-none focus:border-brand-300 focus:ring-1 focus:ring-brand-200 resize-none"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-border text-sm text-foreground focus:outline-none focus:border-brand-300 focus:ring-1 focus:ring-brand-200 resize-none bg-background focus:border-brand-500"
             />
 
             {/* Autocomplete dropdown */}

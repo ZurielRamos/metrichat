@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, Outlet } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
-import { Plus, Mail, Globe, Loader2, FileText, Phone, X, Smartphone } from "lucide-react";
+import { Mail, Globe, Loader2, FileText, Phone, X, Smartphone } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ChannelIcons";
 import { toast } from "sonner";
 import { api } from "@/services/api";
+import { AddButton, FilterChips, ItemIcon, ListEmpty, ListItem, ListPanel } from "@/components/ui/module-ui";
 
 interface TemplateTranslation {
   id: string;
@@ -60,102 +61,54 @@ export function Plantillas() {
 
   return (
     <div className="flex-1 flex overflow-hidden">
-      {/* Sidebar — Templates list */}
-      <div className="w-80 border-r border-border flex flex-col shrink-0">
-        <div className="px-4 pt-4 border-b border-border flex items-center justify-between pb-3">
-          <h2 className="text-lg font-extrabold text-foreground tracking-tight">Plantillas</h2>
-          <button
-            onClick={() => setShowCreateModal(true)}
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-400 text-brand-900 shadow-md shadow-accent-500/30 transition hover:bg-accent-300"
-            title="Nueva plantilla"
-          >
-            <Plus className="h-4 w-4" />
-          </button>
-        </div>
-
-        {/* Channel filter */}
-        <div className="px-3 py-2 border-b border-border flex items-center gap-1">
-          <button
-            onClick={() => setFilterChannel(null)}
-            className={`text-[10px] px-2 py-1 rounded-full font-medium transition-colors ${
-              !filterChannel ? "bg-brand-100 text-brand-700 dark:bg-brand-700 dark:text-brand-100" : "bg-muted text-muted-foreground hover:bg-muted"
-            }`}
-          >
-            Todos
-          </button>
-          {Object.entries(CHANNEL_CONFIG).map(([key, cfg]) => (
-            <button
-              key={key}
-              onClick={() => setFilterChannel(filterChannel === key ? null : key)}
-              className={`text-[10px] px-2 py-1 rounded-full font-medium transition-colors ${
-                filterChannel === key ? "bg-brand-100 text-brand-700 dark:bg-brand-700 dark:text-brand-100" : "bg-muted text-muted-foreground hover:bg-muted"
-              }`}
-            >
-              {cfg.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex-1 overflow-y-auto">
-          {loading ? (
-            <div className="flex items-center justify-center py-8">
-              <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-            </div>
-          ) : templates.length === 0 ? (
-            <div className="px-3 py-8 text-center">
-              <FileText className="h-6 w-6 text-muted-foreground/40 mx-auto mb-2" />
-              <p className="text-xs text-muted-foreground">Sin plantillas</p>
-              <p className="text-[10px] text-muted-foreground mt-1">
-                Crea tu primera plantilla
-              </p>
-            </div>
-          ) : (
-            templates.map((tpl) => {
-              const channelInfo = CHANNEL_CONFIG[tpl.channel] || CHANNEL_CONFIG.email;
-              const Icon = channelInfo.icon;
-              return (
-                <button
-                  key={tpl.id}
-                  onClick={() =>
-                    navigate(`/${slug}/comunicaciones/plantillas/${tpl.id}`)
-                  }
-                  className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-left transition-colors ${
-                    templateId === tpl.id
-                      ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100"
-                      : "text-foreground hover:bg-muted"
-                  }`}
-                >
-                  <div className={`h-7 w-7 rounded-lg ${channelInfo.bg} flex items-center justify-center shrink-0`}>
-                    <Icon className={`h-3.5 w-3.5 ${channelInfo.color}`} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{tpl.name}</p>
-                    <div className="flex items-center gap-1.5 mt-0.5">
-                      <span className="text-[9px] text-muted-foreground">{channelInfo.label}</span>
-                      <Globe className="h-2.5 w-2.5 text-muted-foreground/40" />
-                      <div className="flex items-center gap-0.5">
-                        {tpl.translations.map((t) => (
-                          <span
-                            key={t.language}
-                            className={`text-[9px] px-1 py-0 rounded-full font-medium ${
-                              t.language === tpl.defaultLanguage
-                                ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100"
-                                : "bg-muted text-muted-foreground"
-                            }`}
-                          >
-                            {t.language.toUpperCase()}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </button>
-              );
-            })
-          )}
-        </div>
-      </div>
-
+      {/* Lista de plantillas */}
+      <ListPanel
+        title="Plantillas"
+        count={loading ? undefined : templates.length}
+        action={<AddButton label="Nueva plantilla" onClick={() => setShowCreateModal(true)} />}
+        toolbar={
+          <FilterChips
+            options={[{ value: "", label: "Todas" }, ...Object.entries(CHANNEL_CONFIG).map(([key, cfg]) => ({ value: key, label: cfg.label }))]}
+            value={filterChannel ?? ""}
+            onChange={(v) => setFilterChannel(v || null)}
+          />
+        }
+      >
+        {loading ? (
+          <div className="flex items-center justify-center py-8">
+            <Loader2 className="h-5 w-5 animate-spin text-brand-500" />
+          </div>
+        ) : templates.length === 0 ? (
+          <ListEmpty icon={FileText} title="Sin plantillas" hint="Crea tu primera plantilla." />
+        ) : (
+          templates.map((tpl) => {
+            const info = CHANNEL_CONFIG[tpl.channel] || CHANNEL_CONFIG.email;
+            return (
+              <ListItem
+                key={tpl.id}
+                active={templateId === tpl.id}
+                onClick={() => navigate(`/${slug}/comunicaciones/plantillas/${tpl.id}`)}
+                leading={<ItemIcon icon={info.icon} className={info.bg} iconClassName={info.color} />}
+                title={tpl.name}
+                subtitle={
+                  <span className="flex items-center gap-1.5">
+                    {info.label}
+                    {tpl.translations.length > 0 && <Globe className="h-3 w-3 text-muted-foreground/50" />}
+                    {tpl.translations.map((t) => (
+                      <span
+                        key={t.language}
+                        className={`rounded-full px-1.5 text-[10px] font-semibold ${t.language === tpl.defaultLanguage ? "bg-brand-50 text-brand-700 dark:bg-brand-700/40 dark:text-brand-100" : "bg-muted text-muted-foreground"}`}
+                      >
+                        {t.language.toUpperCase()}
+                      </span>
+                    ))}
+                  </span>
+                }
+              />
+            );
+          })
+        )}
+      </ListPanel>
       {/* Detail panel — Outlet renders child route */}
       <div className="flex-1 flex flex-col overflow-hidden">
         <Outlet />

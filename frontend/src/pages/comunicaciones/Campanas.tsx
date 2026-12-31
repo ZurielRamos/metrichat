@@ -1,12 +1,13 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams, Outlet } from "react-router-dom";
-import { Plus, Megaphone, Phone, Send, Mail, X, Trash2, Smartphone } from "lucide-react";
+import { Loader2, Megaphone, Phone, Mail, X, Trash2, Smartphone } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ChannelIcons";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
 import axios from "axios";
+import { AddButton, ListEmpty, ListItem, ListPanel, Pill, type Tone } from "@/components/ui/module-ui";
 
 const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || "/api" });
 api.interceptors.request.use((config) => {
@@ -42,19 +43,15 @@ const channelMeta: Record<string, { label: string; icon: React.ComponentType<{ c
   llamada: { label: "Llamada", icon: Phone, color: "border-orange-200 bg-orange-50 text-orange-700", activeColor: "border-orange-500 bg-orange-50 ring-2 ring-orange-200" },
 };
 
-const statusColors: Record<string, string> = {
-  draft: "bg-muted text-muted-foreground",
-  active: "bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-300",
-  paused: "bg-yellow-100 text-yellow-700 dark:bg-yellow-500/15 dark:text-yellow-300",
-  completed: "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300",
-};
 
 const statusLabels: Record<string, string> = {
-  draft: "borrador",
-  active: "activa",
-  paused: "pausada",
-  completed: "enviada",
+  draft: "Borrador",
+  active: "Activa",
+  paused: "Pausada",
+  completed: "Enviada",
 };
+const STATUS_TONES: Record<string, Tone> = { draft: "neutral", active: "success", paused: "warning", completed: "info" };
+const CHANNEL_LABELS: Record<string, string> = { whatsapp: "WhatsApp", sms: "SMS", email: "Email", email_transaccional: "Email", llamada: "Llamada" };
 
 export function Campanas() {
   const navigate = useNavigate();
@@ -154,58 +151,29 @@ export function Campanas() {
 
   return (
     <>
-      {/* Campaign list sidebar */}
-      <div className="w-80 border-r border-border flex flex-col shrink-0">
-        <div className="px-4 pt-4 border-b border-border flex items-center justify-between pb-3">
-          <h2 className="text-lg font-extrabold text-foreground tracking-tight">Campañas</h2>
-          <button
-            onClick={() => setShowModal(true)}
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-400 text-brand-900 shadow-md shadow-accent-500/30 transition hover:bg-accent-300"
-            title="Nueva campaña"
-          >
-            <Plus className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto">
-          {loading ? (
-            <div className="flex items-center justify-center py-12">
-              <div className="h-5 w-5 border-2 border-brand-200 border-t-brand-600 rounded-full animate-spin" />
-            </div>
-          ) : campaigns.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full text-center px-6">
-              <Megaphone className="h-8 w-8 text-muted-foreground/40 mb-2" />
-              <p className="text-sm text-muted-foreground">Sin campañas</p>
-              <p className="text-[11px] text-muted-foreground mt-1">Crea tu primera campaña para empezar</p>
-            </div>
-          ) : (
-            campaigns.map((c) => (
-              <button
-                key={c.id}
-                onClick={() => navigate(`/${slug}/comunicaciones/campanas/${c.id}`)}
-                onContextMenu={(e) => { e.preventDefault(); setContextMenu({ x: e.clientX, y: e.clientY, campaign: c }); }}
-                className={`w-[calc(100%-1rem)] flex items-center gap-3 px-3 py-3 text-left transition-colors mx-2 my-1 rounded-2xl ${campaignId === c.id ? "bg-brand-50 dark:bg-brand-700/30 ring-1 ring-brand-200 dark:ring-brand-500/30" : "hover:bg-muted/70"}`}
-              >
-                <div className="h-9 w-9 rounded-lg bg-muted flex items-center justify-center shrink-0">
-                  {channelIcon(c.channel)}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm font-medium text-foreground truncate">{c.name}</p>
-                    <span className={`ml-2 px-1.5 py-0.5 rounded-full text-[9px] font-medium shrink-0 ${statusColors[c.status] || statusColors.draft}`}>
-                      {statusLabels[c.status] || c.status}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-muted-foreground mt-0.5 truncate">
-                    {c.channel || "sin canal"}
-                  </p>
-                </div>
-              </button>
-            ))
-          )}
-        </div>
-      </div>
-
+      {/* Lista de campañas */}
+      <ListPanel title="Campañas" count={loading ? undefined : campaigns.length} action={<AddButton label="Nueva campaña" onClick={() => setShowModal(true)} />}>
+        {loading ? (
+          <div className="flex items-center justify-center py-12">
+            <Loader2 className="h-5 w-5 animate-spin text-brand-500" />
+          </div>
+        ) : campaigns.length === 0 ? (
+          <ListEmpty icon={Megaphone} title="Sin campañas" hint="Crea tu primera campaña para empezar." />
+        ) : (
+          campaigns.map((c) => (
+            <ListItem
+              key={c.id}
+              active={campaignId === c.id}
+              onClick={() => navigate(`/${slug}/comunicaciones/campanas/${c.id}`)}
+              onContextMenu={(e) => { e.preventDefault(); setContextMenu({ x: e.clientX, y: e.clientY, campaign: c }); }}
+              leading={<span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted">{channelIcon(c.channel)}</span>}
+              title={c.name}
+              subtitle={CHANNEL_LABELS[c.channel ?? ""] ?? c.channel ?? "Sin canal"}
+              trailing={<Pill tone={STATUS_TONES[c.status] ?? "neutral"}>{statusLabels[c.status] || c.status}</Pill>}
+            />
+          ))
+        )}
+      </ListPanel>
       {/* Campaign detail panel */}
       <Outlet />
 

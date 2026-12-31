@@ -133,8 +133,8 @@ export function WhatsAppTemplateSelector({
   };
 
   return (
-    <div className="bg-card rounded-xl border border-border p-6">
-      <h2 className="text-base font-semibold text-foreground mb-1">
+    <div className="bg-card rounded-2xl border border-border p-6">
+      <h2 className="text-base font-extrabold text-foreground mb-1 tracking-tight">
         Plantilla de WhatsApp
       </h2>
       <p className="text-xs text-muted-foreground mb-5">
@@ -192,15 +192,15 @@ export function WhatsAppTemplateSelector({
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
                             <p className="text-sm font-medium text-foreground truncate">{t.name}</p>
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground shrink-0">
+                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground shrink-0">
                               {t.language}
                             </span>
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-green-100 dark:bg-green-500/15 text-green-700 dark:text-green-300 shrink-0">
+                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-green-100 dark:bg-green-500/15 text-green-700 dark:text-green-300 shrink-0">
                               {t.category}
                             </span>
                           </div>
                           {tBody && (
-                            <p className="text-[11px] text-muted-foreground mt-0.5 truncate">{tBody.substring(0, 80)}...</p>
+                            <p className="text-sm text-muted-foreground mt-0.5 truncate">{tBody.substring(0, 80)}...</p>
                           )}
                         </div>
                         {isSelected && <Check className="h-4 w-4 text-green-600 shrink-0 ml-2" />}
@@ -248,7 +248,7 @@ export function WhatsAppTemplateSelector({
                     />
                     <button
                       onClick={() => removeVariable(varNum)}
-                      className="p-1 text-muted-foreground hover:text-red-500 transition-colors rounded hover:bg-red-50 dark:hover:bg-red-500/10"
+                      className="p-1 text-muted-foreground hover:text-red-500 transition-colors rounded-full hover:bg-red-50 dark:hover:bg-red-500/10"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

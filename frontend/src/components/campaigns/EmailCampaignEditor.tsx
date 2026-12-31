@@ -131,15 +131,15 @@ export function EmailCampaignEditor({
   const domainVerified = domainConfig?.domainStatus === "verified";
 
   return (
-    <div className="bg-card rounded-xl border border-border p-6 space-y-5">
+    <div className="bg-card rounded-2xl border border-border p-6 space-y-5">
       <div className="flex items-center gap-2">
         <Mail className="h-5 w-5 text-purple-600" />
-        <h2 className="text-base font-semibold text-foreground">Contenido del Email</h2>
+        <h2 className="text-base font-extrabold text-foreground tracking-tight">Contenido del Email</h2>
       </div>
 
       {/* ─── Remitente (solo lectura, desde la config del canal) ─── */}
-      <div className="rounded-lg border border-border bg-muted/40 p-3">
-        <p className="text-[10px] font-medium text-muted-foreground uppercase mb-1">Remitente</p>
+      <div className="rounded-2xl border border-border bg-muted/40 p-3">
+        <p className="text-xs font-medium text-muted-foreground mb-1">Remitente</p>
         {domainConfig ? (
           <div className="flex items-center justify-between gap-2">
             <p className="text-sm text-foreground truncate">
@@ -148,7 +148,7 @@ export function EmailCampaignEditor({
             </p>
             <span
               className={cn(
-                "shrink-0 px-1.5 py-0.5 rounded text-[9px] font-medium",
+                "shrink-0 px-1.5 py-0.5 rounded-full text-[9px] font-medium",
                 domainVerified
                   ? "bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-300"
                   : "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
@@ -173,7 +173,7 @@ export function EmailCampaignEditor({
             Cargando plantillas...
           </div>
         ) : templates.length === 0 ? (
-          <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground border border-dashed border-border rounded-lg p-3">
+          <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground border border-dashed border-border rounded-2xl p-3">
             <span>No hay plantillas de email creadas.</span>
             <button
               type="button"
@@ -188,7 +188,7 @@ export function EmailCampaignEditor({
             <select
               value={emailTemplateId || ""}
               onChange={(e) => onTemplateChange(e.target.value || null)}
-              className="flex-1 px-3 py-2 rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="flex-1 px-3.5 py-2.5 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-4 focus:ring-brand-500/15 focus:border-brand-500"
             >
               <option value="">— Selecciona una plantilla —</option>
               {templates.map((t) => (
@@ -202,7 +202,7 @@ export function EmailCampaignEditor({
               <button
                 type="button"
                 onClick={() => navigate(`/${slug}/email-builder/global/${selectedTemplate.id}`)}
-                className="shrink-0 inline-flex items-center gap-1 px-2.5 py-2 rounded-lg border border-border text-xs text-muted-foreground hover:text-brand-600 hover:bg-muted transition-colors"
+                className="shrink-0 inline-flex items-center gap-1 px-4 py-2 rounded-full border border-border text-sm text-muted-foreground hover:text-brand-600 hover:bg-muted transition-colors"
                 title="Editar en el constructor"
               >
                 <FileText className="h-3.5 w-3.5" /> Editar
@@ -261,9 +261,9 @@ export function EmailCampaignEditor({
       </div>
 
       {/* ─── Aviso de desuscripción (cumplimiento) ─── */}
-      <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 p-3">
+      <div className="flex items-start gap-2 rounded-2xl border border-border bg-muted/40 p-3">
         <ShieldCheck className="h-4 w-4 text-green-600 mt-0.5 shrink-0" />
-        <p className="text-[11px] text-muted-foreground leading-relaxed">
+        <p className="text-sm text-muted-foreground leading-relaxed">
           El enlace de cancelación de suscripción se incluye automáticamente (cabecera{" "}
           <span className="font-mono">List-Unsubscribe</span> y footer si la plantilla no usa{" "}
           <span className="font-mono">{"{{unsubscribe_url}}"}</span>). Los contactos dados de baja se
@@ -275,7 +275,7 @@ export function EmailCampaignEditor({
       {!usingList && (
         <div
           className={cn(
-            "flex items-start gap-2 rounded-lg border p-3",
+            "flex items-start gap-2 rounded-2xl border p-3",
             optInCount === 0
               ? "border-amber-300 bg-amber-50 dark:bg-amber-500/10"
               : "border-border bg-muted/40",
@@ -286,7 +286,7 @@ export function EmailCampaignEditor({
           ) : (
             <Users className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
           )}
-          <p className="text-[11px] text-muted-foreground leading-relaxed">
+          <p className="text-sm text-muted-foreground leading-relaxed">
             {loadingAudience ? (
               "Calculando audiencia con consentimiento de email..."
             ) : optInCount === null ? (
@@ -311,7 +311,7 @@ export function EmailCampaignEditor({
           type="button"
           onClick={onSave}
           disabled={saving}
-          className="px-4 py-2 rounded-lg text-sm font-medium bg-brand-800 hover:bg-brand-700 text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="px-4 py-2 rounded-full text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-colors bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-md shadow-accent-500/25"
         >
           {saving ? "Guardando..." : "Guardar configuración"}
         </button>

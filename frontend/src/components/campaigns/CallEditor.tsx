@@ -126,10 +126,10 @@ export function CallEditor({
   const canSave = useAudio ? !!audioCode.trim() : !!templateId;
 
   return (
-    <div className="bg-card rounded-xl border border-border p-6">
+    <div className="bg-card rounded-2xl border border-border p-6">
       <div className="flex items-center gap-2 mb-4">
         <Phone className="h-5 w-5 text-brand-600 dark:text-brand-300" />
-        <h2 className="text-base font-semibold text-foreground">
+        <h2 className="text-base font-extrabold text-foreground tracking-tight">
           {channel === "sms" ? "Configuración de SMS" : "Configuración de Llamada"}
         </h2>
       </div>
@@ -140,7 +140,7 @@ export function CallEditor({
         <button
           onClick={() => { setUseAudio(false); onAudioCodeChange(""); }}
           className={cn(
-            "px-4 py-2 rounded-lg text-sm font-medium border-2 transition-all",
+            "px-4 py-2 rounded-full text-sm font-medium border-2 transition-all",
             !useAudio
               ? "border-brand-500 bg-brand-50 dark:bg-brand-500/15 text-brand-800 dark:text-brand-200"
               : "border-border text-muted-foreground hover:border-border"
@@ -151,7 +151,7 @@ export function CallEditor({
         <button
           onClick={() => { setUseAudio(true); onMessageChange(""); }}
           className={cn(
-            "px-4 py-2 rounded-lg text-sm font-medium border-2 transition-all",
+            "px-4 py-2 rounded-full text-sm font-medium border-2 transition-all",
             useAudio
               ? "border-brand-500 bg-brand-50 dark:bg-brand-500/15 text-brand-800 dark:text-brand-200"
               : "border-border text-muted-foreground hover:border-border"
@@ -175,7 +175,7 @@ export function CallEditor({
                 <span className="text-xs text-muted-foreground">Cargando plantillas...</span>
               </div>
             ) : templates.length === 0 ? (
-              <div className="p-4 rounded-lg border border-dashed border-border bg-muted text-center">
+              <div className="p-6 rounded-3xl border border-dashed border-border bg-muted text-center shadow-sm">
                 <FileText className="h-5 w-5 text-muted-foreground mx-auto mb-1" />
                 <p className="text-xs text-muted-foreground">
                   {channel === "sms" ? "No hay plantillas de SMS" : "No hay plantillas de llamada"}
@@ -192,8 +192,8 @@ export function CallEditor({
 
             {/* Preview of selected template */}
             {selectedTemplate && selectedBody && (
-              <div className="mt-3 p-3 bg-muted rounded-lg border border-border">
-                <p className="text-[10px] font-medium text-muted-foreground uppercase mb-1">Mensaje de la plantilla</p>
+              <div className="mt-3 p-3 bg-muted rounded-2xl border border-border">
+                <p className="text-xs font-medium text-muted-foreground mb-1">Mensaje de la plantilla</p>
                 <p className="text-sm text-foreground whitespace-pre-wrap">{selectedBody}</p>
 
                 {/* Variable mapping */}
@@ -216,7 +216,7 @@ export function CallEditor({
 
                   return (
                     <div className="mt-3">
-                      <p className="text-[10px] font-medium text-muted-foreground uppercase mb-2">Mapeo de variables</p>
+                      <p className="text-xs font-medium text-muted-foreground mb-2">Mapeo de variables</p>
                       <div className="space-y-2">
                         {uniqueVars.map((varName) => (
                           <div key={varName} className="flex items-center gap-2">
@@ -237,8 +237,8 @@ export function CallEditor({
                   );
                 })()}
 
-                <div className="mt-3 p-3 bg-card rounded-lg border border-border">
-                  <p className="text-[10px] font-medium text-muted-foreground uppercase mb-1">Vista previa (lo que escuchará el cliente)</p>
+                <div className="mt-3 p-3 bg-card rounded-2xl border border-border">
+                  <p className="text-xs font-medium text-muted-foreground mb-1">Vista previa (lo que escuchará el cliente)</p>
                   <p className="text-sm text-foreground whitespace-pre-wrap">{getPreview()}</p>
                 </div>
                 {selectedTemplate.translations.length > 1 && (
@@ -261,7 +261,7 @@ export function CallEditor({
             value={audioCode}
             onChange={(e) => onAudioCodeChange(e.target.value)}
             placeholder="Ej: abc123def456"
-            className="w-full max-w-md px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
+            className="w-full max-w-md px-3.5 py-2.5 border border-border rounded-xl text-sm focus:outline-none focus:ring-4 focus:ring-brand-400 bg-background focus:border-brand-500"
           />
           <p className="text-xs text-muted-foreground mt-1.5">
             ID único del audio cargado en la plataforma de Onurix. No se puede usar junto con mensaje de texto a voz.
@@ -279,7 +279,7 @@ export function CallEditor({
           <select
             value={retries}
             onChange={(e) => onRetriesChange(e.target.value)}
-            className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
+            className="w-full px-3.5 py-2.5 border border-border rounded-xl text-sm focus:outline-none focus:ring-4 focus:ring-brand-400 bg-background focus:border-brand-500"
           >
             <option value="">Por defecto (1)</option>
             <option value="1">1</option>
@@ -323,7 +323,7 @@ export function CallEditor({
           type="button"
           onClick={onSave}
           disabled={saving || !canSave}
-          className="px-4 py-2 rounded-md text-sm font-medium bg-brand-800 text-white hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="px-4 py-2 rounded-full text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-colors bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-md shadow-accent-500/25"
         >
           {saving ? "Guardando..." : "Guardar configuración"}
         </button>
@@ -388,7 +388,7 @@ function TemplateDropdown({
                 >
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate">{t.name}</p>
-                    {body && <p className="text-[11px] text-muted-foreground truncate mt-0.5">{body.substring(0, 50)}{body.length > 50 ? "..." : ""}</p>}
+                    {body && <p className="text-sm text-muted-foreground truncate mt-0.5">{body.substring(0, 50)}{body.length > 50 ? "..." : ""}</p>}
                   </div>
                   {isActive && <Check className="h-4 w-4 text-brand-600 dark:text-brand-300 shrink-0" />}
                 </button>
@@ -470,13 +470,13 @@ function FieldDropdown({
                     onChange={(e) => setManualValue(e.target.value)}
                     onKeyDown={(e) => { if (e.key === "Enter") handleManualConfirm(); }}
                     placeholder="Texto fijo..."
-                    className="flex-1 px-2 py-1.5 rounded-md border border-border text-xs focus:outline-none focus:ring-1 focus:ring-brand-300"
+                    className="flex-1 px-3.5 py-2.5 rounded-xl border border-border text-xs focus:outline-none focus:ring-1 focus:ring-brand-300 bg-background focus:border-brand-500"
                     autoFocus
                   />
                   <button
                     onClick={handleManualConfirm}
                     disabled={!manualValue.trim()}
-                    className="px-2 py-1.5 rounded-md bg-brand-700 text-white text-[10px] font-medium disabled:opacity-50"
+                    className="px-2 py-1.5 rounded-full bg-brand-700 text-white text-[10px] font-medium disabled:opacity-50"
                   >
                     OK
                   </button>

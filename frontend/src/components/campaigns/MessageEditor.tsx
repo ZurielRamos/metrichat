@@ -210,10 +210,10 @@ export function MessageEditor({ value, onChange, onSave, saving, variables }: Me
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="bg-card rounded-xl border border-border p-6">
+    <div className="bg-card rounded-2xl border border-border p-6">
       <div className="flex items-center gap-2 mb-4">
         <MessageSquare className="h-5 w-5 text-brand-600 dark:text-brand-300" />
-        <h2 className="text-base font-semibold text-foreground">Mensaje SMS</h2>
+        <h2 className="text-base font-extrabold text-foreground tracking-tight">Mensaje SMS</h2>
       </div>
 
       <div className="flex gap-4">
@@ -253,7 +253,7 @@ export function MessageEditor({ value, onChange, onSave, saving, variables }: Me
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             className={cn(
-              "w-full min-h-[140px] px-4 py-3 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 transition-colors whitespace-pre-wrap",
+              "w-full min-h-[140px] px-4 py-3 border rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 transition-colors whitespace-pre-wrap",
               isDragOver ? "border-brand-400 bg-brand-50/50 dark:bg-brand-500/10" : "border-border"
             )}
           />
@@ -265,7 +265,7 @@ export function MessageEditor({ value, onChange, onSave, saving, variables }: Me
               type="button"
               onClick={onSave}
               disabled={saving || !value.trim()}
-              className="px-3 py-1.5 rounded-md text-xs font-medium bg-brand-800 text-white hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="px-4 py-2 rounded-full text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-colors bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-md shadow-accent-500/25"
             >
               {saving ? "Guardando..." : "Guardar mensaje"}
             </button>
@@ -273,8 +273,8 @@ export function MessageEditor({ value, onChange, onSave, saving, variables }: Me
 
           {/* Preview */}
           {value && (
-            <div className="mt-4 p-3 bg-muted rounded-lg border border-border">
-              <p className="text-[10px] font-medium text-muted-foreground uppercase mb-1">Vista previa</p>
+            <div className="mt-4 p-3 bg-muted rounded-2xl border border-border">
+              <p className="text-xs font-medium text-muted-foreground mb-1">Vista previa</p>
               <p className="text-sm text-foreground whitespace-pre-wrap">{getPreview()}</p>
             </div>
           )}

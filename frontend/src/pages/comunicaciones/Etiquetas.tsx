@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Settings2, Plus } from "lucide-react";
+import { Tag, Settings2, Plus } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import axios from "axios";
+import { ListEmpty, Pill, btnPrimary } from "@/components/ui/module-ui";
 
 const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || "/api" });
 api.interceptors.request.use((config) => {
@@ -42,14 +43,16 @@ export function Etiquetas() {
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
-      <div className="px-4 pt-4 border-b border-border flex items-center justify-between pb-3">
-        <h2 className="text-lg font-extrabold text-foreground tracking-tight">Etiquetas</h2>
-        <button
-          onClick={() => setShowNewLabel(true)}
-          className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-400 text-brand-900 shadow-md shadow-accent-500/30 transition hover:bg-accent-300"
-          title="Nueva etiqueta"
-        >
-          <Plus className="h-4 w-4" />
+      <div className="flex shrink-0 flex-wrap items-end justify-between gap-4 border-b border-border px-6 pt-5 pb-4">
+        <div>
+          <h2 className="flex items-center gap-2 text-2xl font-extrabold tracking-tight text-foreground">
+            Etiquetas
+            <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold text-muted-foreground">{labels.length}</span>
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">Clasifica las conversaciones y fíltralas desde la bandeja.</p>
+        </div>
+        <button type="button" onClick={() => setShowNewLabel(true)} className={btnPrimary}>
+          <Plus className="h-4 w-4" /> Nueva etiqueta
         </button>
       </div>
 
@@ -209,32 +212,34 @@ export function Etiquetas() {
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto bg-muted/20 p-6">
         {labels.length === 0 && !showNewLabel ? (
-          <div className="flex flex-col items-center justify-center h-full text-center px-6">
-            <svg className="h-8 w-8 text-muted-foreground/40 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" /><line x1="7" y1="7" x2="7.01" y2="7" />
-            </svg>
-            <p className="text-sm text-muted-foreground">Sin etiquetas</p>
-            <p className="text-[11px] text-muted-foreground mt-1">Crea etiquetas para clasificar conversaciones</p>
+          <div className="mx-auto max-w-md">
+            <ListEmpty icon={Tag} title="Sin etiquetas" hint="Crea etiquetas para clasificar las conversaciones." />
           </div>
         ) : (
-          labels.map((lbl) => (
-            <div key={lbl.id} className="flex items-center gap-3 px-3 py-3 hover:bg-muted/70 transition-colors group mx-2 my-1 rounded-2xl">
-              <div className="h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: lbl.color }} />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-foreground">{lbl.label}</p>
-                <p className="text-[10px] text-muted-foreground font-mono">{lbl.slug}</p>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {labels.map((lbl) => (
+              <div key={lbl.id} className="group flex items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-lg">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ backgroundColor: `${lbl.color}1f` }}>
+                  <span className="h-3.5 w-3.5 rounded-full" style={{ backgroundColor: lbl.color }} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold text-foreground">{lbl.label}</p>
+                  <p className="truncate font-mono text-[11px] text-muted-foreground">{lbl.slug}</p>
+                  {lbl.showInSidebar && <Pill tone="brand" className="mt-1.5">En el menú lateral</Pill>}
+                </div>
+                <button
+                  type="button"
+                  title="Editar etiqueta"
+                  onClick={() => setEditingLabel({ id: lbl.id, label: lbl.label, slug: lbl.slug, description: lbl.description || "", color: lbl.color, showInSidebar: lbl.showInSidebar })}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground opacity-0 transition-all hover:bg-muted hover:text-foreground group-hover:opacity-100"
+                >
+                  <Settings2 className="h-4 w-4" />
+                </button>
               </div>
-              {lbl.showInSidebar && <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-brand-50 text-brand-600 dark:bg-brand-700 dark:text-brand-100">sidebar</span>}
-              <button
-                onClick={() => setEditingLabel({ id: lbl.id, label: lbl.label, slug: lbl.slug, description: lbl.description || "", color: lbl.color, showInSidebar: lbl.showInSidebar })}
-                className="p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted opacity-0 group-hover:opacity-100 transition-all"
-              >
-                <Settings2 className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ))
+            ))}
+          </div>
         )}
       </div>
     </div>

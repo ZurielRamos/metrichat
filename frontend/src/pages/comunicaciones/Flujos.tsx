@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Outlet, useNavigate, useParams } from "react-router-dom";
-import { Loader2, Plus, Search, Workflow, X, Zap } from "lucide-react";
+import { Loader2, Workflow, X, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
-import { cn } from "@/lib/utils";
-import { flowsApi, statusColors, statusLabels, type ConversationFlowSummary } from "./flujos/types";
+import { flowsApi, statusLabels, type ConversationFlowSummary } from "./flujos/types";
+import { AddButton, ItemIcon, ListEmpty, ListItem, ListPanel, Pill, SearchInput, type Tone } from "@/components/ui/module-ui";
+
+const FLOW_TONES: Record<string, Tone> = { active: "success", inactive: "neutral", draft: "warning" };
 import type { FlujosOutletContext } from "./flujos/FlujoEditor";
 import { describeTriggers, normalizeTriggers } from "./flujos/triggers";
 
@@ -61,87 +63,50 @@ export function Flujos() {
 
   return (
     <>
-      {/* List panel */}
-      <div className={cn("border-r border-border flex flex-col shrink-0", flowId ? "w-64" : "w-80")}>
-        <div className="px-4 pt-4 border-b border-border flex items-center justify-between pb-3">
-          <h2 className="text-lg font-extrabold text-foreground tracking-tight">Flujos</h2>
-          <button
-            type="button"
-            onClick={() => setShowCreate(true)}
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-400 text-brand-900 shadow-md shadow-accent-500/30 transition hover:bg-accent-300"
-            title="Nuevo flujo"
-            aria-label="Nuevo flujo"
-          >
-            <Plus className="h-4 w-4" />
-          </button>
-        </div>
-        <div className="px-3 py-2 border-b border-border">
-          <div className="relative">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-            <input
-              type="text"
-              aria-label="Buscar flujo"
-              placeholder="Buscar flujo..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs border border-border bg-background text-foreground placeholder:text-muted-foreground rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-400"
-            />
+      {/* Lista de flujos */}
+      <ListPanel
+        title="Flujos"
+        count={loading ? undefined : flows.length}
+        width={flowId ? "w-72" : "w-80"}
+        action={<AddButton label="Nuevo flujo" onClick={() => setShowCreate(true)} />}
+        toolbar={<SearchInput value={search} onChange={setSearch} placeholder="Buscar flujo..." />}
+      >
+        {loading ? (
+          <div className="space-y-2 p-1">
+            {[...Array(4)].map((_, i) => (
+              <div key={i} className="h-16 animate-pulse rounded-2xl bg-muted" />
+            ))}
           </div>
-        </div>
-
-        <div className="flex-1 overflow-y-auto">
-          {loading ? (
-            <div className="p-4 space-y-3">
-              {[...Array(4)].map((_, i) => (
-                <div key={i} className="h-14 bg-muted rounded-lg animate-pulse" />
-              ))}
-            </div>
-          ) : filtered.length === 0 ? (
-            <div className="p-4 text-center">
-              <Workflow className="h-8 w-8 text-muted-foreground/40 mx-auto mb-2" />
-              <p className="text-xs text-muted-foreground">{flows.length ? "Sin resultados" : "No hay flujos"}</p>
-            </div>
-          ) : (
-            <div className="p-2 space-y-1">
-              {filtered.map((f) => {
-                const triggerText = describeTriggers(normalizeTriggers(f.triggers)) ?? "";
-                return (
-                  <button
-                    key={f.id}
-                    type="button"
-                    onClick={() => navigate(`/${slug}/comunicaciones/flujos/${f.id}`)}
-                    className={cn(
-                      "w-full text-left p-3 rounded-lg transition-colors",
-                      flowId === f.id
-                        ? "bg-brand-50 dark:bg-brand-700/40 border border-brand-200 dark:border-brand-600"
-                        : "hover:bg-muted border border-transparent",
-                    )}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-medium text-foreground truncate">{f.name}</span>
-                      <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full font-medium shrink-0", statusColors[f.status])}>
-                        {statusLabels[f.status]}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1.5 mt-1 text-[10px] text-muted-foreground">
-                      {triggerText ? (
-                        <>
-                          <Zap className="h-3 w-3 shrink-0" />
-                          <span className="truncate">{triggerText}</span>
-                        </>
-                      ) : (
-                        <span className="truncate">{f.description || "Sin disparadores"}</span>
-                      )}
-                      <span className="ml-auto shrink-0">{f.runCount} inicios</span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
-
+        ) : filtered.length === 0 ? (
+          <ListEmpty icon={Workflow} title={flows.length ? "Sin resultados" : "No hay flujos"} hint={flows.length ? undefined : "Crea uno para responder automáticamente."} />
+        ) : (
+          filtered.map((f) => {
+            const triggerText = describeTriggers(normalizeTriggers(f.triggers)) ?? "";
+            return (
+              <ListItem
+                key={f.id}
+                active={flowId === f.id}
+                onClick={() => navigate(`/${slug}/comunicaciones/flujos/${f.id}`)}
+                leading={<ItemIcon icon={Workflow} className="bg-accent-50 dark:bg-accent-500/15" iconClassName="text-accent-600 dark:text-accent-400" />}
+                title={f.name}
+                trailing={<Pill tone={FLOW_TONES[f.status]}>{statusLabels[f.status].charAt(0).toUpperCase() + statusLabels[f.status].slice(1)}</Pill>}
+              >
+                <span className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                  {triggerText ? (
+                    <>
+                      <Zap className="h-3 w-3 shrink-0 text-accent-600" />
+                      <span className="truncate">{triggerText}</span>
+                    </>
+                  ) : (
+                    <span className="truncate">{f.description || "Sin disparadores"}</span>
+                  )}
+                  <span className="ml-auto shrink-0">{f.runCount} inicios</span>
+                </span>
+              </ListItem>
+            );
+          })
+        )}
+      </ListPanel>
       <Outlet context={outletContext} />
 
       <CreateFlowModal open={showCreate} onClose={() => setShowCreate(false)} onCreate={handleCreate} />
