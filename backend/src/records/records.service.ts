@@ -125,6 +125,10 @@ export class RecordsService {
   async updateRecord(id: string, data: Partial<ClientRecord>, actor?: { actorId?: string; actorName?: string }): Promise<ClientRecord> {
     // Los campos de atribución son de solo lectura: se descartan si llegan en la edición.
     data = stripReadOnlyRecordFields(data);
+    // Las columnas de fecha y uuid no aceptan texto vacío: un campo vacío se guarda como NULL.
+    for (const key of ['birthDate', 'assignedTo', 'assignedTeamId'] as const) {
+      if ((data as any)[key] === '') (data as any)[key] = null;
+    }
     const before = await this.recordRepository.findOne({ where: { id } });
     // TypeORM lanza error si el UPDATE queda sin columnas.
     if (Object.keys(data).length > 0) {
