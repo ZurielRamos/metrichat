@@ -14,7 +14,7 @@ export function CallVoiceField({ value, onChange }: { value: string; onChange: (
             type="button"
             onClick={() => onChange(v)}
             aria-pressed={value === v}
-            className={`flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium border transition-colors ${value === v ? "border-purple-500 bg-purple-50 dark:bg-purple-500/15 text-purple-700 dark:text-purple-300" : "border-border text-muted-foreground hover:bg-muted"}`}
+            className={`flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium border transition-colors ${value === v ? "border-purple-500 bg-purple-50 dark:bg-purple-500/15 text-purple-700 dark:text-purple-300" : "border-border text-muted-foreground hover:bg-muted"}`}
           >
             <Volume2 className="h-3.5 w-3.5" />
             {v}

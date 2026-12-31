@@ -26,7 +26,7 @@ export function GeneralCard({ inbox, onChange }: { inbox: ChannelInbox; onChange
   };
 
   return (
-    <div className="bg-card rounded-2xl border border-border p-5">
+    <div className="bg-card rounded-3xl border border-border p-6 shadow-sm">
       <h2 className="text-sm font-extrabold text-foreground mb-3 tracking-tight">Información general</h2>
       <label className="block text-xs font-medium text-muted-foreground mb-1">Nombre</label>
       <input type="text" value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />

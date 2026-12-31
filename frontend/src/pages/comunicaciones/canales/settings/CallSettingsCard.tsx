@@ -24,7 +24,7 @@ export function CallSettingsCard({ inbox, onChange }: { inbox: ChannelInbox; onC
   };
 
   return (
-    <div className="bg-card rounded-2xl border border-purple-200 dark:border-purple-500/30 p-5">
+    <div className="bg-card rounded-3xl border border-border dark:border-border p-6 shadow-sm">
       <h2 className="text-sm font-extrabold text-foreground mb-3 tracking-tight">Configuración de llamadas</h2>
       <CallVoiceField value={voice} onChange={(v) => { setVoice(v); setSaved(false); }} />
       <div className="mt-3">

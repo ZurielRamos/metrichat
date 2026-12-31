@@ -130,18 +130,18 @@ export function EmailTemplatesManager({ inboxId, tenantId }: EmailTemplatesManag
   }
 
   return (
-    <div className="flex-1 overflow-y-auto p-5">
+    <div className="min-h-0 flex-1 overflow-y-auto bg-muted/20 px-6 py-6">
       <div className="max-w-3xl">
         <div className="flex items-center justify-between mb-5">
           <div>
-            <h3 className="text-sm font-semibold text-foreground">Plantillas de Email</h3>
-            <p className="text-[11px] text-muted-foreground mt-0.5">
+            <h3 className="text-base font-extrabold text-foreground tracking-tight">Plantillas de Email</h3>
+            <p className="text-sm text-muted-foreground mt-0.5">
               Crea plantillas HTML reutilizables con soporte multi-idioma
             </p>
           </div>
           <button
             onClick={handleCreate}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-700 hover:bg-brand-600 text-white text-xs font-medium"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-md shadow-accent-500/25"
           >
             <Plus className="h-3 w-3" /> Nueva plantilla
           </button>
@@ -156,7 +156,7 @@ export function EmailTemplatesManager({ inboxId, tenantId }: EmailTemplatesManag
             </p>
             <button
               onClick={handleCreate}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-700 hover:bg-brand-600 text-white text-xs font-medium"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-md shadow-accent-500/25"
             >
               <Plus className="h-3 w-3" /> Crear plantilla
             </button>
@@ -182,7 +182,7 @@ export function EmailTemplatesManager({ inboxId, tenantId }: EmailTemplatesManag
                         {template.translations.map((t) => (
                           <span
                             key={t.language}
-                            className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
+                            className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${
                               t.language === template.defaultLanguage
                                 ? "bg-brand-50 text-brand-700"
                                 : "bg-muted text-muted-foreground"
@@ -199,28 +199,28 @@ export function EmailTemplatesManager({ inboxId, tenantId }: EmailTemplatesManag
                       onClick={() =>
                         togglePreview(template.id, template.defaultLanguage)
                       }
-                      className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-muted-foreground transition-colors"
+                      className="p-1.5 rounded-full hover:bg-muted text-muted-foreground hover:text-muted-foreground transition-colors"
                       title="Vista previa"
                     >
                       <Eye className="h-3.5 w-3.5" />
                     </button>
                     <button
                       onClick={() => handleCopyHtml(template)}
-                      className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-muted-foreground transition-colors"
+                      className="p-1.5 rounded-full hover:bg-muted text-muted-foreground hover:text-muted-foreground transition-colors"
                       title="Copiar HTML"
                     >
                       <Copy className="h-3.5 w-3.5" />
                     </button>
                     <button
                       onClick={() => handleAddTranslation(template)}
-                      className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-muted-foreground transition-colors"
+                      className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-400 text-brand-900 shadow-md shadow-accent-500/30 transition hover:bg-accent-300"
                       title="Agregar idioma"
                     >
                       <Globe className="h-3.5 w-3.5" />
                     </button>
                     <button
                       onClick={() => handleEdit(template)}
-                      className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-muted-foreground transition-colors"
+                      className="p-1.5 rounded-full hover:bg-muted text-muted-foreground hover:text-muted-foreground transition-colors"
                       title="Editar"
                     >
                       <Pencil className="h-3.5 w-3.5" />
@@ -228,7 +228,7 @@ export function EmailTemplatesManager({ inboxId, tenantId }: EmailTemplatesManag
                     <button
                       onClick={() => setConfirmDeleteId(template.id)}
                       disabled={deleting === template.id}
-                      className="p-1.5 rounded-md hover:bg-red-50 text-muted-foreground hover:text-red-500 transition-colors disabled:opacity-50"
+                      className="p-1.5 rounded-full hover:bg-red-50 text-muted-foreground hover:text-red-500 transition-colors disabled:opacity-50"
                       title="Eliminar"
                     >
                       {deleting === template.id ? (
@@ -248,7 +248,7 @@ export function EmailTemplatesManager({ inboxId, tenantId }: EmailTemplatesManag
                         <button
                           key={t.language}
                           onClick={() => handleEdit(template, t.language)}
-                          className="text-[11px] px-2 py-1 rounded-md bg-card border border-border hover:border-brand-300 hover:bg-brand-50 text-muted-foreground hover:text-brand-700 transition-colors"
+                          className="text-[11px] px-2 py-1 rounded-full bg-card border border-border hover:border-brand-300 hover:bg-brand-50 text-muted-foreground hover:text-brand-700 transition-colors"
                         >
                           {getLanguageLabel(t.language)} — {t.subject}
                         </button>
@@ -267,7 +267,7 @@ export function EmailTemplatesManager({ inboxId, tenantId }: EmailTemplatesManag
                           <button
                             key={t.language}
                             onClick={() => setPreviewLang(t.language)}
-                            className={`text-[11px] px-2 py-0.5 rounded ${
+                            className={`text-[11px] px-2 py-0.5 rounded-full ${
                               previewLang === t.language
                                 ? "bg-brand-700 text-white"
                                 : "bg-card border border-border text-muted-foreground hover:border-brand-300"

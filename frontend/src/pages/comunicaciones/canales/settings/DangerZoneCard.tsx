@@ -15,13 +15,13 @@ export function DangerZoneCard({ inbox, onDeleted }: { inbox: ChannelInbox; onDe
   };
 
   return (
-    <div className="bg-card rounded-2xl border border-red-200 dark:border-red-500/30 p-5">
+    <div className="bg-card rounded-3xl border border-border dark:border-border p-6 shadow-sm">
       <h2 className="text-sm font-extrabold text-red-600 dark:text-red-400 mb-1 tracking-tight">Zona de peligro</h2>
-      <p className="text-[11px] text-muted-foreground mb-3">Eliminar este canal borrará todas las conversaciones asociadas.</p>
+      <p className="text-sm text-muted-foreground mb-3">Eliminar este canal borrará todas las conversaciones asociadas.</p>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 text-xs font-semibold"
+        className="flex items-center gap-1.5 px-4 py-2 rounded-full border border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 text-sm font-semibold"
       >
         <Trash2 className="h-3 w-3" /> Eliminar canal
       </button>

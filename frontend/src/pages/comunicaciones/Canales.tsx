@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, Outlet } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
-import { Plus, Phone, MessageSquare, Mail, MessageCircle, Camera, Wifi, WifiOff, Smartphone } from "lucide-react";
+import { Phone, MessageSquare, Mail, MessageCircle, Camera, Wifi, WifiOff, Smartphone } from "lucide-react";
 import { WhatsAppIcon, FormIcon, MessengerIcon } from "@/components/ChannelIcons";
 import { api } from "@/services/api";
 import { channelByKey } from "./canales/registry";
 import { onChannelsChanged } from "./canales/channelEvents";
+import { AddButton, ItemIcon, ListEmpty, ListItem, ListPanel } from "@/components/ui/module-ui";
 
 interface Inbox {
   id: string;
@@ -46,68 +47,43 @@ export function Canales() {
   }, [tenantId, inboxId, reloadKey]);
 
   return (
-    <div className="flex-1 flex overflow-hidden">
-      {/* Sidebar — Inboxes list */}
-      <div className="w-80 border-r border-border flex flex-col shrink-0">
-        <div className="px-4 pt-4 border-b border-border flex items-center justify-between pb-3">
-          <h2 className="text-lg font-extrabold text-foreground tracking-tight">Canales</h2>
-          <button
-            onClick={() => navigate(`/${slug}/comunicaciones/canales/nuevo`)}
-            title="Nuevo canal"
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-400 text-brand-900 shadow-md shadow-accent-500/30 transition hover:bg-accent-300"
-          >
-            <Plus className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto">
-          {inboxes.length === 0 ? (
-            <div className="px-3 py-8 text-center">
-              <MessageSquare className="h-6 w-6 text-muted-foreground/40 mx-auto mb-2" />
-              <p className="text-xs text-muted-foreground">Sin canales</p>
-              <button
-                onClick={() => navigate(`/${slug}/comunicaciones/canales/nuevo`)}
-                className="mt-2 text-xs text-brand-600 dark:text-brand-300 hover:text-brand-700 font-medium"
-              >
-                + Crear canal
-              </button>
-            </div>
-          ) : (
-            inboxes.map((inbox) => {
-              const def = channelByKey(inbox.channel);
-              const channelInfo = def
-                ? { icon: def.Icon, color: def.color, bg: def.bg }
-                : CHANNEL_ICONS[inbox.channel] || { icon: MessageSquare, color: "text-muted-foreground", bg: "bg-muted" };
-              const Icon = channelInfo.icon;
-              return (
-                <button
-                  key={inbox.id}
-                  onClick={() => navigate(`/${slug}/comunicaciones/canales/${inbox.id}`)}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-left transition-colors ${
-                    inboxId === inbox.id ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100" : "text-foreground hover:bg-muted"
-                  }`}
-                >
-                  <div className={`h-7 w-7 rounded-lg ${channelInfo.bg} flex items-center justify-center shrink-0`}>
-                    <Icon className={`h-3.5 w-3.5 ${channelInfo.color}`} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{inbox.name}</p>
-                    <p className="text-[10px] text-muted-foreground truncate">{inbox.channelName || def?.label || inbox.channel}</p>
-                  </div>
-                  {inbox.status === "connected" ? (
-                    <Wifi className="h-3 w-3 text-green-500 shrink-0" />
-                  ) : (
-                    <WifiOff className="h-3 w-3 text-muted-foreground/40 shrink-0" />
-                  )}
-                </button>
-              );
-            })
-          )}
-        </div>
-      </div>
-
-      {/* Detail panel — Outlet renders child route */}
-      <div className="flex-1 flex flex-col overflow-hidden">
+    <div className="flex flex-1 overflow-hidden">
+      <ListPanel title="Canales" count={inboxes.length} action={<AddButton label="Nuevo canal" onClick={() => navigate(`/${slug}/comunicaciones/canales/nuevo`)} />}>
+        {inboxes.length === 0 ? (
+          <ListEmpty
+            icon={MessageSquare}
+            title="Sin canales"
+            hint="Conecta WhatsApp, email, SMS u otro canal para empezar."
+            action={<button type="button" onClick={() => navigate(`/${slug}/comunicaciones/canales/nuevo`)} className="text-sm font-bold text-brand-700 hover:underline dark:text-brand-200">Crear canal</button>}
+          />
+        ) : (
+          inboxes.map((inbox) => {
+            const def = channelByKey(inbox.channel);
+            const info = def ? { icon: def.Icon, color: def.color, bg: def.bg } : CHANNEL_ICONS[inbox.channel] || { icon: MessageSquare, color: "text-muted-foreground", bg: "bg-muted" };
+            const connected = inbox.status === "connected";
+            return (
+              <ListItem
+                key={inbox.id}
+                active={inboxId === inbox.id}
+                onClick={() => navigate(`/${slug}/comunicaciones/canales/${inbox.id}`)}
+                leading={<ItemIcon icon={info.icon} className={`${info.bg} dark:bg-white/5`} iconClassName={info.color} />}
+                title={inbox.name}
+                subtitle={inbox.channelName || def?.label || inbox.channel}
+                trailing={
+                  <span
+                    title={connected ? "Conectado" : "Sin conexión"}
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${connected ? "bg-green-50 text-green-600 dark:bg-green-500/15" : "bg-muted text-muted-foreground/60"}`}
+                  >
+                    {connected ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
+                  </span>
+                }
+              />
+            );
+          })
+        )}
+      </ListPanel>
+      {/* Detalle: lo dibuja la ruta hija */}
+      <div className="flex flex-1 flex-col overflow-hidden">
         <Outlet />
       </div>
     </div>

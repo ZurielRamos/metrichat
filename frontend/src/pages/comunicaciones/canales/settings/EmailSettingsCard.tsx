@@ -54,7 +54,7 @@ export function EmailSettingsCard({ inbox, onChange }: { inbox: ChannelInbox; on
   };
 
   return (
-    <div className="bg-card rounded-2xl border border-orange-200 dark:border-orange-500/30 p-5 space-y-4">
+    <div className="bg-card rounded-3xl border border-border dark:border-border p-6 space-y-4 shadow-sm">
       <div>
         <div className="flex items-center justify-between gap-3 mb-1">
           <h2 className="text-sm font-extrabold text-foreground tracking-tight">Remitente y dominio</h2>
@@ -64,7 +64,7 @@ export function EmailSettingsCard({ inbox, onChange }: { inbox: ChannelInbox; on
             <span className="flex items-center gap-1 text-[11px] font-medium text-amber-600"><Clock className="h-3.5 w-3.5" /> Inactivo hasta verificar el dominio</span>
           )}
         </div>
-        <p className="text-[11px] text-muted-foreground">Configura el correo y el dominio desde los que se envían tus mensajes.</p>
+        <p className="text-sm text-muted-foreground">Configura el correo y el dominio desde los que se envían tus mensajes.</p>
       </div>
       <EmailSenderFields value={sender} onChange={(v) => { setSender(v); setSaved(false); }} />
       <SaveButton saving={saving} saved={saved} disabled={!sender.fromEmail || !sender.fromName} onClick={save} label="Guardar configuración" />

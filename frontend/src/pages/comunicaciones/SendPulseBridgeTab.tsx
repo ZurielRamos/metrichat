@@ -115,27 +115,23 @@ export function SendPulseBridgeTab({ inboxId, tenantId }: { inboxId: string; ten
   }
 
   return (
-    <div className="flex-1 overflow-y-auto p-5">
-      <div className="max-w-2xl space-y-5">
+    <div className="min-h-0 flex-1 overflow-y-auto bg-muted/20 px-6 py-6">
+      <div className="max-w-3xl space-y-5">
         {/* Header + estado */}
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h3 className="text-sm font-extrabold text-foreground flex items-center gap-2 tracking-tight">
-              {isActive ? (
-                <Zap className="h-4 w-4 text-green-600" />
-              ) : (
-                <ZapOff className="h-4 w-4 text-muted-foreground" />
-              )}
-              Modo Puente SendPulse
-            </h3>
-            <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
+        <div className="flex items-start justify-between gap-4 rounded-3xl border border-border bg-card p-6 shadow-sm">
+          <div className="relative min-w-0 pl-12">
+            <span className={`absolute left-0 top-0 flex h-9 w-9 items-center justify-center rounded-xl ${isActive ? "bg-green-50 text-green-600 dark:bg-green-500/15 dark:text-green-400" : "bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400"}`}>
+              {isActive ? <Zap className="h-4 w-4" /> : <ZapOff className="h-4 w-4" />}
+            </span>
+            <h3 className="text-base font-extrabold tracking-tight text-foreground">Modo puente con SendPulse</h3>
+            <p className="text-sm text-muted-foreground mt-0.5 leading-relaxed">
               Mientras esté activo, las conversaciones se sincronizan desde SendPulse y los
               mensajes entrantes y salientes pasan por SendPulse en tiempo real. Al
               desactivarlo, el canal vuelve a su canal normal.
             </p>
           </div>
           <span
-            className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+            className={`shrink-0 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
               isActive
                 ? "bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-300"
                 : "bg-muted text-muted-foreground"
@@ -147,22 +143,22 @@ export function SendPulseBridgeTab({ inboxId, tenantId }: { inboxId: string; ten
 
         {/* Config / activación */}
         {!isActive ? (
-          <div className="space-y-3 p-4 rounded-2xl border border-border bg-card">
+          <div className="space-y-3 p-6 rounded-3xl border border-border bg-card shadow-sm">
             <label className="block text-xs font-medium text-foreground">API Key de SendPulse</label>
             <input
               type="password"
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
               placeholder="sp_apikey_..."
-              className="w-full px-3 py-2 rounded-xl border border-border bg-background text-foreground text-sm font-mono focus:outline-none focus:border-brand-300 focus:ring-1 focus:ring-brand-200"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-foreground text-sm font-mono focus:outline-none focus:border-brand-300 focus:ring-1 focus:ring-brand-200 focus:border-brand-500"
             />
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Genérala en SendPulse: Configuración de cuenta → API → API keys.
             </p>
             <button
               onClick={() => setShowActivate(true)}
               disabled={!apiKey.trim() || saving}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs transition-colors disabled:opacity-50 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-md shadow-accent-500/25"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm transition-colors disabled:opacity-50 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-md shadow-accent-500/25"
             >
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Zap className="h-3.5 w-3.5" />}
               Activar modo puente
@@ -171,7 +167,7 @@ export function SendPulseBridgeTab({ inboxId, tenantId }: { inboxId: string; ten
         ) : (
           <>
             {/* Webhook URL */}
-            <div className="space-y-2 p-4 rounded-2xl border border-border bg-card">
+            <div className="space-y-2 p-6 rounded-3xl border border-border bg-card shadow-sm">
               <label className="block text-xs font-medium text-foreground">
                 URL del webhook (pégala en SendPulse)
               </label>
@@ -181,7 +177,7 @@ export function SendPulseBridgeTab({ inboxId, tenantId }: { inboxId: string; ten
                 </code>
                 <button
                   onClick={copyWebhook}
-                  className="shrink-0 flex items-center gap-1 px-4 py-2 rounded-full border border-border text-xs text-muted-foreground hover:bg-muted transition-colors"
+                  className="shrink-0 flex items-center gap-1 px-4 py-2 rounded-full border border-border text-sm text-muted-foreground hover:bg-muted transition-colors"
                 >
                   {copied ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Copy className="h-3.5 w-3.5" />}
                   {copied ? "Copiada" : "Copiar"}
@@ -197,7 +193,7 @@ export function SendPulseBridgeTab({ inboxId, tenantId }: { inboxId: string; ten
             </div>
 
             {/* Estado de sincronización */}
-            <div className="space-y-2 p-4 rounded-2xl border border-border bg-card">
+            <div className="space-y-2 p-6 rounded-3xl border border-border bg-card shadow-sm">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-medium text-foreground">Sincronización del histórico</label>
                 <span className="text-[11px] text-muted-foreground flex items-center gap-1.5">
@@ -214,7 +210,7 @@ export function SendPulseBridgeTab({ inboxId, tenantId }: { inboxId: string; ten
                 </div>
               )}
               {status?.bridge?.syncStats && (
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   {status.bridge.syncStats.conversations ?? 0} conversaciones ·{" "}
                   {status.bridge.syncStats.messages ?? 0} mensajes
                 </p>
@@ -238,7 +234,7 @@ export function SendPulseBridgeTab({ inboxId, tenantId }: { inboxId: string; ten
             <button
               onClick={() => setShowDeactivate(true)}
               disabled={saving}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-full border border-red-200 text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 text-xs font-semibold transition-colors disabled:opacity-50"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-full border border-red-200 text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 text-sm font-semibold transition-colors disabled:opacity-50"
             >
               <ZapOff className="h-3.5 w-3.5" />
               Desactivar modo puente

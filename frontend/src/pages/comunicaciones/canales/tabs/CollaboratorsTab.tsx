@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { Users, UserPlus, X, Loader2 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { api } from "@/services/api";
+import { DetailBody, SectionCard } from "@/components/ui/module-ui";
 
 interface Collaborator {
   id: string;
@@ -63,91 +64,85 @@ export function CollaboratorsTab({ inboxId }: { inboxId: string }) {
     setCollaborators((prev) => prev.filter((c) => c.id !== collaboratorId));
   };
 
-  if (loading) return <div className="flex-1 flex items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
+  if (loading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-brand-500" /></div>;
+
+  const Row = ({ avatar, title, subtitle, onRemove }: { avatar: React.ReactNode; title: string; subtitle?: string | null; onRemove: () => void }) => (
+    <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-3 py-2.5">
+      {avatar}
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-bold text-foreground">{title}</p>
+        {subtitle && <p className="truncate text-xs text-muted-foreground">{subtitle}</p>}
+      </div>
+      <button type="button" onClick={onRemove} title="Quitar" className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/10">
+        <X className="h-4 w-4" />
+      </button>
+    </div>
+  );
+  const AddChip = ({ label, onClick }: { label: string; onClick: () => void }) => (
+    <button type="button" onClick={onClick} className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-brand-300 px-3 py-1.5 text-xs font-semibold text-brand-700 transition-colors hover:border-brand-500 hover:bg-brand-50 dark:border-brand-500/50 dark:text-brand-200 dark:hover:bg-brand-700/30">
+      <UserPlus className="h-3.5 w-3.5" /> {label}
+    </button>
+  );
 
   return (
-    <div className="flex-1 overflow-y-auto p-5">
-      <div className="max-w-2xl space-y-6">
-        {/* Assigned agents */}
-        <div>
-          <h3 className="text-lg font-extrabold text-foreground mb-2 tracking-tight">Agentes asignados</h3>
-          {assignedUserIds.length === 0 ? (
-            <p className="text-xs text-muted-foreground py-2">Sin agentes asignados</p>
-          ) : (
-            <div className="space-y-1">
-              {collaborators.filter((c) => c.type === "user").map((c) => {
-                const agent = agents.find((a) => a.userId === c.referenceId);
-                return (
-                  <div key={c.id} className="flex items-center gap-3 px-3 py-2 rounded-2xl bg-muted border border-border">
-                    <div className="h-7 w-7 rounded-full bg-brand-100 dark:bg-brand-500/20 flex items-center justify-center text-xs font-bold text-brand-700 dark:text-brand-200">
-                      {agent?.user.name.charAt(0).toUpperCase() || "?"}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-foreground truncate">{agent?.user.name || "Usuario"}</p>
-                      <p className="text-[10px] text-muted-foreground truncate">{agent?.user.email}</p>
-                    </div>
-                    <button onClick={() => handleRemove(c.id)} className="p-1 rounded-full hover:bg-red-50 dark:hover:bg-red-500/10 text-muted-foreground hover:text-red-500">
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                );
-              })}
+    <DetailBody>
+      <SectionCard title="Agentes" description="Personas que atienden las conversaciones de este canal." icon={UserPlus}>
+        {assignedUserIds.length === 0 ? (
+          <p className="rounded-2xl border border-dashed border-border px-4 py-5 text-center text-sm text-muted-foreground">Aún no hay agentes asignados.</p>
+        ) : (
+          <div className="space-y-2">
+            {collaborators.filter((c) => c.type === "user").map((c) => {
+              const agent = agents.find((a) => a.userId === c.referenceId);
+              return (
+                <Row
+                  key={c.id}
+                  avatar={<span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700 dark:bg-brand-700/40 dark:text-brand-100">{agent?.user.name.charAt(0).toUpperCase() || "?"}</span>}
+                  title={agent?.user.name || "Usuario"}
+                  subtitle={agent?.user.email}
+                  onRemove={() => handleRemove(c.id)}
+                />
+              );
+            })}
+          </div>
+        )}
+        {availableAgents.length > 0 && (
+          <div className="mt-4 border-t border-border pt-4">
+            <p className="mb-2 text-xs font-medium text-muted-foreground">Agregar agente</p>
+            <div className="flex flex-wrap gap-2">
+              {availableAgents.map((a) => <AddChip key={a.userId} label={a.user.name} onClick={() => handleAdd("user", a.userId)} />)}
             </div>
-          )}
+          </div>
+        )}
+      </SectionCard>
 
-          {availableAgents.length > 0 && (
-            <div className="mt-2 space-y-1">
-              {availableAgents.map((a) => (
-                <button key={a.userId} onClick={() => handleAdd("user", a.userId)} className="w-full flex items-center gap-2.5 px-4 py-2 rounded-full border border-dashed border-border hover:border-brand-300 hover:bg-brand-50/30 dark:hover:bg-brand-500/10 transition-colors">
-                  <UserPlus className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-sm text-muted-foreground">{a.user.name}</span>
-                  <span className="text-[10px] text-muted-foreground ml-auto">{a.user.email}</span>
-                </button>
-              ))}
+      <SectionCard title="Equipos" description="Los miembros de estos equipos también atienden este canal." icon={Users}>
+        {assignedTeamIds.length === 0 ? (
+          <p className="rounded-2xl border border-dashed border-border px-4 py-5 text-center text-sm text-muted-foreground">Aún no hay equipos asignados.</p>
+        ) : (
+          <div className="space-y-2">
+            {collaborators.filter((c) => c.type === "team").map((c) => {
+              const team = teams.find((t) => t.id === c.referenceId);
+              return (
+                <Row
+                  key={c.id}
+                  avatar={<span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400"><Users className="h-4 w-4" /></span>}
+                  title={team?.name || "Equipo"}
+                  subtitle={team?.description}
+                  onRemove={() => handleRemove(c.id)}
+                />
+              );
+            })}
+          </div>
+        )}
+        {availableTeams.length > 0 && (
+          <div className="mt-4 border-t border-border pt-4">
+            <p className="mb-2 text-xs font-medium text-muted-foreground">Agregar equipo</p>
+            <div className="flex flex-wrap gap-2">
+              {availableTeams.map((t) => <AddChip key={t.id} label={t.name} onClick={() => handleAdd("team", t.id)} />)}
             </div>
-          )}
-        </div>
-
-        {/* Assigned teams */}
-        <div>
-          <h3 className="text-lg font-extrabold text-foreground mb-2 tracking-tight">Equipos asignados</h3>
-          {assignedTeamIds.length === 0 ? (
-            <p className="text-xs text-muted-foreground py-2">Sin equipos asignados</p>
-          ) : (
-            <div className="space-y-1">
-              {collaborators.filter((c) => c.type === "team").map((c) => {
-                const team = teams.find((t) => t.id === c.referenceId);
-                return (
-                  <div key={c.id} className="flex items-center gap-3 px-3 py-2 rounded-2xl bg-muted border border-border">
-                    <div className="h-7 w-7 rounded-full bg-purple-100 dark:bg-purple-500/20 flex items-center justify-center">
-                      <Users className="h-3.5 w-3.5 text-purple-600 dark:text-purple-400" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-foreground truncate">{team?.name || "Equipo"}</p>
-                      {team?.description && <p className="text-[10px] text-muted-foreground truncate">{team.description}</p>}
-                    </div>
-                    <button onClick={() => handleRemove(c.id)} className="p-1 rounded-full hover:bg-red-50 dark:hover:bg-red-500/10 text-muted-foreground hover:text-red-500">
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {availableTeams.length > 0 && (
-            <div className="mt-2 space-y-1">
-              {availableTeams.map((t) => (
-                <button key={t.id} onClick={() => handleAdd("team", t.id)} className="w-full flex items-center gap-2.5 px-4 py-2 rounded-full border border-dashed border-border hover:border-purple-300 hover:bg-purple-50/30 dark:hover:bg-purple-500/10 transition-colors">
-                  <Users className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-sm text-muted-foreground">{t.name}</span>
-                  {t.description && <span className="text-[10px] text-muted-foreground ml-auto">{t.description}</span>}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+          </div>
+        )}
+      </SectionCard>
+    </DetailBody>
   );
 }

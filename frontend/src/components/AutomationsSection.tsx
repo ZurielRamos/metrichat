@@ -117,7 +117,7 @@ function ContactFieldPicker({ onSelect }: { onSelect: (value: string) => void })
       </button>
       {open && (
         <div className="absolute right-0 top-full mt-1 w-44 bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border p-1.5 z-[100]">
-          <p className="px-3 py-1 text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Campo del contacto</p>
+          <p className="px-3 py-1 text-xs font-medium text-muted-foreground">Campo del contacto</p>
           {CONTACT_FIELDS.map((field) => (
             <button
               key={field.key}
@@ -171,7 +171,7 @@ function TemplateVarsEditor({
 
   return (
     <div className="mt-2 ml-1 pl-3 border-l-2 border-brand-200 space-y-2.5">
-      <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Variables de la plantilla</p>
+      <p className="text-xs font-medium text-muted-foreground">Variables de la plantilla</p>
       {fields.map((f) => (
         <div key={f.key}>
           <label className="block text-[11px] text-muted-foreground mb-1">{f.label}</label>
@@ -203,7 +203,7 @@ function TemplateVarsEditor({
                 value={values[f.key] || ""}
                 onChange={(e) => setVal(f.key, e.target.value)}
                 placeholder="O pega una URL pública https://..."
-                className="w-full px-2 py-1.5 rounded-md border border-border text-xs focus:outline-none focus:ring-2 focus:ring-brand-500"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-border text-xs focus:outline-none focus:ring-4 focus:ring-brand-500/15 bg-background focus:border-brand-500"
               />
             </div>
           ) : (
@@ -213,7 +213,7 @@ function TemplateVarsEditor({
                 value={values[f.key] || ""}
                 onChange={(e) => setVal(f.key, e.target.value)}
                 placeholder={f.example ? `Ej: ${f.example}` : "Escribe el valor..."}
-                className="flex-1 px-2 py-1.5 rounded-md border border-border text-xs focus:outline-none focus:ring-2 focus:ring-brand-500"
+                className="flex-1 px-3.5 py-2.5 rounded-xl border border-border text-xs focus:outline-none focus:ring-4 focus:ring-brand-500/15 bg-background focus:border-brand-500"
               />
               <ContactFieldPicker onSelect={(v) => setVal(f.key, v)} />
             </div>
@@ -453,20 +453,20 @@ export function AutomationsSection({ inboxId, tenantId }: { inboxId: string; ten
     }
   };
 
-  if (loading) return <div className="bg-card rounded-xl border border-border p-5"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /></div>;
+  if (loading) return <div className="bg-card rounded-3xl border border-border p-6 shadow-sm"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /></div>;
 
   return (
-    <div className="bg-card rounded-xl border border-border p-5">
-      <div className="flex items-start justify-between mb-3">
-        <div>
-          <h2 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
-            <Zap className="h-3.5 w-3.5 text-brand-600 dark:text-brand-300" /> Automatizaciones
+    <div className="bg-card rounded-3xl border border-border p-6 shadow-sm">
+      <div className="mb-5 flex items-start justify-between gap-3">
+        <div className="relative min-w-0 pl-12">
+          <span className="absolute left-0 top-0 flex h-9 w-9 items-center justify-center rounded-xl bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400"><Zap className="h-4 w-4" /></span>
+          <h2 className="text-base font-extrabold tracking-tight text-foreground">Automatizaciones
           </h2>
-          <p className="text-[11px] text-muted-foreground mt-0.5 max-w-md">
+          <p className="text-sm text-muted-foreground mt-0.5 max-w-md">
             Cuando un contacto envíe un mensaje que coincida con las palabras clave, se ejecutarán las acciones configuradas.
           </p>
         </div>
-        <button onClick={handleSave} disabled={saving} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-700 hover:bg-brand-600 text-white text-xs font-medium disabled:opacity-50 shrink-0">
+        <button onClick={handleSave} disabled={saving} className="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm disabled:opacity-50 shrink-0 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-md shadow-accent-500/25">
           {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : saved ? <CheckCircle2 className="h-3 w-3" /> : <Save className="h-3 w-3" />}
           {saved ? "Guardado" : "Guardar"}
         </button>
@@ -474,11 +474,11 @@ export function AutomationsSection({ inboxId, tenantId }: { inboxId: string; ten
 
       <div className="space-y-3">
         {rules.length === 0 && (
-          <p className="text-[11px] text-muted-foreground italic py-2">No hay automatizaciones. Agrega una regla para empezar.</p>
+          <p className="text-sm text-muted-foreground italic py-2">No hay automatizaciones. Agrega una regla para empezar.</p>
         )}
 
         {rules.map((rule) => (
-          <div key={rule.id} className="rounded-lg border border-border p-4 bg-muted/40">
+          <div key={rule.id} className="rounded-2xl border border-border p-4 bg-muted/40">
             {/* Header de la regla */}
             <div className="flex items-center gap-2 mb-3">
               <button
@@ -492,10 +492,10 @@ export function AutomationsSection({ inboxId, tenantId }: { inboxId: string; ten
                 type="text"
                 value={rule.name}
                 onChange={(e) => updateRule(rule.id, { name: e.target.value })}
-                className="flex-1 px-2 py-1 rounded-md border border-border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500"
+                className="flex-1 px-3.5 py-2.5 rounded-xl border border-border text-sm font-medium focus:outline-none focus:ring-4 focus:ring-brand-500/15 bg-background focus:border-brand-500"
                 placeholder="Nombre de la regla"
               />
-              <button onClick={() => removeRule(rule.id)} className="p-1.5 rounded-md text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10" aria-label="Eliminar regla">
+              <button onClick={() => removeRule(rule.id)} className="p-1.5 rounded-full text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10" aria-label="Eliminar regla">
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
             </div>
@@ -527,9 +527,9 @@ export function AutomationsSection({ inboxId, tenantId }: { inboxId: string; ten
                   onChange={(e) => setKeywordInputs((prev) => ({ ...prev, [rule.id]: e.target.value }))}
                   onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addKeyword(rule.id); } }}
                   placeholder="Ej: acepto, baja, stop"
-                  className="flex-1 px-3 py-1.5 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  className="flex-1 px-3.5 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-4 focus:ring-brand-500/15 bg-background focus:border-brand-500"
                 />
-                <button onClick={() => addKeyword(rule.id)} className="px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-muted-foreground hover:bg-muted">Agregar</button>
+                <button onClick={() => addKeyword(rule.id)} className="px-4 py-2 rounded-full border border-border text-sm font-semibold text-muted-foreground hover:bg-muted">Agregar</button>
               </div>
             </div>
 
@@ -549,7 +549,7 @@ export function AutomationsSection({ inboxId, tenantId }: { inboxId: string; ten
                           options={ACTION_TYPES.filter((a) => !a.whatsappOnly || isWhatsApp).map((a) => ({ value: a.type, label: a.label }))}
                         />
                         {renderActionInput(rule.id, idx, action)}
-                        <button onClick={() => removeAction(rule.id, idx)} className="p-1 rounded-md text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 shrink-0" aria-label="Eliminar acción">
+                        <button onClick={() => removeAction(rule.id, idx)} className="p-1 rounded-full text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 shrink-0" aria-label="Eliminar acción">
                           <Trash2 className="h-3 w-3" />
                         </button>
                       </div>
@@ -572,7 +572,7 @@ export function AutomationsSection({ inboxId, tenantId }: { inboxId: string; ten
         ))}
       </div>
 
-      <button onClick={addRule} className="mt-3 flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dashed border-border text-xs font-medium text-muted-foreground hover:bg-muted w-full justify-center">
+      <button onClick={addRule} className="mt-3 flex items-center gap-1.5 px-4 py-2 rounded-full border border-dashed border-border text-sm font-semibold text-muted-foreground hover:bg-muted w-full justify-center">
         <Plus className="h-3.5 w-3.5" /> Agregar automatización
       </button>
     </div>
