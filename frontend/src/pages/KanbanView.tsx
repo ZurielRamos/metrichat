@@ -417,7 +417,7 @@ export function KanbanView({ tenantId, groupByField, fieldOptions, allOptions, i
   if (initialLoading) {
     return (
       <div className="flex-1 flex items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        <Loader2 className="h-6 w-6 animate-spin text-brand-500" />
       </div>
     );
   }
@@ -430,7 +430,7 @@ export function KanbanView({ tenantId, groupByField, fieldOptions, allOptions, i
         onDragOver={(e) => { if (dragCtx.current.type) updateAutoScroll(e.clientX); }}
         onDragEnd={() => { dragCtx.current = { type: null, key: null }; setDraggingColumn(null); setDragOverColKey(null); setDraggingClient(null); setDragOverColumn(null); stopAutoScroll(); }}
       >
-        <div className="flex gap-3 h-full p-4 min-w-max">
+        <div className="flex gap-4 h-full px-1 pb-4 min-w-max">
           {columnKeys.map((colKey) => {
             const col = columnsState[colKey];
             if (!col) return null;
@@ -461,8 +461,8 @@ export function KanbanView({ tenantId, groupByField, fieldOptions, allOptions, i
           })}
         </div>
       </div>
-      <div className="shrink-0 px-4 py-2 text-xs text-muted-foreground border-t border-border bg-card">
-        {totalContacts.toLocaleString()} contactos · Agrupados por {fieldLabel}
+      <div className="shrink-0 px-2 pt-1 text-sm text-muted-foreground">
+        <strong className="text-foreground">{totalContacts.toLocaleString("es-CO")}</strong> contactos · Agrupados por {fieldLabel}
       </div>
     </div>
   );
@@ -548,13 +548,13 @@ function KanbanColumn({
         setHandleActive(false);
         onColumnDragEnd();
       }}
-      className={`relative flex flex-col w-[280px] shrink-0 rounded-xl border transition-all ${isColumnDragging ? "opacity-40" : ""} ${isColumnDragOver ? "border-emerald-400 ring-2 ring-emerald-400/40" : isDragOver ? "border-emerald-300 bg-emerald-50/50 dark:bg-emerald-500/10" : "border-border bg-background"}`}
+      className={`relative flex flex-col w-[290px] shrink-0 rounded-3xl border transition-all ${isColumnDragging ? "opacity-40" : ""} ${isColumnDragOver ? "border-accent-400 ring-2 ring-accent-400/40" : isDragOver ? "border-accent-300 bg-accent-50/60 dark:bg-accent-500/10" : "border-border bg-muted/40"}`}
       onDragOver={onAreaDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
     >
       {/* Header */}
-      <div className="group/header flex items-center gap-2 px-3 py-2.5 border-b border-border shrink-0">
+      <div className="group/header flex items-center gap-2 px-4 pt-4 pb-3 shrink-0">
         {/* Drag handle: pressing it makes the whole column draggable */}
         <span
           onMouseDown={() => setHandleActive(true)}
@@ -565,13 +565,13 @@ function KanbanColumn({
           <GripVertical className="h-4 w-4" />
         </span>
         <div className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: color || COLUMN_COLORS[colKey] || "#9ca3af" }} />
-        <span className={`text-sm font-medium text-foreground truncate ${label === colKey ? "capitalize" : ""}`}>{label}</span>
-        <span className="text-xs text-muted-foreground font-medium bg-muted px-1.5 py-0.5 rounded-full">{state.total}</span>
+        <span className={`text-sm font-extrabold text-foreground truncate ${label === colKey ? "capitalize" : ""}`}>{label}</span>
+        <span className="shrink-0 rounded-full bg-card px-2 py-0.5 text-xs font-bold text-muted-foreground shadow-sm">{state.total.toLocaleString("es-CO")}</span>
 
         <div className="ml-auto relative" ref={menuRef}>
           <button
             onClick={() => setMenuOpen((v) => !v)}
-            className={`h-6 w-6 rounded flex items-center justify-center transition-colors ${hasActiveFilter ? "bg-emerald-100 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
+            className={`h-6 w-6 rounded flex items-center justify-center transition-colors ${hasActiveFilter ? "bg-brand-100 text-brand-700 dark:bg-brand-700/40 dark:text-brand-100" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
           </button>
@@ -583,7 +583,7 @@ function KanbanColumn({
                   <input
                     type="text" value={localSearch} onChange={(e) => handleSearchChange(e.target.value)}
                     placeholder="Buscar en columna..."
-                    className="w-full pl-7 pr-7 py-1.5 rounded-md border border-border bg-background text-foreground placeholder:text-muted-foreground text-xs focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    className="w-full pl-7 pr-7 py-1.5 rounded-md border border-border bg-background text-foreground placeholder:text-muted-foreground text-xs focus:outline-none focus:ring-1 focus:ring-brand-500"
                     autoFocus
                   />
                   {localSearch && (
@@ -597,7 +597,7 @@ function KanbanColumn({
               <p className="px-3 py-1 text-[10px] font-semibold text-muted-foreground uppercase">Ordenar por</p>
               {SORT_OPTIONS.map((opt) => (
                 <button key={opt.value} onClick={() => handleSortChange(opt.value)}
-                  className={`w-full px-3 py-1.5 text-xs text-left transition-colors ${localSort === opt.value ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400 font-medium" : "text-muted-foreground hover:bg-muted"}`}
+                  className={`w-full px-3 py-1.5 text-xs text-left transition-colors ${localSort === opt.value ? "bg-brand-50 text-brand-700 dark:bg-brand-700/30 dark:text-brand-100 font-medium" : "text-muted-foreground hover:bg-muted"}`}
                 >{opt.label}</button>
               ))}
               {hasActiveFilter && (
@@ -612,7 +612,7 @@ function KanbanColumn({
       </div>
 
       {/* Cards */}
-      <div className="flex-1 overflow-y-auto p-2 space-y-2">
+      <div className="flex-1 overflow-y-auto px-3 pb-3 space-y-2.5">
         {state.loading ? (
           <div className="flex items-center justify-center py-8"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /></div>
         ) : (
@@ -624,7 +624,7 @@ function KanbanColumn({
               <div className="flex items-center justify-center py-8 text-xs text-muted-foreground">{localSearch ? "Sin resultados" : "Sin contactos"}</div>
             )}
             {hasMore && (
-              <button onClick={onLoadMore} disabled={state.loadingMore} className="w-full py-2 text-xs text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300 font-medium hover:bg-emerald-50 dark:hover:bg-emerald-500/10 rounded-lg transition-colors disabled:opacity-50">
+              <button onClick={onLoadMore} disabled={state.loadingMore} className="w-full rounded-full border border-border bg-card py-2 text-xs font-bold text-brand-700 transition-colors hover:border-brand-300 hover:bg-brand-50 dark:text-brand-200 dark:hover:bg-brand-700/30 disabled:opacity-50">
                 {state.loadingMore ? <Loader2 className="h-3 w-3 animate-spin mx-auto" /> : `Ver más (${state.total - state.clients.length} restantes)`}
               </button>
             )}
@@ -645,10 +645,10 @@ function KanbanCard({ client, isDragging, onDragStart, onDragEnd, onClick, onCon
   return (
     <div draggable onDragStart={(e) => onDragStart(e, client.id)} onDragEnd={onDragEnd} onClick={onClick}
       onContextMenu={(e) => { e.preventDefault(); onContextMenu(e); }}
-      className={`group bg-card rounded-lg border border-border p-3 cursor-pointer hover:border-gray-300 hover:shadow-sm transition-all ${isDragging ? "opacity-50 scale-95" : ""}`}
+      className={`group cursor-pointer rounded-2xl border border-border bg-card p-3.5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-lg ${isDragging ? "opacity-50 scale-95" : ""}`}
     >
       <div className="flex items-start gap-2.5">
-        <div className={`relative h-8 w-8 rounded-full flex items-center justify-center text-xs font-semibold text-muted-foreground shrink-0 ${client.hasAdTracking ? "ring-2 ring-blue-500 ring-offset-1 bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-blue-500/10 dark:to-indigo-500/10" : "bg-muted"}`}>
+        <div className={`relative h-9 w-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0 bg-brand-100 text-brand-700 dark:bg-brand-700/40 dark:text-brand-100 ${client.hasAdTracking ? "ring-2 ring-accent-400 ring-offset-2 ring-offset-card" : ""}`}>
           {(client.firstName?.[0] || client.email?.[0] || "?").toUpperCase()}
           {client.hasAdTracking && client.adLastPlatform && (
             <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-card border border-border flex items-center justify-center shadow-sm">
@@ -661,21 +661,21 @@ function KanbanCard({ client, isDragging, onDragStart, onDragEnd, onClick, onCon
           )}
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium text-foreground truncate">{name}</p>
+          <p className="text-sm font-bold text-foreground truncate">{name}</p>
           {client.email && <p className="text-xs text-muted-foreground truncate mt-0.5 flex items-center gap-1"><Mail className="h-3 w-3 shrink-0" /><span className="truncate">{client.email}</span></p>}
           {client.phone && <p className="text-xs text-muted-foreground truncate mt-0.5 flex items-center gap-1"><Phone className="h-3 w-3 shrink-0" />{client.phone}</p>}
         </div>
         <GripVertical className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0 mt-0.5" />
       </div>
       {client.tags && client.tags.length > 0 && (
-        <div className="flex flex-wrap gap-1 mt-2">
-          {client.tags.slice(0, 3).map((tag) => (<span key={tag} className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] bg-muted text-muted-foreground"><Tag className="h-2.5 w-2.5" />{tag}</span>))}
+        <div className="flex flex-wrap gap-1 mt-2.5">
+          {client.tags.slice(0, 3).map((tag) => (<span key={tag} className="inline-flex items-center gap-0.5 rounded-full bg-accent-50 px-2 py-0.5 text-[10px] font-semibold text-accent-700 dark:bg-accent-500/15 dark:text-accent-300"><Tag className="h-2.5 w-2.5" />{tag}</span>))}
           {client.tags.length > 3 && <span className="text-[10px] text-muted-foreground">+{client.tags.length - 3}</span>}
         </div>
       )}
       {client.score > 0 && (
         <div className="mt-2 flex items-center gap-1.5">
-          <div className="flex-1 h-1 rounded-full bg-muted overflow-hidden"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.min(client.score, 100)}%` }} /></div>
+          <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden"><div className="h-full rounded-full bg-accent-500" style={{ width: `${Math.min(client.score, 100)}%` }} /></div>
           <span className="text-[10px] text-muted-foreground font-medium">{client.score}</span>
         </div>
       )}

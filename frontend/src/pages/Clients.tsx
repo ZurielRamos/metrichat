@@ -3,7 +3,6 @@ import { useEffect, useState, useRef, useMemo, useCallback, useTransition, lazy,
 import { Users, Database, Upload, Settings2, Columns, Eye, EyeOff, ListOrdered, RotateCcw, ArrowUpNarrowWide, ArrowDownNarrowWide, Filter, Plus, Loader2, ChevronDown, List, Edit3, Copy, UserX, Trash2, X, Save, LayoutGrid, TableProperties, StickyNote, UserPlus, Download, Phone } from "lucide-react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { HEADER_BG } from "@/lib/backgrounds";
 import { Button } from "@/components/ui/button";
 import { getClients, getCustomFields, getRecordLists, getRecordListRecords } from "@/services/api";
 import type { ClientRecord, RecordListItem, CustomField } from "@/services/api";
@@ -473,34 +472,43 @@ export function Clients() {
   };
 
   const getCellValue = (client: ClientRecord, key: string) => {
-    if (!key) return "—";
+    if (!key) return DASH;
     // Custom fields
     if (key.startsWith("custom_")) {
       const fieldKey = key.replace("custom_", "");
       const val = client.customData?.[fieldKey];
-      if (val === null || val === undefined) return "—";
+      if (val === null || val === undefined) return DASH;
       return String(val);
     }
     switch (key) {
       case "id":
         return <span className="font-mono text-xs text-muted-foreground">{client.id?.slice(0, 8)}...</span>;
-      case "name":
-        return [client.firstName, client.lastName].filter(Boolean).join(' ') || "—";
+      case "name": {
+        const name = [client.firstName, client.lastName].filter(Boolean).join(" ");
+        return (
+          <span className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700 dark:bg-brand-700/40 dark:text-brand-100">
+              {(client.firstName?.[0] || client.email?.[0] || "?").toUpperCase()}
+            </span>
+            <span className="font-semibold text-foreground">{name || "Sin nombre"}</span>
+          </span>
+        );
+      }
       case "email":
-        return client.email || "—";
+        return client.email || DASH;
       case "phone":
-        return client.phone || "—";
+        return client.phone || DASH;
       case "status":
         return <StatusBadge status={client.status} />;
       case "channelSource":
         // El valor puede ser el UUID de un inbox: se muestra el nombre, y si el inbox ya no existe, no el UUID crudo.
-        return inboxMap[client.channelSource ?? ""] || (isUuid(client.channelSource) ? "Canal eliminado" : client.channelSource) || "—";
+        return inboxMap[client.channelSource ?? ""] || (isUuid(client.channelSource) ? "Canal eliminado" : client.channelSource) || DASH;
       case "lastContactAt":
-        return client.lastContactAt ? new Date(client.lastContactAt).toLocaleString([], { dateStyle: "short", timeStyle: "short" }) : "—";
+        return client.lastContactAt ? new Date(client.lastContactAt).toLocaleString([], { dateStyle: "short", timeStyle: "short" }) : DASH;
       case "lastActivityAt":
-        return (client as any).lastActivityAt ? new Date((client as any).lastActivityAt).toLocaleString([], { dateStyle: "short", timeStyle: "short" }) : "—";
+        return (client as any).lastActivityAt ? new Date((client as any).lastActivityAt).toLocaleString([], { dateStyle: "short", timeStyle: "short" }) : DASH;
       case "createdAt":
-        return client.createdAt ? new Date(client.createdAt).toLocaleString([], { dateStyle: "short", timeStyle: "short" }) : "—";
+        return client.createdAt ? new Date(client.createdAt).toLocaleString([], { dateStyle: "short", timeStyle: "short" }) : DASH;
       case "firstTouchPlatform":
       case "lastTouchPlatform":
         return platformLabel((client as any)[key]);
@@ -509,18 +517,18 @@ export function Clients() {
       case "firstTouchReferrer":
       case "lastTouchReferrer": {
         const url = (client as any)[key] as string | null | undefined;
-        if (!url) return "—";
+        if (!url) return DASH;
         return <span title={url} className="block max-w-[260px] truncate">{url}</span>;
       }
       case "tags":
         return client.tags && client.tags.length > 0
           ? client.tags.map((tag) => (
-              <span key={tag} className="inline-block mr-1 px-2 py-0.5 rounded-full text-xs bg-brand-100 text-brand-700 dark:bg-brand-700 dark:text-brand-100">{tag}</span>
+              <span key={tag} className="mr-1 inline-block rounded-full bg-accent-50 px-2.5 py-0.5 text-xs font-semibold text-accent-700 dark:bg-accent-500/15 dark:text-accent-300">{tag}</span>
             ))
-          : "—";
+          : DASH;
       default: {
         const val = (client as any)[key];
-        if (val === null || val === undefined || val === "") return "—";
+        if (val === null || val === undefined || val === "") return DASH;
         if (typeof val === "boolean") return val ? "Sí" : "No";
         if (val instanceof Date || (typeof val === "string" && /^\d{4}-\d{2}-\d{2}(T|\s)/.test(val))) {
           return new Date(val).toLocaleString([], { dateStyle: "short", timeStyle: "short" });
@@ -535,57 +543,58 @@ export function Clients() {
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      {/* Dark section - title */}
-      <div
-        className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl"
-        style={{
-          backgroundImage: HEADER_BG,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }}
-      >
-        <div className="flex items-center justify-between">
+      {/* Encabezado */}
+      <div className="shrink-0 px-1 pt-4 pb-5">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-xl font-bold text-white">Contactos</h1>
-            <p className="text-brand-300 mt-0.5 text-sm">
-              {activeList ? `Lista: ${activeList.name}` : "Explora y segmenta tu base de contactos"}
+            <h1 className="text-3xl font-extrabold tracking-tight text-foreground">Contactos</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {activeList ? (
+                <>
+                  Lista: <strong className="text-foreground">{activeList.name}</strong>
+                </>
+              ) : viewMode === "list" && total > 0 ? (
+                `${total.toLocaleString("es-CO")} contactos en tu base. Explóralos y segméntalos.`
+              ) : (
+                "Explora y segmenta tu base de contactos"
+              )}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {/* View mode toggle */}
-            <div className="flex items-center rounded-lg bg-white/10 p-0.5">
+            <div className="flex items-center rounded-full border border-border bg-card p-1 shadow-sm">
               <button
                 onClick={() => { setViewMode("list"); localStorage.setItem(`viewMode_${slug}`, "list"); }}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-sm font-medium transition-colors ${viewMode === "list" ? "bg-white/20 text-white" : "text-white/60 hover:text-white/80"}`}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-semibold transition-colors ${viewMode === "list" ? "bg-brand-600 text-white shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
               >
                 <TableProperties className="h-4 w-4" />
               </button>
               <button
                 onClick={() => { setViewMode("kanban"); localStorage.setItem(`viewMode_${slug}`, "kanban"); }}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-sm font-medium transition-colors ${viewMode === "kanban" ? "bg-white/20 text-white" : "text-white/60 hover:text-white/80"}`}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-semibold transition-colors ${viewMode === "kanban" ? "bg-brand-600 text-white shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
               >
                 <LayoutGrid className="h-4 w-4" />
               </button>
             </div>
 
             {/* Owner filter */}
-            <div className="flex items-center rounded-lg bg-white/10 p-0.5">
+            <div className="flex items-center rounded-full border border-border bg-card p-1 shadow-sm">
               <button
                 onClick={() => { setOwnerFilter("all"); localStorage.setItem(`ownerFilter_${slug}`, "all"); }}
-                className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${ownerFilter === "all" ? "bg-white/20 text-white" : "text-white/60 hover:text-white/80"}`}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${ownerFilter === "all" ? "bg-brand-600 text-white shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
               >
                 Todos
               </button>
               <button
                 onClick={() => { setOwnerFilter("mine"); localStorage.setItem(`ownerFilter_${slug}`, "mine"); }}
-                className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${ownerFilter === "mine" ? "bg-white/20 text-white" : "text-white/60 hover:text-white/80"}`}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${ownerFilter === "mine" ? "bg-brand-600 text-white shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
               >
                 Míos
               </button>
               {teams.length > 0 && (
                 <button
                   onClick={() => { setOwnerFilter("myTeam"); localStorage.setItem(`ownerFilter_${slug}`, "myTeam"); }}
-                  className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${ownerFilter === "myTeam" ? "bg-white/20 text-white" : "text-white/60 hover:text-white/80"}`}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${ownerFilter === "myTeam" ? "bg-brand-600 text-white shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
                 >
                   Mi equipo
                 </button>
@@ -597,7 +606,7 @@ export function Clients() {
               <div className="relative">
                 <button
                   onClick={() => setKanbanFieldOpen((v) => !v)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-sm font-medium transition-colors"
+                  className="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold transition-colors rounded-full border border-border bg-card text-foreground shadow-sm hover:border-brand-300 hover:bg-muted"
                 >
                   <span className="capitalize">{getKanbanFieldLabel()}</span>
                   <ChevronDown className="h-3 w-3 opacity-60" />
@@ -627,19 +636,22 @@ export function Clients() {
             {/* Filter button */}
             <button
               onClick={() => setFilterPanelOpen((v) => !v)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                advancedFilters.length > 0 ? "bg-brand-500/20 text-white" : "bg-white/15 hover:bg-white/25 text-white"
+              className={`flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-semibold shadow-sm transition-colors ${
+                advancedFilters.length > 0
+                  ? "border-brand-300 bg-brand-50 text-brand-700 dark:border-brand-500 dark:bg-brand-700/30 dark:text-brand-100"
+                  : "border-border bg-card text-foreground hover:border-brand-300 hover:bg-muted"
               }`}
             >
               <Filter className="h-4 w-4" />
-              {advancedFilters.length > 0 && <span className="text-xs">{advancedFilters.length}</span>}
+              <span>Filtros</span>
+              {advancedFilters.length > 0 && <span className="rounded-full bg-brand-600 px-1.5 text-[11px] font-bold text-white">{advancedFilters.length}</span>}
             </button>
 
             {/* Lists button */}
             <div className="relative" ref={listsDropdownRef}>
               <button
                 onClick={() => setListsDropdownOpen((v) => !v)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-sm font-medium transition-colors"
+                className="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold transition-colors rounded-full border border-border bg-card text-foreground shadow-sm hover:border-brand-300 hover:bg-muted"
               >
                 <List className="h-4 w-4" />
                 <span>{activeList ? activeList.name : "Listas"}</span>
@@ -704,14 +716,14 @@ export function Clients() {
             <div className="relative flex" ref={dropdownRef}>
               <button
                 onClick={() => setShowNewRecord(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-l-lg bg-white/15 hover:bg-white/25 text-white text-sm font-medium transition-colors"
+                className="flex items-center gap-1.5 rounded-l-full bg-accent-400 py-2 pl-4 pr-3 text-sm font-bold text-brand-900 shadow-lg shadow-accent-500/30 transition-colors hover:bg-accent-300"
               >
                 <Plus className="h-4 w-4" />
                 <span>Nuevo contacto</span>
               </button>
               <button
                 onClick={() => setDropdownOpen((v) => !v)}
-                className="flex items-center justify-center px-1.5 py-1.5 rounded-r-lg bg-white/15 hover:bg-white/25 text-white border-l border-white/20 transition-colors"
+                className="flex items-center justify-center rounded-r-full border-l border-brand-900/15 bg-accent-400 py-2 pl-2 pr-3 text-brand-900 shadow-lg shadow-accent-500/30 transition-colors hover:bg-accent-300"
               >
                 <ChevronDown className="h-3.5 w-3.5" />
               </button>
@@ -819,7 +831,7 @@ export function Clients() {
       </div>
 
       {/* Light section - content */}
-      <div className="flex-1 min-h-0 flex flex-col overflow-hidden pt-4 px-0">
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden px-0">
         {/* Advanced Filters Panel */}
         <FilterPanel
           open={filterPanelOpen}
@@ -831,29 +843,29 @@ export function Clients() {
 
         {(!mounted || (loading && viewMode === "list")) ? (
           // Loader while data is being fetched
-          <div className="flex-1 min-h-0 flex flex-col items-center justify-center bg-card rounded-xl border border-border overflow-hidden">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          <div className="flex-1 min-h-0 flex flex-col items-center justify-center rounded-3xl border border-border bg-card overflow-hidden">
+            <Loader2 className="h-6 w-6 animate-spin text-brand-500" />
           </div>
         ) : (viewMode === "list" && total === 0) ? (
           <div className="flex-1 flex items-center justify-center bg-background px-6">
-            <div className="bg-card rounded-xl border border-border p-6 max-w-md w-full">
+            <div className="w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-sm">
               <div className="flex flex-col items-center justify-center py-12 text-center">
-                <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center mb-4">
-                  <Users className="h-8 w-8 text-muted-foreground" />
+                <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400">
+                  <Users className="h-8 w-8" />
                 </div>
-                <h2 className="text-xl font-semibold text-foreground">
+                <h2 className="text-xl font-extrabold text-foreground">
                   Sin contactos importados
                 </h2>
                 <p className="text-muted-foreground mt-2 text-sm">
                   Importa un archivo CSV o Excel para empezar a segmentar
                 </p>
-                <Button
+                <button
+                  type="button"
                   onClick={() => navigate(`/${slug}/clients/import`)}
-                  size="sm"
-                  className="mt-4 bg-accent-600 hover:bg-accent-700 text-white"
+                  className="mt-5 rounded-full bg-accent-400 px-5 py-2.5 text-sm font-bold text-brand-900 shadow-lg shadow-accent-500/30 transition hover:-translate-y-0.5 hover:bg-accent-300"
                 >
                   Importar datos
-                </Button>
+                </button>
               </div>
             </div>
           </div>
@@ -878,13 +890,13 @@ export function Clients() {
               />
             </div>
           ) : (
-          <div className="flex-1 min-h-0 flex flex-col bg-card rounded-xl border border-border overflow-hidden">
+          <div className="flex-1 min-h-0 flex flex-col rounded-3xl border border-border bg-card shadow-sm overflow-hidden">
             {/* Single table with sticky header */}
             <div className="flex-1 min-h-0 overflow-auto">
               <table className="text-sm" style={{ minWidth: "100%", width: "max-content" }}>
                 <thead className="sticky top-0 z-10">
                   <tr className="bg-muted text-muted-foreground border-b border-border">
-                    <th className="px-3 py-3 w-10">
+                    <th className="pl-5 pr-3 py-3.5 w-10">
                       <input
                         type="checkbox"
                         checked={selectedIds.size > 0 && selectedIds.size === clients.length}
@@ -895,13 +907,13 @@ export function Clients() {
                             setSelectedIds(new Set());
                           }
                         }}
-                        className="h-3.5 w-3.5 rounded border-gray-300 text-brand-600 focus:ring-brand-500"
+                        className="h-4 w-4 rounded border-gray-300 accent-brand-600"
                       />
                     </th>
                     {visibleColumns.map((col, colIndex) => col ? (
                       <th
                         key={col.key}
-                        className="relative px-4 py-3 text-left font-semibold text-foreground whitespace-nowrap"
+                        className="relative px-4 py-3.5 text-left text-xs font-bold uppercase tracking-wide text-muted-foreground whitespace-nowrap"
                         style={{ width: columnWidths[col.key] || undefined, minWidth: 60 }}
                         onMouseEnter={() => setHoveredCol(col.key)}
                         onMouseLeave={() => { if (colMenuOpen !== col.key) setHoveredCol(null); }}
@@ -969,7 +981,7 @@ export function Clients() {
                         />
                       </th>
                     ) : null)}
-                    <th className="px-2 py-3 text-right w-10 sticky right-0 bg-muted">
+                    <th className="pl-2 pr-4 py-3.5 text-right w-10 sticky right-0 bg-muted">
                       <div className="relative" ref={tableMenuRef}>
                         <button onClick={() => setTableMenuOpen((v) => !v)} className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
                           <Settings2 className="h-4 w-4" />
@@ -1030,11 +1042,11 @@ export function Clients() {
                   {clients.map((client) => (
                     <tr
                       key={client.id}
-                      className="border-b border-border hover:bg-muted cursor-pointer"
+                      className="border-b border-border/70 last:border-0 cursor-pointer transition-colors hover:bg-accent-50/50 dark:hover:bg-white/[0.03]"
                       onClick={() => navigate(`/${slug}/clients/${client.id}`)}
                       onContextMenu={(e) => { e.preventDefault(); setContextMenu({ x: e.clientX, y: e.clientY, client }); }}
                     >
-                      <td className="px-3 py-2.5 w-10" onClick={(e) => e.stopPropagation()}>
+                      <td className="pl-5 pr-3 py-3 w-10" onClick={(e) => e.stopPropagation()}>
                         <input
                           type="checkbox"
                           checked={selectedIds.has(client.id)}
@@ -1046,19 +1058,19 @@ export function Clients() {
                               return next;
                             });
                           }}
-                          className="h-3.5 w-3.5 rounded border-gray-300 text-brand-600 focus:ring-brand-500"
+                          className="h-4 w-4 rounded border-gray-300 accent-brand-600"
                         />
                       </td>
                       {visibleColumns.map((col) => col ? (
                         <td
                           key={col.key}
-                          className="px-4 py-2.5 text-foreground whitespace-nowrap"
+                          className="px-4 py-3 text-foreground whitespace-nowrap"
                           style={{ width: columnWidths[col.key] || undefined, minWidth: 60 }}
                         >
                           {getCellValue(client, col.key)}
                         </td>
                       ) : null)}
-                      <td className="px-2 py-2.5 w-10 sticky right-0" />
+                      <td className="pl-2 pr-4 py-3 w-10 sticky right-0" />
                     </tr>
                   ))}
                 </tbody>
@@ -1071,9 +1083,9 @@ export function Clients() {
 
         {/* Pagination - only in list view */}
         {viewMode === "list" && totalPages > 0 && (
-          <div className="shrink-0 flex items-center justify-between px-4 py-3 border-t border-border bg-card rounded-b-xl">
+          <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 px-2 pt-4">
             <p className="text-sm text-muted-foreground">
-              {total.toLocaleString()} contactos · Página {page} de {totalPages} · {limit} por página
+              <strong className="text-foreground">{total.toLocaleString("es-CO")}</strong> contactos · Página {page} de {totalPages} · {limit} por página
             </p>
             <div className="flex gap-2">
               <Button
@@ -1081,7 +1093,7 @@ export function Clients() {
                 size="sm"
                 onClick={() => setSearchParams({ page: String(Math.max(1, page - 1)), limit: String(limit), ...(sortBy && { sortBy }), ...(sortOrder && { sortOrder }) })}
                 disabled={page === 1}
-                className="hover:bg-muted transition-colors"
+                className="rounded-full px-4 font-semibold hover:bg-muted transition-colors"
               >
                 Anterior
               </Button>
@@ -1090,7 +1102,7 @@ export function Clients() {
                 size="sm"
                 onClick={() => setSearchParams({ page: String(Math.min(totalPages, page + 1)), limit: String(limit), ...(sortBy && { sortBy }), ...(sortOrder && { sortOrder }) })}
                 disabled={page === totalPages}
-                className="hover:bg-muted transition-colors"
+                className="rounded-full px-4 font-semibold hover:bg-muted transition-colors"
               >
                 Siguiente
               </Button>
@@ -1504,7 +1516,7 @@ function KanbanFieldMenu({
               aria-checked={isVisible}
               aria-label={`Mostrar ${option}`}
               onClick={(e) => { e.preventDefault(); onToggleColumn(activeField, option, !isVisible); }}
-              className={`relative w-8 h-[18px] rounded-full transition-colors ${isVisible ? "bg-emerald-500" : "bg-gray-300 dark:bg-gray-600"}`}
+              className={`relative w-8 h-[18px] rounded-full transition-colors ${isVisible ? "bg-brand-600" : "bg-gray-300 dark:bg-gray-600"}`}
             >
               <span className={`absolute top-[2px] left-[2px] w-[14px] h-[14px] rounded-full bg-white shadow transition-transform ${isVisible ? "translate-x-[14px]" : ""}`} />
             </button>
@@ -1526,7 +1538,7 @@ function KanbanFieldMenu({
           <button
             onClick={() => onSelectField(f.key)}
             className={`w-full px-3 py-2 text-sm text-left transition-colors flex items-center justify-between ${
-              activeField === f.key ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400 font-medium" : "text-foreground hover:bg-muted"
+              activeField === f.key ? "bg-brand-50 text-brand-700 dark:bg-brand-700/30 dark:text-brand-100 font-medium" : "text-foreground hover:bg-muted"
             }`}
           >
             <span>{f.label}</span>
@@ -1546,8 +1558,11 @@ function KanbanFieldMenu({
   );
 }
 
+/** Celda vacía: un guion tenue. */
+const DASH = <span className="text-muted-foreground/50">—</span>;
+
 function StatusBadge({ status }: { status: string | null }) {
-  if (!status) return <span className="text-muted-foreground">—</span>;
+  if (!status) return DASH;
 
   const colors: Record<string, string> = {
     active: "bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-300",
@@ -1556,7 +1571,7 @@ function StatusBadge({ status }: { status: string | null }) {
   };
 
   return (
-    <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${colors[status] || "bg-muted text-muted-foreground"}`}>
+    <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${colors[status] || "bg-brand-50 text-brand-700 dark:bg-brand-700/30 dark:text-brand-100"}`}>
       {status}
     </span>
   );
