@@ -76,9 +76,6 @@ export function EditRecordModal({ tenantId, client, onClose, onUpdated }: Props)
       for (const f of usable) {
         initial[f.fieldKey] = initialValue(f, client);
       }
-      // El indicativo se edita junto al teléfono aunque el campo no esté en la lista de campos.
-      initial.countryCode = client.countryCode ?? "";
-      initial.phone = client.phone ?? "";
       setFormData(initial);
     }).catch(() => {}).finally(() => setLoading(false));
   }, [tenantId, client]);
@@ -89,10 +86,6 @@ export function EditRecordModal({ tenantId, client, onClose, onUpdated }: Props)
 
   async function handleSubmit(e?: React.FormEvent) {
     e?.preventDefault();
-    if (formData.phone?.trim() && !formData.countryCode?.trim()) {
-      setError("Elige el indicativo del país del teléfono.");
-      return;
-    }
     setSaving(true);
     setError("");
     try {
@@ -106,8 +99,6 @@ export function EditRecordModal({ tenantId, client, onClose, onUpdated }: Props)
             payload.tags = trimmed ? trimmed.split(",").map((t) => t.trim()).filter(Boolean) : [];
           } else if (key === "score") {
             payload.score = trimmed ? Number(trimmed) : 0;
-          } else if (key === "countryCode" && !formData.phone?.trim()) {
-            payload.countryCode = "";
           } else {
             payload[SYSTEM_PAYLOAD_KEYS[key]] = trimmed;
           }

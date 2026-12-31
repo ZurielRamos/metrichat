@@ -3,7 +3,6 @@ import { Plus, UserPlus } from "lucide-react";
 import { createClient, getCustomFields } from "@/services/api";
 import type { CustomField } from "@/services/api";
 import { ATTRIBUTION_FIELD_KEYS } from "@/lib/attribution-fields";
-import { DEFAULT_CONTACT_COUNTRY_CODE } from "@/lib/phoneCountries";
 import { RecordFormModal } from "./RecordFormModal";
 
 interface Props {
@@ -51,8 +50,6 @@ export function NewRecordModal({ tenantId, onClose, onCreated }: Props) {
         if (f.defaultValue) defaults[f.fieldKey] = f.defaultValue;
       }
       if (!defaults.status) defaults.status = "lead";
-      // Indicativo propuesto para el teléfono; se puede cambiar en el selector.
-      if (!defaults.countryCode) defaults.countryCode = DEFAULT_CONTACT_COUNTRY_CODE;
       setFormData(defaults);
     }).catch(() => {}).finally(() => setLoading(false));
   }, [tenantId]);
@@ -63,14 +60,9 @@ export function NewRecordModal({ tenantId, onClose, onCreated }: Props) {
 
   async function handleSubmit(e?: React.FormEvent) {
     e?.preventDefault();
-    // El indicativo propuesto no cuenta como dato si no hay teléfono.
-    const hasData = Object.entries(formData).some(([k, v]) => v.trim() && !(k === "countryCode" && !formData.phone?.trim()));
+    const hasData = Object.values(formData).some((v) => v.trim());
     if (!hasData) {
       setError("Ingresa al menos un campo para crear el registro.");
-      return;
-    }
-    if (formData.phone?.trim() && !formData.countryCode?.trim()) {
-      setError("Elige el indicativo del país del teléfono.");
       return;
     }
     setSaving(true);
@@ -81,7 +73,6 @@ export function NewRecordModal({ tenantId, onClose, onCreated }: Props) {
 
       for (const [key, val] of Object.entries(formData)) {
         if (!val.trim()) continue;
-        if (key === "countryCode" && !formData.phone?.trim()) continue;
         if (SYSTEM_PAYLOAD_KEYS[key]) {
           if (key === "tags") {
             payload.tags = val.split(",").map((t) => t.trim()).filter(Boolean);
