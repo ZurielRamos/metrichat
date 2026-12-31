@@ -77,23 +77,22 @@ export function RecordFormModal({
         className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-2xl"
       >
         {/* Encabezado */}
-        <div className="relative shrink-0 overflow-hidden bg-gradient-to-br from-brand-800 to-brand-900 px-6 py-5 text-white">
-          <span className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-accent-400/20 blur-3xl" />
-          <div className="relative flex items-center justify-between gap-4">
+        <div className="shrink-0 border-b border-border px-6 py-5">
+          <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-accent-400 text-brand-900 shadow-lg shadow-accent-500/30">
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400">
                 <Icon className="h-5 w-5" />
               </span>
               <div>
-                <h3 id={`${formId}-titulo`} className="text-xl font-extrabold tracking-tight">{title}</h3>
-                <p className="mt-0.5 text-sm text-brand-200">{subtitle}</p>
+                <h3 id={`${formId}-titulo`} className="text-xl font-extrabold tracking-tight text-foreground">{title}</h3>
+                <p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p>
               </div>
             </div>
             <button
               type="button"
               onClick={onClose}
               title="Cerrar"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white/80 transition-colors hover:bg-white/20 hover:text-white"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               <X className="h-4 w-4" />
             </button>

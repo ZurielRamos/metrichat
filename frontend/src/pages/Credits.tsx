@@ -253,15 +253,19 @@ export function Credits() {
 
         {/* Saldo */}
         <div className="mt-6 grid gap-4 lg:grid-cols-[340px_1fr]">
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-800 to-brand-900 p-6 text-white shadow-xl shadow-brand-800/30">
-            <Coins className="absolute -right-4 -top-4 h-28 w-28 text-white/5" />
-            <p className="text-sm text-brand-200">Créditos disponibles</p>
-            <p className="mt-1 text-5xl font-extrabold tracking-tight">{balance ? formatCredits(balance.available) : "—"}</p>
+          <div className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+            <p className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400">
+                <Coins className="h-3.5 w-3.5" />
+              </span>
+              Créditos disponibles
+            </p>
+            <p className="mt-3 text-5xl font-extrabold tracking-tight text-foreground">{balance ? formatCredits(balance.available) : "—"}</p>
             {balance && balance.reserved > 0 && (
-              <p className="mt-2 text-xs text-brand-200">+ {formatCredits(balance.reserved)} reservados para campañas en curso</p>
+              <p className="mt-2 text-xs text-muted-foreground">+ {formatCredits(balance.reserved)} reservados para campañas en curso</p>
             )}
-            <p className="mt-4 text-xs text-brand-300">
-              Consumidos en el período: <strong className="text-white">{usage ? formatCredits(usage.consumed) : "—"}</strong>
+            <p className="mt-4 text-xs text-muted-foreground">
+              Consumidos en el período: <strong className="text-foreground">{usage ? formatCredits(usage.consumed) : "—"}</strong>
             </p>
           </div>
           <div className="rounded-3xl border border-border bg-card p-5">

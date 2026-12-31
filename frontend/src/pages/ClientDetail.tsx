@@ -354,13 +354,11 @@ export function ClientDetail() {
         ) : client ? (
           <>
             {/* Encabezado del contacto */}
-            <section className="relative mt-4 overflow-hidden rounded-3xl bg-gradient-to-br from-brand-800 to-brand-900 p-6 text-white shadow-2xl shadow-brand-800/30 sm:p-8">
-              <span className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-accent-400/20 blur-3xl" />
-              <span className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-brand-500/30 blur-3xl" />
+            <section className="relative mt-4 overflow-hidden rounded-3xl border border-border bg-card p-6 shadow-sm sm:p-8">
               <div className="relative flex flex-wrap items-start justify-between gap-6">
                 <div className="flex min-w-0 items-center gap-5">
                   <div
-                    className={`relative flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-white/10 text-4xl font-extrabold text-white ring-4 ${client.hasAdTracking ? "ring-accent-400" : "ring-white/15"}`}
+                    className={`relative flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-brand-100 text-4xl font-extrabold text-brand-700 ring-4 dark:bg-brand-700/40 dark:text-brand-100 ${client.hasAdTracking ? "ring-accent-400" : "ring-brand-50 dark:ring-white/5"}`}
                     title={client.hasAdTracking ? "Llegó desde un anuncio" : undefined}
                   >
                     {client.avatarUrl ? (
@@ -369,32 +367,32 @@ export function ClientDetail() {
                       (client.firstName?.[0] || client.email?.[0] || "?").toUpperCase()
                     )}
                     {adPlatform && (
-                      <span className="absolute -bottom-0.5 -right-0.5 flex h-7 w-7 items-center justify-center rounded-full border-2 border-brand-900 bg-white shadow-sm">
+                      <span className="absolute -bottom-0.5 -right-0.5 flex h-7 w-7 items-center justify-center rounded-full border-2 border-card bg-white shadow-sm">
                         <AdPlatformIcon platform={adPlatform} />
                       </span>
                     )}
                   </div>
                   <div className="min-w-0">
-                    <span className="inline-block rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-accent-300">Contacto</span>
-                    <h1 className="mt-2 truncate text-3xl font-extrabold tracking-tight">{fullName}</h1>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-brand-200">
+                    <span className="inline-block rounded-full bg-accent-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-accent-700 dark:bg-accent-500/15 dark:text-accent-300">Contacto</span>
+                    <h1 className="mt-2 truncate text-3xl font-extrabold tracking-tight text-foreground">{fullName}</h1>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
                       <span className="inline-flex items-center gap-1.5">
-                        <Mail className="h-4 w-4 text-accent-400" /> {client.email || "Sin email"}
+                        <Mail className="h-4 w-4 text-accent-600" /> {client.email || "Sin email"}
                       </span>
                       {phoneLabel && (
                         <span className="inline-flex items-center gap-1.5">
-                          <Phone className="h-4 w-4 text-accent-400" /> {phoneLabel}
+                          <Phone className="h-4 w-4 text-accent-600" /> {phoneLabel}
                         </span>
                       )}
                     </div>
                     <div className="mt-3 flex flex-wrap items-center gap-1.5">
                       <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold ${status.bg} ${status.text}`}>{status.label}</span>
                       {(client.tags ?? []).slice(0, 6).map((tag) => (
-                        <span key={tag} className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-medium text-white">
-                          <Tag className="h-3 w-3 text-accent-400" /> {tag}
+                        <span key={tag} className="inline-flex items-center gap-1 rounded-full bg-accent-50 px-2.5 py-0.5 text-xs font-semibold text-accent-700 dark:bg-accent-500/15 dark:text-accent-300">
+                          <Tag className="h-3 w-3" /> {tag}
                         </span>
                       ))}
-                      {(client.tags?.length ?? 0) > 6 && <span className="text-xs text-brand-200">+{client.tags!.length - 6}</span>}
+                      {(client.tags?.length ?? 0) > 6 && <span className="text-xs text-muted-foreground">+{client.tags!.length - 6}</span>}
                     </div>
                   </div>
                 </div>
@@ -420,11 +418,11 @@ export function ClientDetail() {
                   { label: "Eventos de conversión", value: contactEventsLoading ? "…" : String(contactEvents.length), icon: Zap },
                   { label: "Último contacto", value: client.lastContactAt ? fmtShortDate(client.lastContactAt) : "—", icon: Clock },
                 ].map((s) => (
-                  <div key={s.label} className="rounded-2xl border border-white/10 bg-white/[0.06] p-4">
-                    <p className="flex items-center gap-1.5 text-xs text-brand-200">
-                      <s.icon className="h-3.5 w-3.5 text-accent-400" /> {s.label}
+                  <div key={s.label} className="rounded-2xl border border-border bg-muted/40 p-4">
+                    <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <s.icon className="h-3.5 w-3.5 text-accent-600" /> {s.label}
                     </p>
-                    <p className="mt-1 text-2xl font-extrabold">{s.value}</p>
+                    <p className="mt-1 text-2xl font-extrabold text-foreground">{s.value}</p>
                   </div>
                 ))}
               </div>
@@ -956,7 +954,7 @@ function HeroButton({ icon: Icon, label, onClick }: { icon: React.ElementType; l
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20"
+      className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2.5 text-sm font-semibold text-foreground shadow-sm transition hover:border-brand-300 hover:bg-muted"
     >
       <Icon className="h-4 w-4" /> {label}
     </button>
