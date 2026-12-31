@@ -127,7 +127,7 @@ export class CreditPackagesService implements OnModuleInit {
       title: `Metri.chat: ${pkg.name}`,
       amountCop,
       payerEmail: user.email,
-      backUrl: `${base}/${tenant.slug}/plan?pago=creditos`,
+      backUrl: `${base}/${tenant.slug}/creditos?pago=creditos`,
       notificationUrl: apiBase.startsWith('https://') ? `${apiBase}/payments/mercadopago/webhook` : null,
     });
     await this.purchases.update(purchase.id, { mpPreferenceId: pref.id });

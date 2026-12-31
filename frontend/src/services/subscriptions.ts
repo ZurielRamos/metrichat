@@ -146,17 +146,5 @@ export interface SubscriptionHistory {
 }
 export const getSubscriptionHistory = (tenantId: string) => api.get<SubscriptionHistory>(`/tenants/${tenantId}/subscription/history`).then((r) => r.data);
 
-export interface CreditMovement {
-  id: string;
-  type: 'grant' | 'purchase' | 'consume' | 'refund' | 'expire' | 'adjustment';
-  amount: number;
-  balanceAfter: number;
-  source: string | null;
-  description: string | null;
-  createdAt: string;
-}
-export const getCreditMovements = (tenantId: string, offset = 0, limit = 20) =>
-  api.get<{ data: CreditMovement[]; total: number }>(`/tenants/${tenantId}/billing/transactions`, { params: { limit, offset } }).then((r) => r.data);
-
 export const verifyPayment = (tenantId: string, paymentId: string) =>
   api.post<SubscriptionState>(`/tenants/${tenantId}/subscription/verify`, { paymentId }).then((r) => r.data);

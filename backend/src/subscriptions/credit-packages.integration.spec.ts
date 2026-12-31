@@ -67,7 +67,7 @@ suite('Paquetes de créditos (PostgreSQL real)', () => {
     const out = await svc.startCheckout(tenantId, pkg.id, { id: UID, email: 'ana@go.co' });
     expect(out).toMatchObject({ amountCop: 200000, totalUsd: 50 });
     expect(mp.createPreference.mock.calls[0][0]).toMatchObject({
-      externalReference: `${PACKAGE_REF_PREFIX}${out.purchaseId}`, amountCop: 200000, backUrl: 'https://crm.test/go-solar/plan?pago=creditos',
+      externalReference: `${PACKAGE_REF_PREFIX}${out.purchaseId}`, amountCop: 200000, backUrl: 'https://crm.test/go-solar/creditos?pago=creditos',
     });
     expect(await svc.applyPayment(approved(out.purchaseId, 200000) as any)).toMatchObject({ status: 'paid' });
     const detail = await billing.getBalanceDetail(tenantId);

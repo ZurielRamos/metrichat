@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { User, LogOut, Settings2, Coins, Users, Sun, Moon, Monitor } from "lucide-react";
+import { User, LogOut, Settings2, Coins, CreditCard, Users, Sun, Moon, Monitor } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme, type ThemePreference } from "@/context/ThemeContext";
 import { api } from "@/services/api";
@@ -121,11 +121,19 @@ export function UserMenu() {
 
             {/* Credits */}
             {isOnTenant && credits !== null && (
-              <div className="px-4 py-2.5 border-b border-border flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  navigate(`/${slug}/creditos`);
+                }}
+                className="w-full px-4 py-2.5 border-b border-border flex items-center gap-2 text-left hover:bg-muted transition-colors"
+              >
                 <Coins className="h-4 w-4 text-amber-500" />
-                <span className="text-sm font-medium text-foreground">{credits.toLocaleString()}</span>
+                <span className="text-sm font-medium text-foreground">{Math.round(credits).toLocaleString("es-CO")}</span>
                 <span className="text-xs text-muted-foreground">créditos</span>
-              </div>
+                <span className="ml-auto text-xs font-medium text-brand-600 dark:text-brand-300">Ver consumo</span>
+              </button>
             )}
 
             {/* Options */}
@@ -140,6 +148,30 @@ export function UserMenu() {
                 <User className="h-4 w-4 text-muted-foreground" />
                 Perfil
               </button>
+              {isOnTenant && (
+                <button
+                  onClick={() => {
+                    setOpen(false);
+                    navigate(`/${slug}/plan`);
+                  }}
+                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors"
+                >
+                  <CreditCard className="h-4 w-4 text-muted-foreground" />
+                  Plan y pagos
+                </button>
+              )}
+              {isOnTenant && (
+                <button
+                  onClick={() => {
+                    setOpen(false);
+                    navigate(`/${slug}/creditos`);
+                  }}
+                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors"
+                >
+                  <Coins className="h-4 w-4 text-muted-foreground" />
+                  Créditos y consumo
+                </button>
+              )}
               {isOnTenant && (currentRole?.role === "owner" || currentRole?.role === "admin" || isAdmin) && (
                 <button
                   onClick={() => {

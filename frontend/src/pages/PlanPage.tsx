@@ -1,12 +1,11 @@
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { useEffect, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Check, CheckCircle2, Clock, Coins, Loader2, Sparkles, Users, XCircle } from "lucide-react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Clock, Coins, Loader2, Sparkles, Users, XCircle } from "lucide-react";
 import { PlanOverview } from "@/components/plan/PlanOverview";
 import { PlanHistory } from "@/components/plan/PlanHistory";
-import { buyCreditPackage, formatCredits, getCredits, verifyCreditPayment, type CreditsOverview } from "@/services/credits";
+import { formatCredits, getCredits, verifyCreditPayment, type CreditsOverview } from "@/services/credits";
 import { useAuth } from "@/context/AuthContext";
-import { salesWhatsappUrl } from "@/services/signup";
 import {
   BILLING_PERIODS,
   PERIOD_LABELS,
@@ -45,7 +44,6 @@ export function PlanPage() {
   const [returnState, setReturnState] = useState<ReturnState>(null);
   const [returnKind, setReturnKind] = useState<"plan" | "creditos">("plan");
   const [credits, setCredits] = useState<CreditsOverview | null>(null);
-  const [buying, setBuying] = useState<string | null>(null);
   const [history, setHistory] = useState<SubscriptionHistory | null>(null);
   // Con plan vigente se muestra el resumen; "choosing" abre el selector para renovar o cambiar.
   const [choosing, setChoosing] = useState(false);
@@ -133,16 +131,6 @@ export function PlanPage() {
       .finally(clear);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tenantId]);
-
-  async function buyPackage(packageId: string) {
-    setBuying(packageId);
-    try {
-      const { checkoutUrl } = await buyCreditPackage(tenantId, packageId);
-      window.location.assign(checkoutUrl);
-    } catch {
-      setBuying(null); // el interceptor ya mostró el motivo
-    }
-  }
 
   async function stopRenewal() {
     setCancellingRenewal(true);
@@ -400,75 +388,32 @@ export function PlanPage() {
         </>
         )}
 
-        {/* Créditos: solo con un plan vigente */}
+        {/* Créditos: el detalle y las recargas están en /creditos */}
         {showOverview && credits && (
-          <section className="mt-10" aria-labelledby="creditos-titulo">
-            <h2 id="creditos-titulo" className="flex items-center gap-2 text-lg font-bold text-foreground">
-              <Coins className="h-5 w-5 text-brand-600" /> Créditos de tu cuenta
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Tienes {formatCredits(credits.balance.available)} créditos. Se gastan en este orden:
-            </p>
-            <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              {credits.balance.byType.map((t, i) => (
-                <div key={t.key} className="rounded-xl border border-border bg-card p-3">
-                  <p className="text-xs text-muted-foreground">
-                    {i + 1}. {t.name}
-                  </p>
-                  <p className="mt-1 text-lg font-bold text-foreground">{formatCredits(t.amount)}</p>
-                  <p className="text-[11px] text-muted-foreground">
-                    {t.renewsMonthly ? "Se renuevan cada mes" : t.expiresWithPlan ? "Vencen al terminar la prueba o el plan" : "Se mantienen de un mes a otro"}
-                    {t.nextExpiry ? ` · vencen el ${fmtDate(t.nextExpiry)}` : ""}
-                  </p>
-                </div>
-              ))}
-              {credits.balance.byType.length === 0 && <p className="text-sm text-muted-foreground">Aún no tienes créditos.</p>}
-            </div>
-
-            {credits.packages.length > 0 && (
-              <>
-                <h3 className="mt-8 text-base font-semibold text-foreground">Recarga créditos adicionales</h3>
-                <p className="mt-1 text-sm text-muted-foreground">No vencen al final del mes: se mantienen mientras tu cuenta esté activa.</p>
-                <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                  {credits.packages.map((p) => (
-                    <div key={p.id} className="flex flex-col rounded-xl border border-border bg-card p-4">
-                      <p className="text-sm font-semibold text-foreground">{p.name}</p>
-                      <p className="mt-1 text-2xl font-extrabold text-foreground">{formatUsd(p.priceUsd)}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {p.name.includes(formatCredits(p.credits)) ? "" : `${formatCredits(p.credits)} créditos · `}
-                        {formatUsd(Math.round((p.priceUsd / p.credits) * 100000) / 100)} por cada 1.000
-                      </p>
-                      {!canBuy ? null : credits.paymentsEnabled ? (
-                        <button
-                          type="button"
-                          onClick={() => buyPackage(p.id)}
-                          disabled={!!buying}
-                          className="mt-4 flex items-center justify-center gap-2 rounded-lg bg-[#009ee3] px-3 py-2 text-sm font-semibold text-white hover:bg-[#008ccb] disabled:opacity-60"
-                        >
-                          {buying === p.id && <Loader2 className="h-4 w-4 animate-spin" />} Comprar
-                        </button>
-                      ) : (
-                        <a
-                          href={salesWhatsappUrl(`Hola, quiero recargar ${p.name} para la cuenta ${membership?.tenant.name ?? slug}.`)}
-                          target="_blank"
-                          rel="noopener"
-                          className="mt-4 rounded-lg border border-brand-600 px-3 py-2 text-center text-sm font-semibold text-brand-700 hover:bg-brand-50 dark:text-brand-100 dark:hover:bg-brand-700/30"
-                        >
-                          Pedir por WhatsApp
-                        </a>
-                      )}
-                    </div>
-                  ))}
-                </div>
-                {!canBuy && <p className="mt-2 text-xs text-muted-foreground">Solo el propietario o un administrador puede comprar créditos.</p>}
-              </>
-            )}
-          </section>
+          <Link
+            to={`/${slug}/creditos`}
+            className="group mt-10 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5 transition hover:border-brand-300 hover:shadow-lg"
+          >
+            <span className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400">
+                <Coins className="h-5 w-5" />
+              </span>
+              <span>
+                <span className="block text-base font-semibold text-foreground">Créditos de tu cuenta</span>
+                <span className="block text-sm text-muted-foreground">
+                  Tienes {formatCredits(credits.balance.available)} créditos disponibles. Mira en qué se gastan y recarga más.
+                </span>
+              </span>
+            </span>
+            <span className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 group-hover:underline dark:text-brand-200">
+              Ver consumo y recargar <ArrowRight className="h-4 w-4" />
+            </span>
+          </Link>
         )}
 
         {showOverview && (
           <div className="mx-auto mt-10 max-w-6xl">
-            <PlanHistory tenantId={tenantId} history={history} />
+            <PlanHistory history={history} />
           </div>
         )}
       </div>

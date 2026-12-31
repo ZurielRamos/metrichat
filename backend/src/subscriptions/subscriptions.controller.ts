@@ -10,6 +10,7 @@ import { CreditPackagesService, type PackageInput } from './credit-packages.serv
 import { AutoRenewalService } from './auto-renewal.service';
 import { BillingService } from '../billing/billing.service';
 import type { CreditType } from '../billing/entities';
+import { parseKind, parsePage, parseRange } from '../billing/credit-usage';
 import type { PeriodDiscounts } from './subscription-pricing';
 
 /** Configuración de planes y descuentos (superadmin). */
@@ -227,6 +228,29 @@ export class TenantCreditsController {
   @Get()
   overview(@Param('tenantId', ParseUUIDPipe) tenantId: string) {
     return this.packages.overview(tenantId);
+  }
+
+  /** Movimientos de créditos de la cuenta con filtros (tipo, origen y fechas). */
+  @Get('movements')
+  movements(
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
+    @Query('kind') kind?: string,
+    @Query('source') source?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('limit') limit?: string,
+    @Query('offset') offset?: string,
+  ) {
+    const range = parseRange(from, to);
+    const page = parsePage(limit, offset);
+    const src = String(source ?? '').trim().slice(0, 50) || null;
+    return this.billing.listMovements(tenantId, { kind: parseKind(kind), source: src, ...range, ...page });
+  }
+
+  /** Resumen del consumo en un rango: total, por origen y por día. */
+  @Get('usage')
+  usage(@Param('tenantId', ParseUUIDPipe) tenantId: string, @Query('from') from?: string, @Query('to') to?: string) {
+    return this.billing.usageSummary(tenantId, parseRange(from, to));
   }
 
   @Post('checkout')

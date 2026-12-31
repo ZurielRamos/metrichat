@@ -55,3 +55,39 @@ export const verifyCreditPayment = (tenantId: string, paymentId: string) =>
   api.post<CreditsOverview & { result: { status: string } }>(`/tenants/${tenantId}/credits/verify`, { paymentId }).then((r) => r.data);
 
 export const formatCredits = (n: number) => Math.round(n).toLocaleString('es-CO');
+
+// ── Consumo y movimientos ──
+export type MovementKind = 'all' | 'consumo' | 'entrada' | 'vencimiento';
+export interface CreditMovementRow {
+  id: string;
+  type: 'grant' | 'purchase' | 'consume' | 'refund' | 'expire' | 'adjustment';
+  amount: number;
+  balanceAfter: number;
+  source: string | null;
+  sourceLabel: string;
+  description: string | null;
+  referenceId: string | null;
+  createdAt: string;
+}
+export interface CreditUsage {
+  from: string;
+  to: string;
+  consumed: number;
+  operations: number;
+  received: number;
+  expired: number;
+  bySource: { source: string; label: string; credits: number; count: number }[];
+  /** Días con consumo (YYYY-MM-DD, hora de Colombia). */
+  byDay: { day: string; credits: number }[];
+}
+export const getCreditUsage = (tenantId: string, from: Date, to: Date) =>
+  api.get<CreditUsage>(`/tenants/${tenantId}/credits/usage`, { params: { from: from.toISOString(), to: to.toISOString() } }).then((r) => r.data);
+export const listCreditMovements = (
+  tenantId: string,
+  q: { kind: MovementKind; source: string | null; from: Date; to: Date; offset: number; limit?: number },
+) =>
+  api
+    .get<{ data: CreditMovementRow[]; total: number }>(`/tenants/${tenantId}/credits/movements`, {
+      params: { kind: q.kind, source: q.source || undefined, from: q.from.toISOString(), to: q.to.toISOString(), offset: q.offset, limit: q.limit ?? 25 },
+    })
+    .then((r) => r.data);

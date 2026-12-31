@@ -35,6 +35,7 @@ import {
   txn,
 } from './credit-ledger';
 import { CreatePlanDto, RechargeDto, ConsumeCreditsDto } from './dto';
+import { KIND_TYPES, USAGE_TIMEZONE, sourceLabel, type MovementKind } from './credit-usage';
 
 @Injectable()
 export class BillingService implements OnModuleInit {
@@ -574,6 +575,102 @@ export class BillingService implements OnModuleInit {
       skip: options?.offset ?? 0,
     });
     return { data, total };
+  }
+
+  // ─── CONSUMO DE LA CUENTA ───────────────────────────
+
+  private async costLabels(): Promise<Map<string, string>> {
+    const costs = await this.costRepo.find({ select: { action: true, label: true } });
+    return new Map(costs.filter((c) => !c.action.startsWith('__')).map((c) => [c.action, c.label]));
+  }
+
+  /**
+   * Movimientos de créditos de la cuenta en un rango, con filtros por tipo y origen. Se omiten
+   * los movimientos de 0 créditos (reservas de campañas: el cobro real llega al liquidarlas).
+   */
+  async listMovements(
+    tenantId: string,
+    q: { kind: MovementKind; source?: string | null; from: Date; to: Date; limit: number; offset: number },
+  ) {
+    const qb = this.transactionRepo
+      .createQueryBuilder('t')
+      .where('t.tenant_id = :tenantId', { tenantId })
+      .andWhere('t.amount <> 0')
+      .andWhere(`t.created_at >= (:from::timestamptz AT TIME ZONE 'UTC') AND t.created_at < (:to::timestamptz AT TIME ZONE 'UTC')`, {
+        from: q.from.toISOString(),
+        to: q.to.toISOString(),
+      });
+    if (q.kind !== 'all') qb.andWhere('t.type IN (:...types)', { types: KIND_TYPES[q.kind] });
+    if (q.source) qb.andWhere('t.source = :source', { source: q.source });
+    const [rows, total] = await qb.orderBy('t.created_at', 'DESC').addOrderBy('t.id', 'DESC').take(q.limit).skip(q.offset).getManyAndCount();
+    const labels = await this.costLabels();
+    return {
+      total,
+      data: rows.map((t) => ({
+        id: t.id,
+        type: t.type,
+        amount: t.amount,
+        balanceAfter: t.balanceAfter,
+        source: t.source,
+        sourceLabel: sourceLabel(t.source, labels),
+        description: t.description,
+        referenceId: t.referenceId,
+        createdAt: t.createdAt,
+      })),
+    };
+  }
+
+  /**
+   * Resumen del consumo en un rango: total neto (consumos menos devoluciones), por origen y por
+   * día (en hora de Colombia), y lo que entró y venció.
+   */
+  async usageSummary(tenantId: string, range: { from: Date; to: Date }) {
+    const params = [tenantId, range.from.toISOString(), range.to.toISOString()];
+    const inRange = `tenant_id = $1 AND created_at >= ($2::timestamptz AT TIME ZONE 'UTC') AND created_at < ($3::timestamptz AT TIME ZONE 'UTC')`;
+    const [bySourceRows, byDayRows, totalsRows] = await Promise.all([
+      this.dataSource.query(
+        `SELECT source,
+                SUM(-amount)::float AS credits,
+                COUNT(*) FILTER (WHERE type = 'consume')::int AS count
+           FROM credit_transactions
+          WHERE ${inRange} AND type IN ('consume', 'refund') AND amount <> 0
+          GROUP BY source`,
+        params,
+      ),
+      this.dataSource.query(
+        `SELECT to_char(date_trunc('day', (created_at AT TIME ZONE 'UTC') AT TIME ZONE '${USAGE_TIMEZONE}'), 'YYYY-MM-DD') AS day,
+                SUM(-amount)::float AS credits
+           FROM credit_transactions
+          WHERE ${inRange} AND type IN ('consume', 'refund') AND amount <> 0
+          GROUP BY 1 ORDER BY 1`,
+        params,
+      ),
+      this.dataSource.query(
+        `SELECT COALESCE(SUM(amount) FILTER (WHERE type IN ('grant', 'purchase', 'adjustment') AND amount > 0), 0)::float AS received,
+                COALESCE(SUM(-amount) FILTER (WHERE type = 'expire'), 0)::float AS expired
+           FROM credit_transactions
+          WHERE ${inRange}`,
+        params,
+      ),
+    ]);
+    const labels = await this.costLabels();
+    const round = (n: number) => Math.round(n * 10000) / 10000;
+    const bySource = (bySourceRows as Array<{ source: string | null; credits: number; count: number }>)
+      .map((r) => ({ source: r.source ?? '', label: sourceLabel(r.source, labels), credits: round(r.credits), count: r.count }))
+      .filter((r) => r.credits !== 0 || r.count > 0)
+      .sort((a, b) => b.credits - a.credits);
+    const consumed = round(bySource.reduce((s, r) => s + r.credits, 0));
+    return {
+      from: range.from,
+      to: range.to,
+      timezone: USAGE_TIMEZONE,
+      consumed,
+      operations: bySource.reduce((s, r) => s + r.count, 0),
+      received: round(totalsRows[0]?.received ?? 0),
+      expired: round(totalsRows[0]?.expired ?? 0),
+      bySource,
+      byDay: (byDayRows as Array<{ day: string; credits: number }>).map((r) => ({ day: r.day, credits: round(r.credits) })),
+    };
   }
 
   // ─── COSTOS ─────────────────────────────────────────
