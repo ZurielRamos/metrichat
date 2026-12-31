@@ -24,6 +24,7 @@ import { getClient } from "@/services/api";
 import type { ClientRecord } from "@/services/api";
 import { chatApi } from "@/pages/comunicaciones/chat/api";
 import type { Message } from "@/pages/comunicaciones/chat/types";
+import { fullPhoneDigits } from "@/lib/phone";
 
 export interface ContactInfoModalProps {
   open: boolean;
@@ -146,7 +147,7 @@ export function ContactInfoModal({
 
   if (!open) return null;
 
-  const phone = record?.phone || (contactId && !contactId.includes(".") ? contactId : null);
+  const phone = fullPhoneDigits(record) || (contactId && !contactId.includes(".") ? contactId : null);
   const documentLabel = record?.documentType
     ? DOCUMENT_TYPE_LABELS[record.documentType] || record.documentType
     : null;

@@ -50,9 +50,10 @@ export async function createEtlIndexes(dataSource: DataSource): Promise<void> {
     `);
 
     // === RESTRICCIÓN DE UNICIDAD (anti-duplicados) ===
-    // Un contacto por (tenant, teléfono). Índice parcial sobre la forma
-    // normalizada (LOWER/TRIM) para que coincida con el ON CONFLICT del LOAD
-    // del ETL y con el find-or-create de chats.
+    // Un contacto por (tenant, número completo). El número completo es el indicativo
+    // (`country_code`) seguido del número nacional (`phone`), solo dígitos. Índice parcial
+    // para que coincida con el ON CONFLICT del LOAD del ETL y con el find-or-create de chats.
+    // La migración 017 reemplaza el índice anterior (que solo miraba `phone`) antes de que esto corra.
     //
     // Nota: NO se aplica unicidad por email a propósito. Una misma persona puede
     // tener dos contactos con el mismo email pero teléfonos distintos (p. ej.
@@ -63,7 +64,10 @@ export async function createEtlIndexes(dataSource: DataSource): Promise<void> {
     // (tenant_id, LOWER(TRIM(phone))) o la creación fallará. Ya fue depurada.
     await queryRunner.query(`
       CREATE UNIQUE INDEX IF NOT EXISTS uq_clients_tenant_phone
-      ON clients (tenant_id, LOWER(TRIM(phone)))
+      ON clients (
+        tenant_id,
+        (regexp_replace(COALESCE(country_code, ''), '\\D', '', 'g') || regexp_replace(phone, '\\D', '', 'g'))
+      )
       WHERE phone IS NOT NULL AND phone <> ''
     `);
   } finally {

@@ -25,6 +25,7 @@ import {
   type RecordFilter,
 } from './record-filters';
 import { PhoneValidator } from '../etl/validators/phone.validator';
+import { fullPhoneDigits, normalizeCountryCode, resolveContactPhone, resolveImportedPhone, splitFullDigits, sqlFullPhone } from '../common/phone.util';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -67,12 +68,15 @@ export class RecordsService {
   private readonly BOOLEAN_COLUMNS = new Set(['optInWhatsapp', 'optInEmail']);
   private readonly UUID_COLUMNS = new Set(['id', 'assignedTo']);
 
-  async createRecord(data: { tenantId: string; firstName?: string; lastName?: string; phone?: string; email?: string; status?: string; channelSource?: string; source?: string; attribution?: AttributionInput; tags?: string[]; customData?: Record<string, any> }): Promise<ClientRecord> {
+  async createRecord(data: { tenantId: string; firstName?: string; lastName?: string; phone?: string; countryCode?: string; email?: string; status?: string; channelSource?: string; source?: string; attribution?: AttributionInput; tags?: string[]; customData?: Record<string, any> }): Promise<ClientRecord> {
+    // Con teléfono, el indicativo es obligatorio: se valida y se guarda separado del número.
+    const contactPhone = resolveContactPhone({ phone: data.phone, countryCode: data.countryCode });
     const record = this.recordRepository.create({
       tenantId: data.tenantId,
       firstName: data.firstName || null,
       lastName: data.lastName || null,
-      phone: data.phone || null,
+      phone: contactPhone.phone,
+      countryCode: contactPhone.countryCode,
       email: data.email || null,
       status: data.status || 'lead',
       channelSource: data.channelSource || 'manual',
@@ -89,11 +93,11 @@ export class RecordsService {
     } catch (err: any) {
       // 23505 = unique_violation. Puede ocurrir por el teléfono duplicado dentro del tenant.
       if (err?.code === '23505' && err?.constraint === 'uq_clients_tenant_phone') {
-        const existing = data.phone
+        const existing = contactPhone.phone
           ? await this.recordRepository
               .createQueryBuilder('c')
               .where('c.tenant_id = :tenantId', { tenantId: data.tenantId })
-              .andWhere('lower(TRIM(BOTH FROM c.phone)) = lower(TRIM(BOTH FROM :phone))', { phone: data.phone })
+              .andWhere(`${sqlFullPhone('c')} = :full`, { full: fullPhoneDigits(contactPhone) })
               .getOne()
           : null;
         throw new ConflictException({
@@ -130,6 +134,14 @@ export class RecordsService {
       if ((data as any)[key] === '') (data as any)[key] = null;
     }
     const before = await this.recordRepository.findOne({ where: { id } });
+    // Teléfono: el indicativo es obligatorio cuando hay número y ambos se guardan por separado.
+    if ('phone' in data || 'countryCode' in data) {
+      const contactPhone = resolveContactPhone(
+        { ...('phone' in data ? { phone: data.phone } : {}), ...('countryCode' in data ? { countryCode: data.countryCode } : {}) },
+        before ?? undefined,
+      );
+      data = { ...data, phone: contactPhone.phone as any, countryCode: contactPhone.countryCode as any };
+    }
     // TypeORM lanza error si el UPDATE queda sin columnas.
     if (Object.keys(data).length > 0) {
       if ('assignedTo' in data || 'assignedTeamId' in data) {
@@ -245,6 +257,18 @@ export class RecordsService {
           }
         }
 
+        // Teléfono separado en indicativo + número. Sin indicativo reconocible no se guarda el teléfono.
+        if (systemData.phone) {
+          const split = resolveImportedPhone(systemData.phone, (systemData as any).countryCode);
+          if (split.resolved) {
+            systemData.phone = split.phone;
+            systemData.countryCode = split.countryCode as string;
+          } else {
+            customData.telefono_sin_indicativo = systemData.phone;
+            delete (systemData as any).phone;
+            delete (systemData as any).countryCode;
+          }
+        }
         const entity = this.recordRepository.create({
           ...systemData,
           tenantId: tenantId || (record as any).tenantId,
@@ -531,8 +555,9 @@ export class RecordsService {
         LOWER(client.first_name) LIKE :q OR
         LOWER(client.last_name) LIKE :q OR
         LOWER(client.email) LIKE :q OR
-        client.phone LIKE :q
-      )`, { q });
+        client.phone LIKE :q OR
+        (:qDigits <> '%%' AND ${sqlFullPhone('client')} LIKE :qDigits)
+      )`, { q, qDigits: `%${search.replace(/\D/g, '')}%` });
     }
 
     // Sort
@@ -816,7 +841,7 @@ export class RecordsService {
 
     if (search && search.trim()) {
       const q = `%${search.trim().toLowerCase()}%`;
-      qb.andWhere(`(LOWER(client.first_name) LIKE :q OR LOWER(client.last_name) LIKE :q OR LOWER(client.email) LIKE :q OR client.phone LIKE :q)`, { q });
+      qb.andWhere(`(LOWER(client.first_name) LIKE :q OR LOWER(client.last_name) LIKE :q OR LOWER(client.email) LIKE :q OR client.phone LIKE :q OR (:qDigits <> '%%' AND ${sqlFullPhone('client')} LIKE :qDigits))`, { q, qDigits: `%${search.replace(/\D/g, '')}%` });
     }
 
     qb.orderBy('client.deleted_at', 'DESC');
@@ -826,7 +851,7 @@ export class RecordsService {
   }
 
   async globalSearch(tenantId: string, query: string, limit = 10): Promise<{
-    contacts: Array<{ id: string; firstName: string | null; lastName: string | null; phone: string | null; email: string | null; status: string | null; avatarUrl: string | null }>;
+    contacts: Array<{ id: string; firstName: string | null; lastName: string | null; phone: string | null; countryCode: string | null; email: string | null; status: string | null; avatarUrl: string | null }>;
     messages: Array<{ id: string; conversationId: string; content: string; direction: string; createdAt: Date; contactName: string | null; inboxName: string | null }>;
   }> {
     if (!query || query.trim().length < 2) return { contacts: [], messages: [] };
@@ -835,13 +860,14 @@ export class RecordsService {
 
     // Search contacts
     const contacts = await this.recordRepository.query(
-      `SELECT id, first_name as "firstName", last_name as "lastName", phone, email, status, avatar_url as "avatarUrl"
+      `SELECT id, first_name as "firstName", last_name as "lastName", phone, country_code as "countryCode", email, status, avatar_url as "avatarUrl"
        FROM clients
        WHERE tenant_id = $1
-         AND (LOWER(first_name) LIKE $2 OR LOWER(last_name) LIKE $2 OR LOWER(email) LIKE $2 OR phone LIKE $2)
+         AND (LOWER(first_name) LIKE $2 OR LOWER(last_name) LIKE $2 OR LOWER(email) LIKE $2 OR phone LIKE $2
+              OR ($4 <> '%%' AND ${sqlFullPhone('clients')} LIKE $4))
        ORDER BY last_contact_at DESC NULLS LAST
        LIMIT $3`,
-      [tenantId, q, limit],
+      [tenantId, q, limit, `%${query.replace(/\D/g, '')}%`],
     );
 
     // Search messages in conversations belonging to this tenant's inboxes
@@ -873,6 +899,13 @@ export class RecordsService {
     // customData keys are NOT entity columns, so Repository.update() would
     // silently drop them. We merge them into the custom_data jsonb instead.
     const { customData, ...columnUpdates } = updates as any;
+    // El teléfono no se cambia en masa. El indicativo sí, pero tiene que ser uno real.
+    delete columnUpdates.phone;
+    if ('countryCode' in columnUpdates) {
+      const code = normalizeCountryCode(columnUpdates.countryCode);
+      if (!code) throw new BadRequestException('El indicativo no es válido. Usa un formato como +57.');
+      columnUpdates.countryCode = code;
+    }
     const hasColumnUpdates = Object.keys(columnUpdates).length > 0;
     const hasCustomData = customData && Object.keys(customData).length > 0;
 
@@ -1228,6 +1261,89 @@ export class RecordsService {
     return undefined;
   }
 
+  /**
+   * Calcula qué contactos quedarían con indicativo. No escribe nada.
+   *
+   * Un contacto con teléfono y sin indicativo se completa así:
+   * - Si el número ya trae el prefijo del país elegido (573045718630), se separa en
+   *   indicativo (+57) y número nacional (3045718630).
+   * - Si es un número local (3045718630), se le asigna el indicativo del país elegido.
+   * - Si no encaja con claridad, se reporta como ambiguo y no se toca.
+   * Los contactos que ya tienen indicativo solo se "limpian" (dejar el número en dígitos) si
+   * `cleanFormat` está activo.
+   */
+  private planPhoneNormalization(
+    records: Array<{ id: string; phone: string | null; countryCode: string | null }>,
+    country: string,
+    cleanFormat: boolean,
+    customPattern?: { code: string; digits: number[] },
+  ) {
+    const counts = { ok: 0, needsPrefix: 0, ambiguous: 0, empty: 0, cleanupOnly: 0 };
+    const samples = {
+      needsPrefix: [] as Array<{ id: string; before: string; after: string }>,
+      ambiguous: [] as Array<{ id: string; value: string; reason: string }>,
+      collisions: [] as Array<{ id: string; before: string; after: string }>,
+    };
+    const updates: Array<{ id: string; phone: string; countryCode: string }> = [];
+    // Números completos (solo dígitos) ya ocupados, para no crear duplicados.
+    const taken = new Map<string, string>();
+    for (const r of records) {
+      const full = r.countryCode ? fullPhoneDigits(r) : '';
+      if (full && !taken.has(full)) taken.set(full, r.id);
+    }
+    let collisions = 0;
+    for (const r of records) {
+      const digits = (r.phone || '').replace(/\D/g, '');
+      if (!digits) {
+        counts.empty++;
+        continue;
+      }
+      if (r.countryCode) {
+        counts.ok++;
+        if (cleanFormat && r.phone !== digits) {
+          counts.cleanupOnly++;
+          updates.push({ id: r.id, phone: digits, countryCode: r.countryCode });
+        }
+        continue;
+      }
+      const a = PhoneValidator.analyze(r.phone, country, customPattern);
+      let target: { phone: string; countryCode: string } | null = null;
+      let reason = a.reason || 'No reconocido';
+      if (a.status === 'needs_prefix' && a.normalized) {
+        const code = a.normalized.slice(0, a.normalized.length - a.cleaned.length);
+        target = { phone: a.cleaned, countryCode: `+${code}` };
+      } else if (a.status === 'ok' && a.normalized) {
+        const split = splitFullDigits(a.normalized);
+        if (split) target = split;
+        else reason = 'No se reconoce el indicativo';
+      }
+      if (!target) {
+        counts.ambiguous++;
+        if (samples.ambiguous.length < 20) samples.ambiguous.push({ id: r.id, value: r.phone || '', reason });
+        continue;
+      }
+      counts.needsPrefix++;
+      const full = fullPhoneDigits(target);
+      const collidesWith = taken.get(full);
+      const after = `${target.countryCode} ${target.phone}`;
+      if (collidesWith && collidesWith !== r.id) {
+        collisions++;
+        if (samples.collisions.length < 20) samples.collisions.push({ id: r.id, before: r.phone || '', after });
+        continue;
+      }
+      taken.set(full, r.id);
+      updates.push({ id: r.id, ...target });
+      if (samples.needsPrefix.length < 20) samples.needsPrefix.push({ id: r.id, before: r.phone || '', after });
+    }
+    return { counts, samples, updates, collisions };
+  }
+
+  /**
+   * Analiza los teléfonos del tenant y clasifica cuáles necesitan indicativo. No modifica nada.
+   *
+   * - country: país por defecto para números locales (CO, MX, US) o 'CUSTOM'.
+   * - cleanFormat: si true, también deja en dígitos el número de los contactos que ya tienen indicativo.
+   */
   async previewPhoneNormalization(
     tenantId: string,
     country = 'CO',
@@ -1246,91 +1362,24 @@ export class RecordsService {
     };
   }> {
     const customPattern = this.resolvePhonePattern(country, custom);
-
     const records = await this.recordRepository.find({
       where: { tenantId },
-      select: { id: true, phone: true },
+      select: { id: true, phone: true, countryCode: true },
     });
-
-    // Conjunto de teléfonos "canónicos" existentes para detectar colisiones al
-    // agregar prefijo (dos contactos que terminarían con el mismo número).
-    const existingCanonical = new Map<string, string>(); // canonical -> recordId
-    for (const r of records) {
-      if (r.phone) {
-        const a = PhoneValidator.analyze(r.phone, country, customPattern);
-        const key = a.status === 'ok' ? a.normalized! : null;
-        if (key && !existingCanonical.has(key)) existingCanonical.set(key, r.id);
-      }
-    }
-
-    const counts = { ok: 0, needsPrefix: 0, ambiguous: 0, empty: 0, cleanupOnly: 0 };
-    const samples = {
-      needsPrefix: [] as Array<{ id: string; before: string; after: string }>,
-      ambiguous: [] as Array<{ id: string; value: string; reason: string }>,
-      collisions: [] as Array<{ id: string; before: string; after: string }>,
-    };
-    let willChange = 0;
-    let collisions = 0;
-
-    for (const r of records) {
-      const a = PhoneValidator.analyze(r.phone, country, customPattern);
-
-      if (a.status === 'empty') {
-        counts.empty++;
-        continue;
-      }
-
-      if (a.status === 'ambiguous') {
-        counts.ambiguous++;
-        if (samples.ambiguous.length < 20) {
-          samples.ambiguous.push({ id: r.id, value: r.phone || '', reason: a.reason || 'No reconocido' });
-        }
-        continue;
-      }
-
-      if (a.status === 'ok') {
-        counts.ok++;
-        // Si se pidió limpiar formato y el valor guardado difiere del limpio,
-        // cuenta como cambio de solo-limpieza.
-        if (cleanFormat && a.normalized !== r.phone) {
-          counts.cleanupOnly++;
-          willChange++;
-        }
-        continue;
-      }
-
-      // needs_prefix
-      counts.needsPrefix++;
-      const target = a.normalized!;
-      const collidesWith = existingCanonical.get(target);
-      if (collidesWith && collidesWith !== r.id) {
-        collisions++;
-        if (samples.collisions.length < 20) {
-          samples.collisions.push({ id: r.id, before: r.phone || '', after: target });
-        }
-        // No se aplicará por colisión: se reporta pero no se cuenta como cambio.
-        continue;
-      }
-      willChange++;
-      if (samples.needsPrefix.length < 20) {
-        samples.needsPrefix.push({ id: r.id, before: r.phone || '', after: target });
-      }
-    }
-
+    const plan = this.planPhoneNormalization(records, country, cleanFormat, customPattern);
     return {
       country: customPattern ? `+${customPattern.code}` : country,
       total: records.length,
-      counts,
-      willChange,
-      collisions,
-      samples,
+      counts: plan.counts,
+      willChange: plan.updates.length,
+      collisions: plan.collisions,
+      samples: plan.samples,
     };
   }
 
   /**
-   * Aplica la normalización: agrega el prefijo de país a los números locales
-   * (needs_prefix) y opcionalmente limpia el formato de los que ya tienen
-   * prefijo. Omite ambiguos y colisiones. Actualiza en lotes.
+   * Aplica la normalización: asigna el indicativo (separándolo del número cuando venía pegado).
+   * Omite ambiguos y colisiones. Actualiza en lotes.
    */
   async applyPhoneNormalization(
     tenantId: string,
@@ -1340,62 +1389,20 @@ export class RecordsService {
     custom?: { code?: string; digits?: number[] },
   ): Promise<{ updated: number; skippedAmbiguous: number; skippedCollisions: number }> {
     const customPattern = this.resolvePhonePattern(country, custom);
-
     const records = await this.recordRepository.find({
       where: { tenantId },
-      select: { id: true, phone: true },
+      select: { id: true, phone: true, countryCode: true },
     });
-
-    // Mapa de teléfonos canónicos existentes para no crear duplicados.
-    const existingCanonical = new Map<string, string>();
-    for (const r of records) {
-      if (r.phone) {
-        const a = PhoneValidator.analyze(r.phone, country, customPattern);
-        const key = a.status === 'ok' ? a.normalized! : null;
-        if (key && !existingCanonical.has(key)) existingCanonical.set(key, r.id);
-      }
-    }
-
-    const updates: Array<{ id: string; phone: string }> = [];
-    let skippedAmbiguous = 0;
-    let skippedCollisions = 0;
-
-    for (const r of records) {
-      const a = PhoneValidator.analyze(r.phone, country, customPattern);
-
-      if (a.status === 'empty') continue;
-      if (a.status === 'ambiguous') { skippedAmbiguous++; continue; }
-
-      if (a.status === 'ok') {
-        if (cleanFormat && a.normalized && a.normalized !== r.phone) {
-          // Verificar colisión también al limpiar formato: el número normalizado
-          // podría ya pertenecer a OTRO contacto del tenant (viola uq_clients_tenant_phone).
-          const collidesWith = existingCanonical.get(a.normalized);
-          if (collidesWith && collidesWith !== r.id) { skippedCollisions++; continue; }
-          updates.push({ id: r.id, phone: a.normalized });
-          existingCanonical.set(a.normalized, r.id);
-        }
-        continue;
-      }
-
-      // needs_prefix
-      const target = a.normalized!;
-      const collidesWith = existingCanonical.get(target);
-      if (collidesWith && collidesWith !== r.id) { skippedCollisions++; continue; }
-      updates.push({ id: r.id, phone: target });
-      // Reservar el canónico para evitar que otro registro colisione en el mismo lote.
-      existingCanonical.set(target, r.id);
-    }
-
-    // Actualización en lotes. Cada update es tolerante a fallos: si uno viola la
-    // restricción única de teléfono (colisión no detectada en el análisis previo),
-    // se cuenta como colisión y NO aborta el resto del proceso.
+    const plan = this.planPhoneNormalization(records, country, cleanFormat, customPattern);
+    let skippedCollisions = plan.collisions;
+    // Cada update tolera fallos: si uno viola la restricción única (colisión no detectada en el
+    // análisis), se cuenta como colisión y no aborta el resto.
     const chunkSize = 500;
     let updated = 0;
-    for (let i = 0; i < updates.length; i += chunkSize) {
-      const chunk = updates.slice(i, i + chunkSize);
+    for (let i = 0; i < plan.updates.length; i += chunkSize) {
+      const chunk = plan.updates.slice(i, i + chunkSize);
       const results = await Promise.allSettled(
-        chunk.map((u) => this.recordRepository.update(u.id, { phone: u.phone })),
+        chunk.map((u) => this.recordRepository.update(u.id, { phone: u.phone, countryCode: u.countryCode })),
       );
       for (const res of results) {
         if (res.status === 'fulfilled') {
@@ -1410,16 +1417,14 @@ export class RecordsService {
         }
       }
     }
-
+    const skippedAmbiguous = plan.counts.ambiguous;
     if (updated > 0) {
       this.logger.log(
         `Normalización de teléfonos tenant=${tenantId} país=${country} por=${actor?.actorName || actor?.actorId || 'desconocido'}: ${updated} actualizados, ${skippedAmbiguous} ambiguos, ${skippedCollisions} colisiones omitidas`,
       );
     }
-
     return { updated, skippedAmbiguous, skippedCollisions };
   }
-
   // ============================================================
   // === DETECCIÓN Y MERGE DE DUPLICADOS ===
   // ============================================================
@@ -1458,6 +1463,7 @@ export class RecordsService {
         fullName: string | null;
         email: string | null;
         phone: string | null;
+        countryCode: string | null;
         documentNumber: string | null;
         whatsappId: string | null;
         status: string | null;
@@ -1489,7 +1495,7 @@ export class RecordsService {
         case 'email':
           return r.email ? r.email.trim().toLowerCase() : null;
         case 'phone':
-          return r.phone ? r.phone.replace(/[^\d]/g, '') : null;
+          return fullPhoneDigits(r) || null;
         case 'whatsappId':
           return r.whatsappId ? r.whatsappId.trim().toLowerCase() : null;
         case 'document':
@@ -1542,6 +1548,7 @@ export class RecordsService {
           fullName: r.fullName ?? null,
           email: r.email ?? null,
           phone: r.phone ?? null,
+          countryCode: r.countryCode ?? null,
           documentNumber: r.documentNumber ?? null,
           whatsappId: r.whatsappId ?? null,
           status: r.status ?? null,
@@ -1712,11 +1719,16 @@ export class RecordsService {
     const result: any = { ...winner };
 
     const scalarFields = [
-      'firstName', 'lastName', 'fullName', 'email', 'phone', 'countryCode', 'whatsappId',
+      'firstName', 'lastName', 'fullName', 'email', 'whatsappId',
       'documentType', 'documentNumber', 'company', 'jobTitle', 'city', 'region', 'address', 'avatarUrl',
     ];
 
     for (const loser of losers) {
+      // Teléfono e indicativo van siempre juntos: se copian del mismo contacto.
+      if (isEmpty(result.phone) && !isEmpty(loser.phone)) {
+        result.phone = loser.phone;
+        result.countryCode = loser.countryCode;
+      }
       // Rellenar escalares vacíos del ganador.
       for (const f of scalarFields) {
         if (isEmpty(result[f]) && !isEmpty((loser as any)[f])) {

@@ -39,6 +39,15 @@ if (!defined('ABSPATH')) exit;
                     </td>
                 </tr>
                 <tr>
+                    <th><label for="default_country_code">Indicativo por defecto</label></th>
+                    <td>
+                        <input type="text" id="default_country_code" name="strategee_conv_settings[default_country_code]"
+                               value="<?php echo esc_attr($settings['default_country_code'] ?? ''); ?>"
+                               placeholder="57" inputmode="numeric" pattern="[0-9]*" maxlength="4" />
+                        <p class="description">Obligatorio para los teléfonos sin indicativo (solo dígitos, por ejemplo 57 para Colombia). Si el número ya empieza con + o WooCommerce conoce el país de facturación, se usa ese. Sin indicativo, el teléfono no se envía.</p>
+                    </td>
+                </tr>
+                <tr>
                     <th><label for="timeout">Timeout (seg)</label></th>
                     <td>
                         <input type="number" id="timeout" name="strategee_conv_settings[timeout]"

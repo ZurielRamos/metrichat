@@ -164,6 +164,7 @@ export interface DeduplicatePreviewDuplicate {
     documentNumber?: string | null;
     city?: string | null;
     phone: string | null;
+    countryCode?: string | null;
     email: string | null;
   };
 }

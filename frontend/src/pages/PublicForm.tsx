@@ -1,4 +1,6 @@
 import { NumberTextField } from "@/components/ui/number-field";
+import { PhoneField } from "@/components/ui/phone-field";
+import { DEFAULT_CONTACT_COUNTRY_CODE } from "@/lib/phoneCountries";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { CheckCircle, Loader2 } from "lucide-react";
@@ -81,8 +83,11 @@ export function PublicForm() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [values, setValues] = useState<Record<string, string>>({});
+  // Indicativo elegido en cada campo de teléfono; al enviar viaja pegado al número (+57 3001234567).
+  const [phoneCodes, setPhoneCodes] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   // Se captura al montar para conservar los parámetros de la URL original.
   const [attribution] = useState<Record<string, string>>(() => captureAttribution());
 
@@ -104,13 +109,17 @@ export function PublicForm() {
     e.preventDefault();
     if (!form) return;
     setSubmitting(true);
+    setSubmitError("");
     try {
       await api.post(`/forms/${form.id}/submit`, {
         values,
         attribution: Object.keys(attribution).length > 0 ? attribution : undefined,
       });
       setSubmitted(true);
-    } catch {} finally { setSubmitting(false); }
+    } catch (err: any) {
+      const msg = err?.response?.data?.message;
+      setSubmitError(typeof msg === "string" && msg ? msg : "No se pudo enviar el formulario. Revisa los datos e intenta de nuevo.");
+    } finally { setSubmitting(false); }
   };
 
   if (loading) {
@@ -229,7 +238,18 @@ export function PublicForm() {
                     </div>
                   ) : (
                     <>
-                      {field.type === "number" ? (
+                      {field.type === "phone" ? (
+                        <PhoneField
+                          countryCode={phoneCodes[field.id] ?? DEFAULT_CONTACT_COUNTRY_CODE}
+                          phone={(values[field.id] || "").replace(/^\+\d+\s*/, "")}
+                          required={field.required}
+                          placeholder={field.placeholder}
+                          onChange={(v) => {
+                            setPhoneCodes((prev) => ({ ...prev, [field.id]: v.countryCode }));
+                            setValues((prev) => ({ ...prev, [field.id]: v.phone ? `${v.countryCode} ${v.phone}` : "" }));
+                          }}
+                        />
+                      ) : field.type === "number" ? (
                         <NumberTextField
                           value={values[field.id] || ""}
                           onChange={(v) => setValues({ ...values, [field.id]: v })}
@@ -253,6 +273,7 @@ export function PublicForm() {
               );
             })}
 
+            {submitError && <p role="alert" className="text-sm text-red-600">{submitError}</p>}
             <button
               type="submit"
               disabled={submitting}

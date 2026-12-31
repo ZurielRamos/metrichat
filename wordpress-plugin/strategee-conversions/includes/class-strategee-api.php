@@ -14,6 +14,7 @@ class Strategee_API {
     private $api_token;
     private $slug;
     private $timeout;
+    private $default_country_code;
 
     public function __construct() {
         $settings = get_option('strategee_conv_settings', []);
@@ -21,6 +22,7 @@ class Strategee_API {
         $this->api_token = $settings['api_token'] ?? '';
         $this->slug      = $settings['slug'] ?? '';
         $this->timeout   = (int) ($settings['timeout'] ?? 10);
+        $this->default_country_code = preg_replace('/\D/', '', $settings['default_country_code'] ?? '');
     }
 
     /**
@@ -59,7 +61,19 @@ class Strategee_API {
             $body['currency'] = $event_data['currency'];
         }
         if (!empty($event_data['phone'])) {
-            $body['phone'] = $event_data['phone'];
+            $phone = $this->resolve_phone($event_data['phone'], $event_data['country_iso'] ?? '');
+            if ($phone === null) {
+                // El indicativo es obligatorio: sin él no se envía el teléfono (nunca se adivina el país).
+                Strategee_Logger::log('error', 'Teléfono sin indicativo: configura el indicativo por defecto en los ajustes del plugin.', ['phone' => $event_data['phone']]);
+                if (empty($event_data['email'])) {
+                    return new WP_Error('phone_no_country_code', 'Strategee Conversions: el teléfono no trae indicativo y no hay email para identificar al contacto.');
+                }
+            } else {
+                $body['phone'] = $phone['phone'];
+                if ($phone['countryCode'] !== '') {
+                    $body['countryCode'] = $phone['countryCode'];
+                }
+            }
         }
         if (!empty($event_data['email'])) {
             $body['email'] = $event_data['email'];
@@ -140,5 +154,27 @@ class Strategee_API {
         }
 
         return ['success' => true, 'message' => 'Conexión exitosa.'];
+    }
+
+    /**
+     * Resuelve el indicativo de un teléfono. Orden: el propio número (+57..., 00...), el país de
+     * facturación de WooCommerce y el indicativo por defecto de los ajustes.
+     *
+     * @return array{phone:string,countryCode:string}|null null si no hay forma de saber el indicativo.
+     */
+    private function resolve_phone($raw, $country_iso = '') {
+        $raw = trim((string) $raw);
+        $digits = preg_replace('/\D/', '', $raw);
+        if ($digits === '') return null;
+        if (preg_match('/^(\+|00)/', $raw)) {
+            return ['phone' => '+' . preg_replace('/^00/', '', $digits), 'countryCode' => ''];
+        }
+        $code = '';
+        if ($country_iso !== '' && function_exists('WC') && WC()->countries) {
+            $code = preg_replace('/\D/', '', (string) WC()->countries->get_country_calling_code($country_iso));
+        }
+        if ($code === '') $code = $this->default_country_code;
+        if ($code === '') return null;
+        return ['phone' => $digits, 'countryCode' => '+' . $code];
     }
 }

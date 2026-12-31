@@ -53,6 +53,11 @@ export class CreateImportDto {
   @IsString()
   @MaxLength(100)
   defaultStatus?: string;
+  /** Indicativo (+57) que se usa en las filas cuyo teléfono no trae el suyo */
+  @IsOptional()
+  @IsString()
+  @MaxLength(5)
+  defaultCountryCode?: string;
 }
 
 export class ValidatePreviewDto {
@@ -76,6 +81,11 @@ export class ValidatePreviewDto {
   @IsOptional()
   @IsArray()
   matchFields?: string[];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(5)
+  defaultCountryCode?: string;
 }
 
 export class DeduplicatePreviewDto {
@@ -104,4 +114,9 @@ export class DeduplicatePreviewDto {
   @Min(0)
   @Max(1)
   fuzzyThreshold?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(5)
+  defaultCountryCode?: string;
 }

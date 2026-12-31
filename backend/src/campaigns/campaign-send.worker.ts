@@ -28,6 +28,7 @@ import { MailgunService } from '../providers/mailgun.service';
 import { EmailDomainService } from '../providers/email-domain.service';
 import { EmailUnsubscribeService } from '../providers/email-unsubscribe.service';
 import { MediaStorageService } from '../media/media-storage.service';
+import { fullPhoneDigits } from '../common/phone.util';
 
 export interface CampaignSendJobData {
   sendId: string;
@@ -230,14 +231,14 @@ export class CampaignSendWorker extends WorkerHost {
                 campaignId,
                 tenantId: campaign.tenantId,
                 recordId: client.id,
-                phone: client.phone || '',
+                phone: fullPhoneDigits(client) || '',
                 channel: 'email',
                 status: 'failed',
                 errorCode: 'no_email',
               });
               return logs;
             }
-          } else if (!client.phone && !(campaign.channel === 'whatsapp' && client.whatsappId)) {
+          } else if (!fullPhoneDigits(client) && !(campaign.channel === 'whatsapp' && client.whatsappId)) {
             // Para WhatsApp se acepta el BSUID (whatsappId) cuando no hay teléfono.
             // Para SMS/llamada el teléfono es obligatorio.
             logs.push({
@@ -257,7 +258,7 @@ export class CampaignSendWorker extends WorkerHost {
             // === SMS via LabsMobile ===
             const smsBody = await this.resolveTextContent(campaign, client);
             const smsMessage = this.interpolateMessage(smsBody, client);
-            const result = await this.smsService.sendSms(client.phone, smsMessage);
+            const result = await this.smsService.sendSms(fullPhoneDigits(client), smsMessage);
 
             if (result.success) {
               logs.push({
@@ -265,7 +266,7 @@ export class CampaignSendWorker extends WorkerHost {
                 campaignId,
                 tenantId: campaign.tenantId,
                 recordId: client.id,
-                phone: client.phone,
+                phone: fullPhoneDigits(client),
                 channel: 'sms',
                 status: 'sent',
                 providerMessageId: result.subId ?? null,
@@ -277,7 +278,7 @@ export class CampaignSendWorker extends WorkerHost {
                 campaignId,
                 tenantId: campaign.tenantId,
                 recordId: client.id,
-                phone: client.phone,
+                phone: fullPhoneDigits(client),
                 channel: 'sms',
                 status: 'failed',
                 errorCode: (result.error || 'unknown').substring(0, 50),
@@ -289,7 +290,7 @@ export class CampaignSendWorker extends WorkerHost {
             const callMessage = this.interpolateMessage(callBody, client);
             const voice = inbox.metadata?.voice || campaign.callVoice || 'Mariana';
             const result = await this.callService.sendCall({
-              phone: client.phone,
+              phone: fullPhoneDigits(client),
               message: callMessage,
               credentials: {
                 client: this.configService.get<string>('ONURIX_CLIENT', ''),
@@ -307,7 +308,7 @@ export class CampaignSendWorker extends WorkerHost {
                 campaignId,
                 tenantId: campaign.tenantId,
                 recordId: client.id,
-                phone: client.phone,
+                phone: fullPhoneDigits(client),
                 channel: 'llamada',
                 status: 'sent',
                 providerMessageId: result.messageId ? result.messageId.substring(0, 100) : null,
@@ -319,7 +320,7 @@ export class CampaignSendWorker extends WorkerHost {
                 campaignId,
                 tenantId: campaign.tenantId,
                 recordId: client.id,
-                phone: client.phone,
+                phone: fullPhoneDigits(client),
                 channel: 'llamada',
                 status: 'failed',
                 errorCode: (result.error || 'unknown').substring(0, 50),
@@ -334,7 +335,7 @@ export class CampaignSendWorker extends WorkerHost {
                 campaignId,
                 tenantId: campaign.tenantId,
                 recordId: client.id,
-                phone: client.phone || '',
+                phone: fullPhoneDigits(client) || '',
                 channel: 'email',
                 status: 'failed',
                 errorCode: 'no_email',
@@ -349,7 +350,7 @@ export class CampaignSendWorker extends WorkerHost {
                 campaignId,
                 tenantId: campaign.tenantId,
                 recordId: client.id,
-                phone: client.phone || '',
+                phone: fullPhoneDigits(client) || '',
                 channel: 'email',
                 status: 'failed',
                 errorCode: 'smtp_not_configured',
@@ -375,7 +376,7 @@ export class CampaignSendWorker extends WorkerHost {
                 campaignId,
                 tenantId: campaign.tenantId,
                 recordId: client.id,
-                phone: client.phone || '',
+                phone: fullPhoneDigits(client) || '',
                 channel: 'email',
                 status: 'sent',
                 providerMessageId: result.messageId?.substring(0, 100) ?? null,
@@ -387,7 +388,7 @@ export class CampaignSendWorker extends WorkerHost {
                 campaignId,
                 tenantId: campaign.tenantId,
                 recordId: client.id,
-                phone: client.phone || '',
+                phone: fullPhoneDigits(client) || '',
                 channel: 'email',
                 status: 'failed',
                 errorCode: (result.error || 'unknown').substring(0, 50),
@@ -402,7 +403,7 @@ export class CampaignSendWorker extends WorkerHost {
                 campaignId,
                 tenantId: campaign.tenantId,
                 recordId: client.id,
-                phone: client.phone || '',
+                phone: fullPhoneDigits(client) || '',
                 channel: 'email_transaccional',
                 status: 'failed',
                 errorCode: 'no_email',
@@ -418,7 +419,7 @@ export class CampaignSendWorker extends WorkerHost {
                 campaignId,
                 tenantId: campaign.tenantId,
                 recordId: client.id,
-                phone: client.phone || '',
+                phone: fullPhoneDigits(client) || '',
                 channel: 'email_transaccional',
                 status: 'failed',
                 errorCode: 'unsubscribed',
@@ -433,7 +434,7 @@ export class CampaignSendWorker extends WorkerHost {
                 campaignId,
                 tenantId: campaign.tenantId,
                 recordId: client.id,
-                phone: client.phone || '',
+                phone: fullPhoneDigits(client) || '',
                 channel: 'email_transaccional',
                 status: 'failed',
                 errorCode: 'mailgun_not_configured',
@@ -475,7 +476,7 @@ export class CampaignSendWorker extends WorkerHost {
                 campaignId,
                 tenantId: campaign.tenantId,
                 recordId: client.id,
-                phone: client.phone || '',
+                phone: fullPhoneDigits(client) || '',
                 channel: 'email_transaccional',
                 status: 'sent',
                 providerMessageId: mgResult.id?.substring(0, 100) ?? null,
@@ -487,7 +488,7 @@ export class CampaignSendWorker extends WorkerHost {
                 campaignId,
                 tenantId: campaign.tenantId,
                 recordId: client.id,
-                phone: client.phone || '',
+                phone: fullPhoneDigits(client) || '',
                 channel: 'email_transaccional',
                 status: 'failed',
                 errorCode: (err.message || 'unknown').substring(0, 50),
@@ -504,7 +505,7 @@ export class CampaignSendWorker extends WorkerHost {
             }
 
             // Destinatario: teléfono si existe; si no, el BSUID (identidad).
-            const recipientId = client.phone || client.whatsappId || '';
+            const recipientId = fullPhoneDigits(client) || client.whatsappId || '';
             // Send via Meta Cloud API
             const result = await this.sendWhatsAppMessage(
               inbox.accessToken!,
@@ -524,7 +525,7 @@ export class CampaignSendWorker extends WorkerHost {
                 campaignId,
                 tenantId: campaign.tenantId,
                 recordId: client.id,
-                phone: (client.phone || recipientId).substring(0, 20),
+                phone: (fullPhoneDigits(client) || recipientId).substring(0, 20),
                 channel: 'whatsapp',
                 status: 'sent',
                 providerMessageId: result.messageId ?? null,
@@ -536,7 +537,7 @@ export class CampaignSendWorker extends WorkerHost {
                 campaignId,
                 tenantId: campaign.tenantId,
                 recordId: client.id,
-                phone: (client.phone || recipientId).substring(0, 20),
+                phone: (fullPhoneDigits(client) || recipientId).substring(0, 20),
                 channel: 'whatsapp',
                 status: 'failed',
                 errorCode: (result.error || 'unknown').substring(0, 50),
@@ -564,7 +565,7 @@ export class CampaignSendWorker extends WorkerHost {
                   campaignId,
                   tenantId: campaign.tenantId,
                   recordId: client.id,
-                  phone: (client.phone || client.whatsappId || '').substring(0, 20),
+                  phone: (fullPhoneDigits(client) || client.whatsappId || '').substring(0, 20),
                   channel: campaign.channel || 'whatsapp',
                   status: 'failed',
                   errorCode: 'send_exception',
@@ -1024,7 +1025,7 @@ export class CampaignSendWorker extends WorkerHost {
       firstName: () => client.firstName || '',
       lastName: () => client.lastName || '',
       fullName: () => client.fullName || [client.firstName, client.lastName].filter(Boolean).join(' '),
-      phone: () => client.phone || '',
+      phone: () => fullPhoneDigits(client) || '',
       email: () => client.email || '',
       documentType: () => client.documentType || '',
       documentNumber: () => client.documentNumber || '',

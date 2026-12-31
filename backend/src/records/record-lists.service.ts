@@ -5,6 +5,7 @@ import { RecordList } from './record-list.entity';
 import { ClientRecord } from './record.entity';
 import { ATTRIBUTION_COLUMN_MAP, ATTRIBUTION_TIMESTAMP_KEYS } from './attribution-fields';
 import { customDataText } from './sql-safe';
+import { sqlFullPhone } from '../common/phone.util';
 
 @Injectable()
 export class RecordListsService {
@@ -161,7 +162,8 @@ export class RecordListsService {
       fullName: 'r.full_name',
       documentType: 'r.document_type',
       documentNumber: 'r.document_number',
-      phone: 'r.phone',
+      // Número completo (indicativo + número, solo dígitos), así un filtro por 573045... sigue funcionando.
+      phone: sqlFullPhone('r'),
       whatsappId: 'r.whatsapp_id',
       countryCode: 'r.country_code',
       email: 'r.email',
@@ -299,7 +301,7 @@ export class RecordListsService {
     // so formatting differences (spaces, +, dashes) don't prevent a match.
     const comparison =
       field === 'phone'
-        ? `regexp_replace(${col}, '\\D', '', 'g')`
+        ? sqlFullPhone('r')
         : field === 'email'
           ? `LOWER(${col})`
           : col;

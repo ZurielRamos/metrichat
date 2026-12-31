@@ -43,6 +43,7 @@ class Strategee_Admin {
         $sanitized['api_token']  = sanitize_text_field(trim($input['api_token'] ?? ''));
         $sanitized['slug']       = sanitize_text_field(trim($input['slug'] ?? ''));
         $sanitized['timeout']    = (int) ($input['timeout'] ?? 10);
+        $sanitized['default_country_code'] = preg_replace('/\D/', '', (string) ($input['default_country_code'] ?? ''));
 
         // WooCommerce events
         $sanitized['woo_events'] = [

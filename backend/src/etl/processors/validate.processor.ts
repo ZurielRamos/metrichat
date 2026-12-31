@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { FieldValidator, FieldValidationError } from '../validators/field.validator';
 import { ValidationRule } from '../entities/import-job.entity';
+import { normalizeCountryCode } from '../../common/phone.util';
 
 export interface ValidationBatchResult {
   validRecords: Record<string, unknown>[];
@@ -26,23 +27,9 @@ export class ValidateProcessor {
     rules: ValidationRule[],
     startRowOffset = 0,
   ): ValidationBatchResult {
-    if (!rules || rules.length === 0) {
-      // Sin reglas, todos son válidos
-      return {
-        validRecords: records,
-        invalidRecords: [],
-        errors: [],
-        warnings: [],
-        summary: {
-          totalProcessed: records.length,
-          valid: records.length,
-          invalid: 0,
-          warnings: 0,
-        },
-      };
-    }
-
-    const result = FieldValidator.validateBatch(records, rules, startRowOffset);
+    const result = FieldValidator.validateBatch(records, rules || [], startRowOffset);
+    // Regla fija: un teléfono siempre necesita su indicativo (no depende de las reglas del usuario).
+    result.errors.push(...this.missingCountryCodeErrors(records, startRowOffset));
 
     // Identify rows with errors
     const errorRowNumbers = new Set(result.errors.map((e) => e.rowNumber));
@@ -71,6 +58,27 @@ export class ValidateProcessor {
         warnings: result.warnings.length,
       },
     };
+  }
+
+  private missingCountryCodeErrors(records: Record<string, unknown>[], startRowOffset: number): FieldValidationError[] {
+    const errors: FieldValidationError[] = [];
+    records.forEach((record, i) => {
+      const phone = record.phone == null ? '' : String(record.phone).trim();
+      if (!phone) return;
+      const code = record.countryCode == null ? '' : String(record.countryCode).trim();
+      if (code && normalizeCountryCode(code)) return;
+      errors.push({
+        rowNumber: i + startRowOffset + 1,
+        field: 'phone',
+        message: code
+          ? `El indicativo "${code}" no es válido. Usa un formato como +57.`
+          : 'Falta el indicativo del país. Elige un indicativo por defecto o escribe el teléfono con + (por ejemplo +57 300 123 4567).',
+        originalValue: phone,
+        suggestedValue: null,
+        severity: 'error',
+      });
+    });
+    return errors;
   }
 
   /**

@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ClientRecord } from '../../records/record.entity';
 import { DeduplicateConfig } from '../entities/import-job.entity';
+import { fullPhoneDigits, sqlFullPhone } from '../../common/phone.util';
 
 export interface DeduplicateResult {
   newRecords: Record<string, unknown>[];
@@ -125,17 +126,9 @@ export class DeduplicateProcessor {
       // Collect unique lookup values from the chunk
       const lookupValues = new Set<string>();
       for (const record of chunk) {
-        const val = record[field];
-        if (val === null || val === undefined || val === '') continue;
-        const strVal = String(val).toLowerCase().trim();
+        const strVal = this.matchValue(record, field);
         if (!strVal) continue;
-
         lookupValues.add(strVal);
-        if (field === 'phone') {
-          for (const v of this.getPhoneVariants(strVal)) {
-            lookupValues.add(v);
-          }
-        }
       }
 
       if (lookupValues.size === 0) continue;
@@ -149,20 +142,11 @@ export class DeduplicateProcessor {
         const existingRecords = await this.queryExisting(field, batch, tenantId);
 
         for (const existing of existingRecords) {
-          const existingVal = this.getFieldValue(existing, field);
+          const existingVal = field === 'phone' ? fullPhoneDigits(existing) : this.getFieldValue(existing, field);
           if (!existingVal) continue;
-
           const normalized = existingVal.toLowerCase().trim();
           const key = `${field}:${normalized}`;
           if (!index.has(key)) index.set(key, existing);
-
-          // Index phone variants
-          if (field === 'phone') {
-            for (const variant of this.getPhoneVariants(normalized)) {
-              const vKey = `${field}:${variant}`;
-              if (!index.has(vKey)) index.set(vKey, existing);
-            }
-          }
         }
       }
     }
@@ -201,7 +185,7 @@ export class DeduplicateProcessor {
       return this.recordRepo
         .createQueryBuilder('r')
         .where('r.tenant_id = :tenantId', { tenantId })
-        .andWhere('LOWER(TRIM(r.phone)) IN (:...values)', { values })
+        .andWhere(`${sqlFullPhone('r')} IN (:...values)`, { values })
         .getMany();
     }
 
@@ -243,74 +227,24 @@ export class DeduplicateProcessor {
     index: Map<string, ClientRecord>,
   ): { record: ClientRecord; matchedFields: string[] } | null {
     for (const field of matchFields) {
-      const val = record[field];
-      if (val === null || val === undefined || val === '') continue;
-      const strVal = String(val).toLowerCase().trim();
+      const strVal = this.matchValue(record, field);
       if (!strVal) continue;
-
-      const key = `${field}:${strVal}`;
-      const existing = index.get(key);
+      const existing = index.get(`${field}:${strVal}`);
       if (existing) return { record: existing, matchedFields: [field] };
-
-      if (field === 'phone') {
-        for (const variant of this.getPhoneVariants(strVal)) {
-          const vKey = `${field}:${variant}`;
-          const found = index.get(vKey);
-          if (found) return { record: found, matchedFields: [field] };
-        }
-      }
     }
     return null;
   }
-
   /**
-   * Variantes de teléfono para matching flexible con/sin código de país.
+   * Valor con el que se compara un campo del archivo contra los contactos existentes.
+   * El teléfono se compara completo (indicativo + número, solo dígitos).
    */
-  private getPhoneVariants(phone: string): string[] {
-    const cleaned = phone.replace(/[\s\-\(\)\.+]/g, '');
-    if (!cleaned || !/^\d+$/.test(cleaned)) return [];
-
-    const variants: string[] = [];
-
-    // Códigos de país comunes ordenados de mayor a menor para evitar ambigüedad
-    const codes3 = ['591','592','593','594','595','596','597','598','599','351','352','353','354','355','356','357','358','359','370','371','372','373','374','375','376','377','378','379','380','381','382','383','385','386','387','389','420','421','423','500','501','502','503','504','505','506','507','508','509','590','670','672','673','674','675','676','677','678','679','680','681','682','683','685','686','687','688','689','690','691','692','850','852','853','855','856','880','886','960','961','962','963','964','965','966','967','968','969','970','971','972','973','974','975','976','977','992','993','994','995','996','997','998'];
-    const codes2 = ['20','27','30','31','32','33','34','36','39','40','41','43','44','45','46','47','48','49','51','52','53','54','55','56','57','58','60','61','62','63','64','65','66','70','71','72','73','74','75','76','77','78','79','81','82','84','86','90','91','92','93','94','95','98'];
-    const codes1 = ['1','7'];
-
-    // Try stripping country code
-    let stripped = false;
-    for (const code of codes3) {
-      if (cleaned.startsWith(code) && cleaned.length >= code.length + 7) {
-        variants.push(cleaned.slice(code.length));
-        stripped = true;
-        break;
-      }
+  private matchValue(record: Record<string, unknown>, field: string): string {
+    if (field === 'phone') {
+      return fullPhoneDigits({ countryCode: record.countryCode as string, phone: record.phone as string });
     }
-    if (!stripped) {
-      for (const code of codes2) {
-        if (cleaned.startsWith(code) && cleaned.length >= code.length + 7) {
-          variants.push(cleaned.slice(code.length));
-          stripped = true;
-          break;
-        }
-      }
-    }
-    if (!stripped) {
-      for (const code of codes1) {
-        if (cleaned.startsWith(code) && cleaned.length >= code.length + 7) {
-          variants.push(cleaned.slice(code.length));
-          stripped = true;
-          break;
-        }
-      }
-    }
-
-    // If 7-10 digits, add with common prefixes
-    if (cleaned.length >= 7 && cleaned.length <= 10) {
-      if (cleaned.startsWith('3') || cleaned.startsWith('6')) variants.push(`57${cleaned}`);
-      if (cleaned.length === 10) variants.push(`1${cleaned}`);
-    }
-
-    return variants;
+    const val = record[field];
+    if (val === null || val === undefined || val === '') return '';
+    return String(val).toLowerCase().trim();
   }
+
 }

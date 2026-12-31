@@ -11,6 +11,7 @@ import { activateVerifiedEmailInboxes } from './013-activate-verified-email-inbo
 import { addConversationTiming } from './014-conversation-timing.migration';
 import { addConversationAssignment } from './015-conversation-assignment.migration';
 import { addConversionAttribution } from './016-conversion-attribution.migration';
+import { splitPhoneCountryCode } from './017-split-phone-country-code.migration';
 
 dotenv.config();
 
@@ -33,6 +34,7 @@ const MIGRATIONS: Array<{ id: string; run: (ds: DataSource) => Promise<void> }> 
   { id: '014', run: addConversationTiming },
   { id: '015', run: addConversationAssignment },
   { id: '016', run: addConversionAttribution },
+  { id: '017', run: splitPhoneCountryCode },
 ];
 
 function selectedMigrations() {

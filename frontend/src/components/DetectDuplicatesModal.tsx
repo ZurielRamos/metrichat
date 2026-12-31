@@ -6,6 +6,7 @@ import {
   type DuplicateGroup,
 } from "@/services/api";
 import { ConfirmModal } from "@/components/ConfirmModal";
+import { formatContactPhone } from "@/lib/phone";
 
 /**
  * Herramienta de detección de duplicados y merge de contactos.
@@ -35,7 +36,7 @@ function memberName(m: DuplicateGroup["members"][number]): string {
     m.fullName ||
     [m.firstName, m.lastName].filter(Boolean).join(" ") ||
     m.email ||
-    m.phone ||
+    formatContactPhone(m) ||
     "Sin nombre"
   );
 }
@@ -246,7 +247,7 @@ export function DetectDuplicatesModal({
                                   {isWinner && <Crown className="h-3.5 w-3.5 text-amber-500 shrink-0" />}
                                 </div>
                                 <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground mt-0.5">
-                                  {m.phone && <span className="font-mono">{m.phone}</span>}
+                                  {m.phone && <span className="font-mono">{formatContactPhone(m)}</span>}
                                   {m.email && <span>{m.email}</span>}
                                   {m.documentNumber && <span>Doc: {m.documentNumber}</span>}
                                 </div>

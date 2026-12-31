@@ -93,6 +93,7 @@ export class EtlController {
       body.mapping,
       body.transforms,
       body.validationRules,
+      body.defaultCountryCode,
     );
   }
 
@@ -108,6 +109,7 @@ export class EtlController {
       body.matchFields,
       body.fuzzyMatch,
       body.fuzzyThreshold,
+      body.defaultCountryCode,
     );
   }
 
@@ -136,6 +138,7 @@ export class EtlController {
         templateName: body.templateName,
         headers: body.headers,
         defaultStatus: body.defaultStatus,
+        defaultCountryCode: body.defaultCountryCode,
       });
     }
 
@@ -153,6 +156,7 @@ export class EtlController {
       templateName: body.templateName,
       headers: body.headers,
       defaultStatus: body.defaultStatus,
+      defaultCountryCode: body.defaultCountryCode,
     });
   }
 

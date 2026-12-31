@@ -7,6 +7,12 @@ import { ChatsService } from '../chats/chats.service';
 import { ATTRIBUTION_FIELD_KEYS } from '../records/attribution-fields';
 import { Inbox } from '../chats/inbox.entity';
 import { renderText, TemplateContext } from './utils/template.util';
+import {
+  fullPhoneDigits,
+  hasInternationalPrefix,
+  sqlFullPhone,
+  tryResolveContactPhone,
+} from '../common/phone.util';
 
 type Data = Record<string, unknown>;
 
@@ -15,7 +21,10 @@ export interface ContactSummary {
   firstName: string | null;
   lastName: string | null;
   fullName: string | null;
+  /** Número completo con indicativo, solo dígitos (573045718630). */
   phone: string | null;
+  /** Indicativo del país (+57). */
+  countryCode: string | null;
   email: string | null;
   status: string | null;
   tags: string[];
@@ -25,6 +34,16 @@ export interface ContactSummary {
 }
 
 const digits = (v: string) => v.replace(/\D/g, '');
+/**
+ * Teléfono de un nodo listo para guardar: se reconoce el indicativo solo si el número trae el suyo
+ * (+57..., 0057...) o viene completo (11 dígitos o más, como el que entrega WhatsApp). Un número
+ * local de 10 dígitos no se adivina: sin indicativo se rechaza al guardar.
+ */
+const intlPhone = (raw: string): string => {
+  const d = digits(raw);
+  if (!d) return '';
+  return hasInternationalPrefix(raw) || d.length >= 11 ? `+${d}` : d;
+};
 
 /**
  * Acciones del CRM disponibles como nodos: buscar/crear/actualizar contactos y
@@ -48,7 +67,8 @@ export class AutomationCrmService {
       firstName: r.firstName ?? null,
       lastName: r.lastName ?? null,
       fullName: r.fullName ?? null,
-      phone: r.phone ?? null,
+      phone: fullPhoneDigits(r) || null,
+      countryCode: r.countryCode ?? null,
       email: r.email ?? null,
       status: r.status ?? null,
       tags: Array.isArray(r.tags) ? r.tags : [],
@@ -76,7 +96,7 @@ export class AutomationCrmService {
         .createQueryBuilder('c')
         .where('c.tenantId = :tenantId', { tenantId })
         .andWhere('c.deletedAt IS NULL')
-        .andWhere("RIGHT(regexp_replace(c.phone, '\\D', '', 'g'), 10) = :suffix", { suffix })
+        .andWhere(`RIGHT(${sqlFullPhone('c')}, 10) = :suffix`, { suffix })
         .getOne();
       if (byPhone) return byPhone;
     }
@@ -117,7 +137,7 @@ export class AutomationCrmService {
   async upsertContact(tenantId: string, d: Data, ctx: TemplateContext) {
     const phoneRaw = renderText(d.phone, ctx);
     const email = renderText(d.email, ctx).trim().toLowerCase();
-    const phone = phoneRaw ? digits(phoneRaw) : '';
+    const phone = phoneRaw ? intlPhone(phoneRaw) : '';
     if (!phone && !email) throw new Error('Indica un teléfono o un email');
 
     const firstName = renderText(d.firstName, ctx).trim();
@@ -135,7 +155,11 @@ export class AutomationCrmService {
       if (firstName) patch.firstName = firstName;
       if (lastName) patch.lastName = lastName;
       if (email && !existing.email) patch.email = email;
-      if (phone && !existing.phone) patch.phone = phone;
+      if (phone && !existing.phone) {
+        // Sin indicativo reconocible no se completa el teléfono del contacto existente.
+        const resolved = tryResolveContactPhone({ phone });
+        if (resolved) Object.assign(patch, resolved);
+      }
       if (status) patch.status = status;
       if (tags.length) {
         patch.tags = [...new Set([...(existing.tags ?? []), ...tags])];
@@ -206,7 +230,7 @@ export class AutomationCrmService {
       if (!record && d.createIfMissing !== false) {
         record = await this.records.createRecord({
           tenantId,
-          phone: phone ? digits(phone) : undefined,
+          phone: phone ? intlPhone(phone) : undefined,
           email: email || undefined,
           channelSource: 'automatizacion',
         });
@@ -275,7 +299,7 @@ export class AutomationCrmService {
       if (!record && d.createIfMissing !== false) {
         record = await this.records.createRecord({
           tenantId,
-          phone: digits(phone),
+          phone: intlPhone(phone),
           channelSource: 'automatizacion',
         });
       }

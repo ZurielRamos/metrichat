@@ -27,6 +27,7 @@ import { BillingService } from '../billing/billing.service';
 import { TrialService } from '../trial/trial.service';
 import { CampaignsGateway } from './campaigns.gateway';
 import { EmailDomainService } from '../providers/email-domain.service';
+import { fullPhoneDigits, sqlFullPhone } from '../common/phone.util';
 
 @Injectable()
 export class CampaignsService {
@@ -373,7 +374,8 @@ export class CampaignsService {
       firstName: 'client.first_name',
       lastName: 'client.last_name',
       fullName: 'client.full_name',
-      phone: 'client.phone',
+      phone: sqlFullPhone('client'),
+      countryCode: 'client.country_code',
       email: 'client.email',
       documentType: 'client.document_type',
       documentNumber: 'client.document_number',
@@ -398,7 +400,7 @@ export class CampaignsService {
       // Legacy field names (SuperGiros)
       idCliente: 'client.id',
       nombreCompleto: "client.first_name || ' ' || client.last_name",
-      telefono: 'client.phone',
+      telefono: sqlFullPhone('client'),
       estado: 'client.status',
       fechaRegistro: 'client.created_at',
       fechaUltimaSesion: 'client.last_contact_at',
@@ -822,7 +824,7 @@ export class CampaignsService {
       const logs: Partial<CampaignSendLog>[] = [];
 
       for (const client of batch) {
-        if (!client.phone) {
+        if (!fullPhoneDigits(client)) {
           console.log(`[SMS] Skipping client ${client.id}: no phone number`);
           totalFailed++;
           logs.push({
@@ -846,13 +848,13 @@ export class CampaignsService {
         try {
           switch (provider) {
             case 'onurix':
-              success = await this.sendViaOnurix(client.phone, message, credentials);
+              success = await this.sendViaOnurix(fullPhoneDigits(client), message, credentials);
               break;
             case 'twilio':
-              success = await this.sendViaTwilio(client.phone, message, credentials);
+              success = await this.sendViaTwilio(fullPhoneDigits(client), message, credentials);
               break;
             case 'brevo':
-              success = await this.sendViaBrevo(client.phone, message, credentials);
+              success = await this.sendViaBrevo(fullPhoneDigits(client), message, credentials);
               break;
             default:
               errorCode = 'unsupported_provider';
@@ -871,7 +873,7 @@ export class CampaignsService {
           campaignId: campaign.id,
           tenantId: campaign.tenantId,
           recordId: client.id,
-          phone: client.phone,
+          phone: fullPhoneDigits(client),
           channel: 'sms',
           status: success ? 'sent' : 'failed',
           providerMessageId,
@@ -1000,7 +1002,7 @@ export class CampaignsService {
         const logs: Partial<CampaignSendLog>[] = [];
 
         for (const client of batch) {
-          if (!client.phone) {
+          if (!fullPhoneDigits(client)) {
             totalFailed++;
             logs.push({
               sendId,
@@ -1024,7 +1026,7 @@ export class CampaignsService {
           }
 
           // Build Meta Cloud API request body
-          const phone = client.phone.startsWith('+') ? client.phone.slice(1) : client.phone;
+          const phone = fullPhoneDigits(client).startsWith('+') ? fullPhoneDigits(client).slice(1) : fullPhoneDigits(client);
           const components: any[] = [];
 
           // Body parameters
@@ -1071,7 +1073,7 @@ export class CampaignsService {
                 campaignId: campaign.id,
                 tenantId: campaign.tenantId,
                 recordId: client.id,
-                phone: client.phone,
+                phone: fullPhoneDigits(client),
                 channel: 'whatsapp',
                 status: 'sent',
                 providerMessageId: result.messages[0].id,
@@ -1086,7 +1088,7 @@ export class CampaignsService {
                 campaignId: campaign.id,
                 tenantId: campaign.tenantId,
                 recordId: client.id,
-                phone: client.phone,
+                phone: fullPhoneDigits(client),
                 channel: 'whatsapp',
                 status: 'failed',
                 errorCode: errorMsg.substring(0, 50),
@@ -1100,7 +1102,7 @@ export class CampaignsService {
               campaignId: campaign.id,
               tenantId: campaign.tenantId,
               recordId: client.id,
-              phone: client.phone,
+              phone: fullPhoneDigits(client),
               channel: 'whatsapp',
               status: 'failed',
               errorCode: String(error).substring(0, 50),
@@ -1136,7 +1138,7 @@ export class CampaignsService {
     const systemMap: Record<string, () => string> = {
       firstName: () => client.firstName || '',
       lastName: () => client.lastName || '',
-      phone: () => client.phone || '',
+      phone: () => fullPhoneDigits(client) || '',
       email: () => client.email || '',
       status: () => client.status || '',
       // channelSource puede ser el UUID de un inbox: no se expone a clientes finales.
@@ -1145,7 +1147,7 @@ export class CampaignsService {
       // Legacy field names for backward compatibility
       nombreCompleto: () => [client.firstName, client.lastName].filter(Boolean).join(' ') || '',
       idCliente: () => client.id || '',
-      telefono: () => client.phone || '',
+      telefono: () => fullPhoneDigits(client) || '',
       estado: () => client.status || '',
     };
 
@@ -1196,7 +1198,7 @@ export class CampaignsService {
       const logs: Partial<CampaignSendLog>[] = [];
 
       for (const client of batch) {
-        if (!client.phone) {
+        if (!fullPhoneDigits(client)) {
           totalFailed++;
           logs.push({
             sendId,
@@ -1217,7 +1219,7 @@ export class CampaignsService {
           : '';
 
         const result = await this.callService.sendCall({
-          phone: client.phone,
+          phone: fullPhoneDigits(client),
           message,
           credentials: channelConfig.credentials,
           voice: campaign.callVoice || undefined,
@@ -1233,7 +1235,7 @@ export class CampaignsService {
             campaignId: campaign.id,
             tenantId: campaign.tenantId,
             recordId: client.id,
-            phone: client.phone,
+            phone: fullPhoneDigits(client),
             channel: 'llamada',
             status: 'sent',
             providerMessageId: result.messageId ?? null,
@@ -1246,7 +1248,7 @@ export class CampaignsService {
             campaignId: campaign.id,
             tenantId: campaign.tenantId,
             recordId: client.id,
-            phone: client.phone,
+            phone: fullPhoneDigits(client),
             channel: 'llamada',
             status: 'failed',
             errorCode: result.error?.substring(0, 50) ?? 'unknown',

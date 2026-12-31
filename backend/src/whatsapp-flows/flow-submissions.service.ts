@@ -5,6 +5,7 @@ import { WhatsAppFlowSubmission } from './entities/whatsapp-flow-submission.enti
 import { WhatsAppFlow } from './entities/whatsapp-flow.entity';
 import { ClientRecord } from '../records/record.entity';
 import { Conversation } from '../chats/conversation.entity';
+import { tryResolveContactPhone } from '../common/phone.util';
 
 /**
  * Datos para iniciar/registrar una submission cuando se ENVÍA un Flow a un
@@ -171,7 +172,14 @@ export class FlowSubmissionsService {
     if (firstName && !record.firstName) record.firstName = firstName;
     if (lastName && !record.lastName) record.lastName = lastName;
     if (email && !record.email) record.email = email;
-    if (phone && !record.phone) record.phone = phone.replace(/^\+/, '');
+    if (phone && !record.phone) {
+      // Sin indicativo reconocible no se guarda en el contacto (la respuesta completa queda en custom_data).
+      const resolved = tryResolveContactPhone({ phone });
+      if (resolved) {
+        record.phone = resolved.phone as string;
+        record.countryCode = resolved.countryCode as string;
+      }
+    }
 
     // Guarda la respuesta completa del Flow en custom_data para no perder nada.
     const customData = (record.customData as Record<string, any>) || {};

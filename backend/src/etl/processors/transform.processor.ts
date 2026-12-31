@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PhoneValidator } from '../validators/phone.validator';
 import { EmailValidator } from '../validators/email.validator';
+import { resolveImportedPhone } from '../../common/phone.util';
 
 export type FieldType = 'text' | 'number' | 'date' | 'currency' | 'percentage' | 'boolean' | 'list';
 
@@ -62,6 +63,7 @@ export class TransformProcessor {
     transforms?: Record<string, any>,
     /** Campos destino del tipo de importación. Por defecto, los de contactos. */
     fields: TargetFieldDefinition[] = this.targetFields,
+    options: { defaultCountryCode?: string | null } = {},
   ): Record<string, unknown>[] {
     const fieldTypeMap = new Map(fields.map((f) => [f.field, f.type]));
 
@@ -117,16 +119,26 @@ export class TransformProcessor {
         const fieldType = fieldTypeMap.get(targetField) || 'text';
         record[targetField] = this.castValue(rawValue, fieldType);
       }
-
+      this.splitRowPhone(record, options.defaultCountryCode);
       return record;
     });
   }
-
+  /** Quita el formato (espacios, guiones, paréntesis, puntos). Conserva un + o 00 inicial: indica el indicativo. */
   private normalizePhone(value: string): string {
-    // Remove common formatting, keep only digits
-    return value.replace(/[\s\-\(\)\.+]/g, '');
+    return value.replace(/[\s\-\(\)\.]/g, '');
   }
-
+  /**
+   * Deja el teléfono separado en `countryCode` + `phone` (número nacional). Si no hay forma segura
+   * de saber el indicativo, el teléfono queda sin indicativo y la validación rechaza la fila.
+   */
+  private splitRowPhone(record: Record<string, unknown>, defaultCountryCode?: string | null): void {
+    const rawPhone = record.phone == null ? '' : String(record.phone);
+    if (!rawPhone.replace(/\D/g, '')) return;
+    const result = resolveImportedPhone(rawPhone, record.countryCode, defaultCountryCode);
+    record.phone = result.phone;
+    if (result.countryCode) record.countryCode = result.countryCode;
+    else delete record.countryCode;
+  }
   private applyTransform(value: string, transform: Record<string, any>, row: Record<string, string>): string {
     switch (transform.type) {
       case 'uppercase':

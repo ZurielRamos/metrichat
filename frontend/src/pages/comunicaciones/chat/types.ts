@@ -30,6 +30,7 @@ export interface Conversation {
     firstName: string | null;
     lastName: string | null;
     phone: string | null;
+    countryCode?: string | null;
     assignedTo?: string | null;
     optInWhatsapp?: boolean;
     optInEmail?: boolean;

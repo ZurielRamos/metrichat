@@ -11,6 +11,7 @@ import { ClientRecord } from '../records/record.entity';
 import { ChatsGateway } from '../chats/chats.gateway';
 import { isBridgeActive } from './sendpulse-bridge.types';
 import { mapMessageType, extractContent, phoneMatchKey, normalizePhoneDigits, isWhatsAppIdentity } from './sendpulse.mapper';
+import { phoneColumnsFromFull, sqlFullPhone } from '../common/phone.util';
 
 /**
  * Webhook entrante de SendPulse para el "Modo Puente".
@@ -224,7 +225,7 @@ export class SendPulseWebhookController {
         .createQueryBuilder('client')
         .where('client.tenant_id = :tenantId', { tenantId })
         .andWhere(
-          "RIGHT(REGEXP_REPLACE(client.phone, '[^0-9]', '', 'g'), 10) = :matchKey",
+          `RIGHT(${sqlFullPhone('client')}, 10) = :matchKey`,
           { matchKey },
         )
         .andWhere("COALESCE(client.phone, '') <> ''")
@@ -242,7 +243,7 @@ export class SendPulseWebhookController {
     if (record) {
       let dirty = false;
       if (!record.phone && phoneDigits) {
-        record.phone = phoneDigits;
+        Object.assign(record, phoneColumnsFromFull(phoneDigits));
         dirty = true;
       }
       if (!record.whatsappId && identityId) {
@@ -256,7 +257,7 @@ export class SendPulseWebhookController {
     const nameParts = (name || '').split(' ');
     record = this.clientRecordRepo.create({
       tenantId,
-      phone: phoneDigits,
+      ...phoneColumnsFromFull(phoneDigits),
       whatsappId: identityId,
       firstName: nameParts[0] || null,
       lastName: nameParts.slice(1).join(' ') || null,

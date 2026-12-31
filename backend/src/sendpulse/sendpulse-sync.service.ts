@@ -8,6 +8,7 @@ import { ClientRecord } from '../records/record.entity';
 import { SendPulseService, SendPulseContact } from './sendpulse.service';
 import { normalizeMessage, phoneMatchKey, normalizePhoneDigits, isWhatsAppIdentity } from './sendpulse.mapper';
 import { getBridgeConfig, SENDPULSE_BRIDGE_KEY, SendPulseBridgeConfig } from './sendpulse-bridge.types';
+import { phoneColumnsFromFull, sqlFullPhone } from '../common/phone.util';
 
 /**
  * Lógica de sincronización del histórico de SendPulse hacia el CRM.
@@ -231,7 +232,7 @@ export class SendPulseSyncService {
         .createQueryBuilder('client')
         .where('client.tenant_id = :tenantId', { tenantId })
         .andWhere(
-          "RIGHT(REGEXP_REPLACE(client.phone, '[^0-9]', '', 'g'), 10) = :matchKey",
+          `RIGHT(${sqlFullPhone('client')}, 10) = :matchKey`,
           { matchKey },
         )
         .andWhere("COALESCE(client.phone, '') <> ''")
@@ -251,7 +252,7 @@ export class SendPulseSyncService {
       // Enriquecer datos faltantes sin sobrescribir lo existente.
       let dirty = false;
       if (!record.phone && phoneDigits) {
-        record.phone = phoneDigits;
+        Object.assign(record, phoneColumnsFromFull(phoneDigits));
         dirty = true;
       }
       if (!record.whatsappId && identityId) {
@@ -268,7 +269,7 @@ export class SendPulseSyncService {
     const nameParts = (contactName || '').split(' ');
     record = this.clientRecordRepo.create({
       tenantId,
-      phone: phoneDigits,
+      ...phoneColumnsFromFull(phoneDigits),
       whatsappId: identityId,
       firstName: nameParts[0] || null,
       lastName: nameParts.slice(1).join(' ') || null,

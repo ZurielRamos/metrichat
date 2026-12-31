@@ -97,6 +97,12 @@ import {
 import { parseDay } from '../conversation-flows/flow-conditions.util';
 import type { FlowInputMedia } from '../conversation-flows/flow-input.util';
 import { FlowLinksService } from '../conversation-flows/flow-links.service';
+import {
+  fullPhoneDigits,
+  phoneColumnsFromFull,
+  sqlFullPhone,
+  tryResolveContactPhone,
+} from '../common/phone.util';
 import { FlowTimersService } from '../conversation-flows/flow-timers.service';
 import type { FlowTimer } from '../conversation-flows/flow-timer.entity';
 
@@ -1576,7 +1582,7 @@ export class ChatsService {
       const record = await this.clientRecordRepo.findOne({
         where: { id: conversation.recordId },
       });
-      const phone = record?.phone?.trim();
+      const phone = fullPhoneDigits(record);
       // 1) Preferir SIEMPRE el teléfono real del contacto (entrega por `to`).
       if (phone && !this.isWhatsAppIdentityId(phone)) {
         return { to: phone.replace(/^\+/, '') };
@@ -1619,7 +1625,7 @@ export class ChatsService {
       .createQueryBuilder('client')
       .where('client.tenant_id = :tenantId', { tenantId })
       .andWhere(
-        "RIGHT(regexp_replace(client.phone, '\\D', '', 'g'), 10) = :suffix",
+        `RIGHT(${sqlFullPhone('client')}, 10) = :suffix`,
         { suffix },
       )
       .getOne();
@@ -2133,7 +2139,7 @@ export class ChatsService {
           await this.clientRecordRepo.save(
             this.clientRecordRepo.create({
               tenantId: inbox.tenantId,
-              phone: c.phone,
+              ...phoneColumnsFromFull(c.phone),
               whatsappId: this.isWhatsAppIdentityId(c.userId) ? c.userId : null,
               firstName: parts[0] || null,
               lastName: parts.slice(1).join(' ') || null,
@@ -2302,14 +2308,14 @@ export class ChatsService {
         .where('client.tenant_id = :tenantId', { tenantId: inbox.tenantId });
       if (inboundBsuid && phoneSuffix) {
         qb.andWhere(
-          "(client.whatsapp_id = :bsuid OR RIGHT(regexp_replace(client.phone, '\\D', '', 'g'), 10) = :suffix)",
+          `(client.whatsapp_id = :bsuid OR RIGHT(${sqlFullPhone('client')}, 10) = :suffix)`,
           { bsuid: inboundBsuid, suffix: phoneSuffix },
         );
       } else if (inboundBsuid) {
         qb.andWhere('client.whatsapp_id = :bsuid', { bsuid: inboundBsuid });
       } else {
         qb.andWhere(
-          "RIGHT(regexp_replace(client.phone, '\\D', '', 'g'), 10) = :suffix",
+          `RIGHT(${sqlFullPhone('client')}, 10) = :suffix`,
           { suffix: phoneSuffix },
         );
       }
@@ -2547,7 +2553,7 @@ export class ChatsService {
                 record.id,
               ))
             ) {
-              record.phone = waId.replace(/^\+/, '');
+              Object.assign(record, phoneColumnsFromFull(waId));
             }
           }
           if (
@@ -3124,7 +3130,7 @@ export class ChatsService {
         case '{{fullName}}':
           return contactFullName;
         case '{{phone}}':
-          return record?.phone || '';
+          return fullPhoneDigits(record);
         case '{{email}}':
           return record?.email || '';
         default:
@@ -3377,7 +3383,7 @@ export class ChatsService {
       const nameParts = (contactName || '').split(' ');
       record = this.clientRecordRepo.create({
         tenantId,
-        phone,
+        ...phoneColumnsFromFull(phone),
         whatsappId: identityId,
         firstName: nameParts[0] || null,
         lastName: nameParts.slice(1).join(' ') || null,
@@ -3406,7 +3412,7 @@ export class ChatsService {
         !record.phone &&
         !(await this.phoneBelongsToAnotherRecord(phone, tenantId, record.id))
       ) {
-        record.phone = phone;
+        Object.assign(record, phoneColumnsFromFull(phone));
       }
       record.lastContactAt = new Date();
       await this.clientRecordRepo.save(record);
@@ -3425,11 +3431,11 @@ export class ChatsService {
     tenantId: string,
     excludeId: string,
   ): Promise<boolean> {
-    const normalized = phone.replace(/^\+/, '');
+    const normalized = phone.replace(/\D/g, '');
     const other = await this.clientRecordRepo
       .createQueryBuilder('client')
       .where('client.tenant_id = :tenantId', { tenantId })
-      .andWhere("REPLACE(client.phone, '+', '') = :phone", {
+      .andWhere(`${sqlFullPhone('client')} = :phone`, {
         phone: normalized,
       })
       .andWhere('client.id != :excludeId', { excludeId })
@@ -4432,7 +4438,7 @@ export class ChatsService {
         .where('c.tenantId = :tenantId', { tenantId })
         .andWhere('c.deletedAt IS NULL')
         .andWhere(
-          "RIGHT(regexp_replace(c.phone, '\\D', '', 'g'), 10) = :suffix",
+          `RIGHT(${sqlFullPhone('c')}, 10) = :suffix`,
           { suffix: phone.slice(-10) },
         )
         .getOne();
@@ -4528,7 +4534,8 @@ export class ChatsService {
     let sent = 0;
     const failures: string[] = [];
     for (const record of records) {
-      const who = record.fullName || record.phone || record.email || record.id;
+      const who =
+        record.fullName || fullPhoneDigits(record) || record.email || record.id;
       try {
         const values: Record<string, string> = {};
         let empty: string | null = null;
@@ -4871,6 +4878,21 @@ export class ChatsService {
           skipped.push(
             `${system.label} (es el identificador del contacto en WhatsApp)`,
           );
+          continue;
+        }
+        if (key === 'phone') {
+          // El teléfono se guarda con su indicativo (+57 300...). Sin indicativo no se asume ningún país.
+          const resolved = tryResolveContactPhone({ phone: value });
+          if (!resolved) {
+            skipped.push(
+              `${system.label} («${value}» no trae indicativo del país; escríbelo con +, por ejemplo +57 300 123 4567)`,
+            );
+            continue;
+          }
+          if (fullPhoneDigits(resolved) === fullPhoneDigits(record)) continue;
+          r.phone = resolved.phone;
+          r.countryCode = resolved.countryCode;
+          saved.push(`${system.label}: ${resolved.countryCode} ${resolved.phone}`);
           continue;
         }
         let toStore: string | null = value;
@@ -5423,6 +5445,7 @@ export class ChatsService {
           OR record.last_name ILIKE :searchLike ESCAPE '\\'
           OR (COALESCE(record.first_name, '') || ' ' || COALESCE(record.last_name, '')) ILIKE :searchLike ESCAPE '\\'
           OR record.phone ILIKE :searchLike ESCAPE '\\'
+          OR ${sqlFullPhone('record')} ILIKE :searchLike ESCAPE '\\'
           OR EXISTS (
             SELECT 1 FROM messages m
             WHERE m.conversation_id = conv.id
@@ -5653,14 +5676,15 @@ export class ChatsService {
       case 'whatsapp':
         // Preferir el teléfono; si no hay, usar el WhatsApp Business-Scoped User
         // ID (BSUID) del contacto que usa username y no expone su teléfono.
-        return record.phone
-          ? record.phone.replace(/^\+/, '')
-          : record.whatsappId || custom.whatsappIdentityId || null;
+        return (
+          fullPhoneDigits(record) ||
+          record.whatsappId ||
+          custom.whatsappIdentityId ||
+          null
+        );
       case 'sms':
       case 'llamada':
-        return record.phone
-          ? record.phone.replace(/^\+/, '')
-          : custom.whatsappIdentityId || null;
+        return fullPhoneDigits(record) || custom.whatsappIdentityId || null;
       case 'messenger':
         return custom.messengerPsid || null;
       case 'instagram':
@@ -5668,9 +5692,7 @@ export class ChatsService {
       case 'email':
         return record.email || null;
       default:
-        return record.phone
-          ? record.phone.replace(/^\+/, '')
-          : record.email || null;
+        return fullPhoneDigits(record) || record.email || null;
     }
   }
 

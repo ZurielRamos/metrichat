@@ -107,6 +107,9 @@ export class ImportJob {
   /** Estado asignado a los contactos nuevos cuando el archivo no trae uno propio */
   @Column({ name: 'default_status', type: 'varchar', length: 100, nullable: true })
   defaultStatus: string | null;
+  /** Indicativo (+57) para las filas cuyo teléfono no trae el suyo */
+  @Column({ name: 'default_country_code', type: 'varchar', length: 5, nullable: true })
+  defaultCountryCode: string | null;
 
   @Column({ name: 'validation_rules', type: 'jsonb', nullable: true })
   validationRules: ValidationRule[] | null;

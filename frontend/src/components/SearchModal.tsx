@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { globalSearch } from "@/services/api";
 import type { GlobalSearchResult } from "@/services/api";
 import { useAuth } from "@/context/AuthContext";
+import { formatContactPhone } from "@/lib/phone";
 
 interface SearchModalProps {
   open: boolean;
@@ -143,7 +144,7 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium text-foreground truncate">{name}</p>
-                            <p className="text-xs text-muted-foreground truncate">{contact.email || contact.phone || ""}</p>
+                            <p className="text-xs text-muted-foreground truncate">{contact.email || formatContactPhone(contact) || ""}</p>
                           </div>
                           {contact.status && (
                             <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground capitalize">{contact.status}</span>

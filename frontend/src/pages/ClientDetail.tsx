@@ -17,6 +17,7 @@ import { ChannelPickerModal } from "./ChannelPickerModal";
 import { toast } from "sonner";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { GROUP_ORDER, groupIcon, groupLabel } from "@/lib/field-groups";
+import { formatContactPhone, fullPhoneE164 } from "@/lib/phone";
 
 const statusColors: Record<string, { bg: string; text: string; label: string }> = {
   lead: { bg: "bg-blue-100 dark:bg-blue-500/15", text: "text-blue-700 dark:text-blue-300", label: "Lead" },
@@ -334,7 +335,7 @@ export function ClientDetail() {
   const fullName = client ? [client.firstName, client.lastName].filter(Boolean).join(" ") || "Sin nombre" : "";
   const status = statusColors[client?.status || "active"] || statusColors.active;
   const adPlatform = client?.hasAdTracking ? client.adLastPlatform || client.adFirstPlatform : null;
-  const phoneLabel = client?.phone ? `${client.countryCode || ""} ${client.phone}`.trim() : null;
+  const phoneLabel = formatContactPhone(client) || null;
 
   return (
     <div className="h-full overflow-y-auto overflow-x-hidden bg-background pb-12">
@@ -405,7 +406,7 @@ export function ClientDetail() {
                   >
                     <MessageSquare className="h-4 w-4" /> Enviar mensaje
                   </button>
-                  {client.phone && <HeroButton icon={Phone} label="Llamar" onClick={() => window.open(`tel:${client.phone}`)} />}
+                  {client.phone && <HeroButton icon={Phone} label="Llamar" onClick={() => window.open(`tel:${fullPhoneE164(client)}`)} />}
                   {client.email && <HeroButton icon={Mail} label="Email" onClick={() => window.open(`mailto:${client.email}`)} />}
                   <HeroButton icon={Pencil} label="Editar" onClick={() => setShowEditModal(true)} />
                 </div>

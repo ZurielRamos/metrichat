@@ -12,6 +12,7 @@ import { TransformProcessor } from './processors/transform.processor';
 import { ValidateProcessor } from './processors/validate.processor';
 import { DeduplicateProcessor, DuplicateMatch } from './processors/deduplicate.processor';
 import { LoadProcessor } from './processors/load.processor';
+import { normalizeCountryCode } from '../common/phone.util';
 
 /**
  * Quien sabe ejecutar la importación de un tipo distinto de contactos (por
@@ -185,13 +186,14 @@ export class EtlService {
     mapping: Record<string, string[]>,
     transforms?: Record<string, any>,
     validationRules?: ValidationRule[],
+    defaultCountryCode?: string,
   ) {
     const meta = this.fileStore.getMeta(fileId);
     if (!meta) throw new BadRequestException('Archivo no encontrado. Puede haber expirado.');
 
     // Read only first 100 rows for preview
     const sampleRows = this.fileStore.readSlice(fileId, 0, 100);
-    const transformed = this.transformProcessor.transformBatch(sampleRows, mapping, transforms);
+    const transformed = this.transformProcessor.transformBatch(sampleRows, mapping, transforms, undefined, { defaultCountryCode });
 
     const rules = validationRules || this.validateProcessor.generateDefaultRules(Object.keys(mapping));
     const result = this.validateProcessor.validateBatch(transformed, rules);
@@ -214,6 +216,7 @@ export class EtlService {
     matchFields?: string[],
     fuzzyMatch?: boolean,
     fuzzyThreshold?: number,
+    defaultCountryCode?: string,
   ) {
     const meta = this.fileStore.getMeta(fileId);
     if (!meta) throw new BadRequestException('Archivo no encontrado. Puede haber expirado.');
@@ -240,7 +243,7 @@ export class EtlService {
       sampleRows = [...head, ...mid, ...tail];
     }
 
-    const transformed = this.transformProcessor.transformBatch(sampleRows, mapping, transforms);
+    const transformed = this.transformProcessor.transformBatch(sampleRows, mapping, transforms, undefined, { defaultCountryCode });
 
     const config: DeduplicateConfig = {
       matchFields: matchFields || ['phone', 'email'],
@@ -276,6 +279,7 @@ export class EtlService {
           firstName: d.existingRecord.firstName,
           lastName: d.existingRecord.lastName,
           phone: d.existingRecord.phone,
+          countryCode: d.existingRecord.countryCode,
           email: d.existingRecord.email,
         },
       })),
@@ -300,6 +304,7 @@ export class EtlService {
     templateName?: string;
     headers?: string[];
     defaultStatus?: string;
+    defaultCountryCode?: string;
     createdBy?: string;
   }): Promise<ImportJob> {
     const meta = this.fileStore.getMeta(params.fileId);
@@ -330,6 +335,7 @@ export class EtlService {
       transforms: params.transforms || null,
       deduplicateConfig,
       defaultStatus: params.defaultStatus?.trim() || null,
+      defaultCountryCode: normalizeCountryCode(params.defaultCountryCode),
       validationRules: params.validationRules || null,
       totalRows: meta.totalRows,
       createdBy: params.createdBy || null,
@@ -413,7 +419,9 @@ export class EtlService {
 
       await this.fileStore.processChunked(fileId, CHUNK_SIZE, async (chunk, chunkIdx) => {
         // Transform
-        const transformed = this.transformProcessor.transformBatch(chunk, job.mapping!, job.transforms || undefined);
+        const transformed = this.transformProcessor.transformBatch(chunk, job.mapping!, job.transforms || undefined, undefined, {
+          defaultCountryCode: job.defaultCountryCode,
+        });
 
         // Validate
         const validation = this.validateProcessor.validateBatch(transformed, rules, chunkIdx * CHUNK_SIZE);
@@ -555,6 +563,7 @@ export class EtlService {
     templateName?: string;
     headers?: string[];
     defaultStatus?: string;
+    defaultCountryCode?: string;
   }): Promise<ImportJob> {
     const job = await this.createImportJob(params);
     await this.executeJob(job.id, params.fileId);

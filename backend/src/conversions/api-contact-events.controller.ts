@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { ApiTokenGuard } from '../auth/api-token.guard';
 import { Tenant } from '../tenants/tenant.entity';
 import { ContactEventsService } from './contact-events.service';
+import { fullPhoneDigits, resolveContactPhone, sqlFullPhone } from '../common/phone.util';
 
 /**
  * Public API for contact events (conversion tracking).
@@ -41,6 +42,8 @@ export class ApiContactEventsController {
       firstName?: string;
       lastName?: string;
       phone?: string;
+      /** Indicativo (+57). Obligatorio si se envía `phone`, salvo que el teléfono ya empiece por +. */
+      countryCode?: string;
       email?: string;
       documentNumber?: string;
     },
@@ -70,13 +73,14 @@ export class ApiContactEventsController {
   /**
    * Find a contact by phone, email, or document. If not found, create one.
    */
-  private async findOrCreateRecord(tenantId: string, data: { firstName?: string; lastName?: string; phone?: string; email?: string; documentNumber?: string }): Promise<string> {
+  private async findOrCreateRecord(tenantId: string, data: { firstName?: string; lastName?: string; phone?: string; countryCode?: string; email?: string; documentNumber?: string }): Promise<string> {
+    // El teléfono necesita su indicativo; se valida y se guarda separado del número.
+    const contactPhone = resolveContactPhone({ phone: data.phone, countryCode: data.countryCode });
     // Try to match by phone
-    if (data.phone) {
-      const normalizedPhone = data.phone.replace(/^\+/, '');
+    if (contactPhone.phone) {
       const found = await this.tenantRepo.manager.query(
-        `SELECT id FROM clients WHERE tenant_id = $1 AND REPLACE(phone, '+', '') = $2 LIMIT 1`,
-        [tenantId, normalizedPhone],
+        `SELECT id FROM clients WHERE tenant_id = $1 AND ${sqlFullPhone('clients')} = $2 LIMIT 1`,
+        [tenantId, fullPhoneDigits(contactPhone)],
       );
       if (found?.[0]?.id) return found[0].id;
     }
@@ -101,10 +105,10 @@ export class ApiContactEventsController {
 
     // No match found — create new contact
     const result = await this.tenantRepo.manager.query(
-      `INSERT INTO clients (id, tenant_id, first_name, last_name, phone, email, document_number, status, channel_source, created_at, updated_at)
-       VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, 'lead', 'api', now(), now())
+      `INSERT INTO clients (id, tenant_id, first_name, last_name, phone, country_code, email, document_number, status, channel_source, created_at, updated_at)
+       VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, 'lead', 'api', now(), now())
        RETURNING id`,
-      [tenantId, data.firstName || null, data.lastName || null, data.phone || null, data.email || null, data.documentNumber || null],
+      [tenantId, data.firstName || null, data.lastName || null, contactPhone.phone, contactPhone.countryCode, data.email || null, data.documentNumber || null],
     );
     return result[0].id;
   }

@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { ClientRecord } from '../../records/record.entity';
 import { DuplicateMatch } from './deduplicate.processor';
 import { DeduplicateStrategy } from '../entities/import-job.entity';
+import { fullPhoneDigits, sqlFullPhone } from '../../common/phone.util';
 
 export interface LoadResult {
   created: number;
@@ -122,7 +123,7 @@ export class LoadProcessor {
       for (const dup of chunk) {
         try {
           // Build a unique key from match fields to avoid updating same group twice
-          const matchKey = dup.matchedOn.map((f) => `${f}:${String(dup.existingRecord[f as keyof typeof dup.existingRecord] || '').toString().toLowerCase().trim()}`).join('|');
+          const matchKey = dup.matchedOn.map((f) => `${f}:${this.existingMatchValue(dup.existingRecord, f).toLowerCase()}`).join('|');
           if (seen.has(matchKey)) {
             result.skipped++;
             continue;
@@ -139,18 +140,19 @@ export class LoadProcessor {
             // La asignación de agente solo se cambia manualmente o al responder; nunca por importación.
             if (key === 'assignedTo') continue;
             if (val === null || val === undefined || val === '') continue;
-
-            // For overwrite_selected, only update specified fields
-            if (strategy === 'overwrite_selected' && overwriteFields && !overwriteFields.includes(key)) continue;
-
+            // El indicativo viaja con el teléfono: sin teléfono en el archivo no se toca.
+            if (key === 'countryCode' && !dup.incomingRecord.phone) continue;
+            // For overwrite_selected, only update specified fields (el indicativo sigue al teléfono)
+            const selectedKey = key === 'countryCode' ? 'phone' : key;
+            if (strategy === 'overwrite_selected' && overwriteFields && !overwriteFields.includes(selectedKey)) continue;
             if (!this.SYSTEM_COLUMNS.has(key)) continue; // Custom data handled separately
-
             const col = this.getColumnName(key);
             if (!col) continue;
-
             if (strategy === 'merge_non_empty') {
-              // Only update if existing value is empty
-              setClauses.push(`${col} = CASE WHEN (${col} IS NULL OR ${col} = '') THEN $${paramIdx} ELSE ${col} END`);
+              // Only update if existing value is empty. Teléfono e indicativo se completan juntos:
+              // el indicativo solo se escribe si el contacto no tenía teléfono.
+              const emptyCol = key === 'countryCode' ? 'phone' : col;
+              setClauses.push(`${col} = CASE WHEN (${emptyCol} IS NULL OR ${emptyCol} = '') THEN $${paramIdx} ELSE ${col} END`);
             } else {
               // overwrite or overwrite_selected: always update
               setClauses.push(`${col} = $${paramIdx}`);
@@ -172,8 +174,13 @@ export class LoadProcessor {
           for (const matchField of dup.matchedOn) {
             const col = this.getColumnName(matchField);
             if (!col) continue;
-            const matchVal = String((dup.existingRecord as any)[matchField] || '').trim();
-            whereClauses.push(`LOWER(TRIM(${col})) = LOWER($${paramIdx})`);
+            const matchVal = this.existingMatchValue(dup.existingRecord, matchField);
+            // El teléfono se compara completo (indicativo + número), no solo el número nacional.
+            whereClauses.push(
+              matchField === 'phone'
+                ? `${sqlFullPhone('clients')} = $${paramIdx}`
+                : `LOWER(TRIM(${col})) = LOWER($${paramIdx})`,
+            );
             params.push(matchVal);
             paramIdx++;
           }
@@ -195,6 +202,11 @@ export class LoadProcessor {
     return result;
   }
 
+  /** Valor del contacto existente con el que coincidió el archivo (el teléfono, completo y en dígitos). */
+  private existingMatchValue(record: ClientRecord, field: string): string {
+    if (field === 'phone') return fullPhoneDigits(record);
+    return String((record as any)[field] || '').trim();
+  }
   private getColumnName(field: string): string | null {
     const map: Record<string, string> = {
       firstName: 'first_name',

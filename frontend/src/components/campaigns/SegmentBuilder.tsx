@@ -18,6 +18,7 @@ import { DropdownSelect } from "@/components/ui/dropdown-select";
 import { api } from "@/services/api";
 import { cn } from "@/lib/utils";
 import { ATTRIBUTION_LIST_KEYS } from "@/lib/attribution-fields";
+import { formatContactPhone } from "@/lib/phone";
 
 export interface SegmentCondition {
   id: string;
@@ -429,7 +430,7 @@ export function SegmentBuilder({ groups, onChange, matchedCount, previewSample, 
                 {previewSample.map((client, idx) => (
                   <div key={idx} className="flex items-center gap-4 px-3 py-1.5 text-xs">
                     <span className="text-foreground flex-1">{client.fullName || client.firstName || "—"}</span>
-                    <span className="text-muted-foreground">{client.phone || "—"}</span>
+                    <span className="text-muted-foreground">{formatContactPhone(client) || "—"}</span>
                     <span className="text-muted-foreground">{client.status || "—"}</span>
                   </div>
                 ))}

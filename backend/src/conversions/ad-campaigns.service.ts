@@ -191,7 +191,7 @@ export class AdCampaignsService {
           `${base}
          SELECT c.id, c.type, c.name, c.value, c.currency, c.created_at, c.record_id, c.conversation_id,
                 c.agent_id, u.name AS agent_name, c.touch_ad_id AS ad_id,
-                COALESCE(NULLIF(TRIM(CONCAT(k.first_name, ' ', k.last_name)), ''), k.phone) AS contact_name,
+                COALESCE(NULLIF(TRIM(CONCAT(k.first_name, ' ', k.last_name)), ''), NULLIF(TRIM(CONCAT(k.country_code, ' ', k.phone)), '')) AS contact_name,
                 COALESCE((SELECT jsonb_agg(jsonb_build_object('platform', l.platform, 'status', l.status,
                             'skipReason', l.skip_reason, 'error', l.error_message) ORDER BY l.created_at)
                             FROM conversion_logs l WHERE l.contact_event_id = c.id), '[]'::jsonb) AS dispatches
@@ -204,14 +204,14 @@ export class AdCampaignsService {
         this.ds.query(
           `${base}
          SELECT t.record_id,
-                COALESCE(NULLIF(TRIM(CONCAT(k.first_name, ' ', k.last_name)), ''), k.phone) AS contact_name,
-                k.phone, k.status, MIN(t.created_at) AS first_touch_at, MAX(t.created_at) AS last_touch_at,
+                COALESCE(NULLIF(TRIM(CONCAT(k.first_name, ' ', k.last_name)), ''), NULLIF(TRIM(CONCAT(k.country_code, ' ', k.phone)), '')) AS contact_name,
+                NULLIF(TRIM(CONCAT(k.country_code, ' ', k.phone)), '') AS phone, k.status, MIN(t.created_at) AS first_touch_at, MAX(t.created_at) AS last_touch_at,
                 MAX(t.conversation_id::text) AS conversation_id,
                 (SELECT COUNT(*) FROM conv c WHERE c.record_id = t.record_id) AS conversions
            FROM touches t
            JOIN clients k ON k.id = t.record_id
           WHERE ${inRange('t')}
-          GROUP BY t.record_id, k.first_name, k.last_name, k.phone, k.status
+          GROUP BY t.record_id, k.first_name, k.last_name, k.country_code, k.phone, k.status
           ORDER BY last_touch_at DESC LIMIT 100`,
           params,
         ),

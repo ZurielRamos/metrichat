@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { Phone, Mail, Tag, GripVertical, Search, SlidersHorizontal, X, Loader2 } from "lucide-react";
 import { getKanbanInitial, getKanbanColumn } from "@/services/api";
 import type { ClientRecord } from "@/services/api";
+import { formatContactPhone } from "@/lib/phone";
 
 interface KanbanViewProps {
   tenantId: string;
@@ -663,7 +664,7 @@ function KanbanCard({ client, isDragging, onDragStart, onDragEnd, onClick, onCon
         <div className="flex-1 min-w-0">
           <p className="text-sm font-bold text-foreground truncate">{name}</p>
           {client.email && <p className="text-xs text-muted-foreground truncate mt-0.5 flex items-center gap-1"><Mail className="h-3 w-3 shrink-0" /><span className="truncate">{client.email}</span></p>}
-          {client.phone && <p className="text-xs text-muted-foreground truncate mt-0.5 flex items-center gap-1"><Phone className="h-3 w-3 shrink-0" />{client.phone}</p>}
+          {client.phone && <p className="text-xs text-muted-foreground truncate mt-0.5 flex items-center gap-1"><Phone className="h-3 w-3 shrink-0" />{formatContactPhone(client)}</p>}
         </div>
         <GripVertical className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0 mt-0.5" />
       </div>

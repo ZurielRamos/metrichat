@@ -5,7 +5,6 @@ import { DataPreview } from "@/components/DataPreview";
 import { FieldMapper } from "@/components/FieldMapper";
 import { DropdownSelect } from "@/components/ui/dropdown-select";
 import { motion } from "framer-motion";
-import { HEADER_BG } from "@/lib/backgrounds";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -37,6 +36,7 @@ import type {
 } from "@/types";
 import {
   CheckCircle,
+  Check,
   Upload,
   GitCompareArrows,
   AlertCircle,
@@ -51,6 +51,7 @@ import {
   Clock,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CONTACT_COUNTRY_CODES, DEFAULT_CONTACT_COUNTRY_CODE } from "@/lib/phoneCountries";
 
 const DEFAULT_IMPORT_STATUS = "lead";
 
@@ -88,6 +89,7 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
   const [error, setError] = useState<string | null>(null);
   const [preloadedFields, setPreloadedFields] = useState(0);
   const [defaultStatus, setDefaultStatus] = useState<string>(DEFAULT_IMPORT_STATUS);
+  const [defaultCountryCode, setDefaultCountryCode] = useState<string>(DEFAULT_CONTACT_COUNTRY_CODE);
   const [statusOptions, setStatusOptions] = useState<string[]>(FALLBACK_STATUSES);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -315,7 +317,7 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
     try {
       const result = isCompanies
         ? await companiesImportApi.validatePreview(tenantId, { fileId: parseResult.fileId, mapping, transforms })
-        : await validatePreview({ fileId: parseResult.fileId, tenantId, mapping, transforms });
+        : await validatePreview({ fileId: parseResult.fileId, tenantId, mapping, transforms, defaultCountryCode: defaultCountryCode || undefined });
       setValidationResult(result);
       setStep("validate");
     } catch (err: any) {
@@ -342,7 +344,7 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
     try {
       const result = isCompanies
         ? await companiesImportApi.deduplicatePreview(tenantId, { fileId: parseResult.fileId, mapping, transforms: currentTransforms, matchFields })
-        : await deduplicatePreview({ fileId: parseResult.fileId, tenantId, mapping, transforms: currentTransforms, matchFields });
+        : await deduplicatePreview({ fileId: parseResult.fileId, tenantId, mapping, transforms: currentTransforms, matchFields, defaultCountryCode: defaultCountryCode || undefined });
       setDeduplicateResult(result);
       setStep("deduplicate");
     } catch (err: unknown) {
@@ -371,7 +373,7 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
       };
       const job = isCompanies
         ? await companiesImportApi.execute(tenantId, params)
-        : await executeImport({ tenantId, ...params, defaultStatus });
+        : await executeImport({ tenantId, ...params, defaultStatus, defaultCountryCode: defaultCountryCode || undefined });
       setImportJob(job);
 
       // If async (still pending/processing), poll for status
@@ -432,58 +434,56 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      {/* Dark section - title + stepper */}
-      <div
-        className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl"
-        style={{ backgroundImage: HEADER_BG, backgroundSize: 'cover', backgroundPosition: 'center' }}
-      >
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => navigate(backPath)}
-              className="h-8 w-8 rounded-lg flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 transition-colors"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </button>
-            <div>
-              <h1 className="text-xl font-bold text-white">{isCompanies ? "Importar empresas" : "Importar Datos"}</h1>
-              <p className="text-brand-300 mt-0.5 text-sm">
-                Pipeline ETL: sube, mapea, valida, deduplica y carga
-              </p>
-            </div>
-          </div>
-
-          {/* Stepper */}
-          <div className="flex items-center gap-2 pl-11">
-            {steps.map((s, idx) => {
-              const Icon = s.icon;
-              const isActive = s.key === step || (step === "processing" && s.key === "success");
-              const isPast = currentStepIdx > idx;
-              return (
-                <div key={s.key} className="flex items-center gap-2">
-                  <div className={cn(
-                    "flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium transition-all",
-                    isActive ? "bg-brand-600 text-white" : isPast ? "bg-accent-500/20 text-accent-300" : "bg-brand-800 text-brand-400"
-                  )}>
-                    <Icon className="h-3.5 w-3.5" />
-                    <span>{s.label}</span>
-                  </div>
-                  {idx < steps.length - 1 && (
-                    <div className={cn("w-5 h-0.5", isPast ? "bg-accent-400" : "bg-brand-700")} />
+      {/* Encabezado y pasos */}
+      <div className="shrink-0 px-1 pt-4 pb-5">
+        <button
+          type="button"
+          onClick={() => navigate(backPath)}
+          className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" /> {isCompanies ? "Volver a empresas" : "Volver a contactos"}
+        </button>
+        <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-foreground">{isCompanies ? "Importar empresas" : "Importar contactos"}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Sube un archivo, revisa los datos, asigna los campos, valida, revisa duplicados y carga.</p>
+        <ol className="mt-5 flex flex-wrap items-center gap-2" aria-label="Pasos de la importación">
+          {steps.map((s, idx) => {
+            const Icon = s.icon;
+            const isActive = s.key === step || (step === "processing" && s.key === "success");
+            const isPast = currentStepIdx > idx;
+            return (
+              <li key={s.key} className="flex items-center gap-2" aria-current={isActive ? "step" : undefined}>
+                <span
+                  className={cn(
+                    "flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3.5 text-sm font-semibold transition-all",
+                    isActive
+                      ? "bg-brand-600 text-white shadow-md shadow-brand-600/25"
+                      : isPast
+                        ? "bg-accent-50 text-accent-700 dark:bg-accent-500/15 dark:text-accent-300"
+                        : "border border-border bg-card text-muted-foreground",
                   )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
+                >
+                  <span
+                    className={cn(
+                      "flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold",
+                      isActive ? "bg-white/20" : isPast ? "bg-accent-400 text-brand-900" : "bg-muted",
+                    )}
+                  >
+                    {isPast ? <Check className="h-3.5 w-3.5" /> : <Icon className="h-3.5 w-3.5" />}
+                  </span>
+                  {s.label}
+                </span>
+                {idx < steps.length - 1 && <span className={cn("h-0.5 w-6 rounded-full", isPast ? "bg-accent-400" : "bg-border")} />}
+              </li>
+            );
+          })}
+        </ol>
       </div>
-
       {/* Light section - content */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.1 }} className="flex-1 min-h-0 flex flex-col py-4 overflow-hidden">
-        <div className="bg-card rounded-xl border border-border flex flex-col flex-1 min-h-0 overflow-hidden">
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.1 }} className="flex-1 min-h-0 flex flex-col pb-4 overflow-hidden">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
           {/* Error */}
           {error && (
-            <div className="flex items-center gap-2 p-3 mb-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm shrink-0 mx-4 mt-4">
+            <div className="mx-5 mt-5 mb-4 flex shrink-0 items-center gap-2 rounded-2xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span className="flex-1">{error}</span>
               {step !== "upload" && (
@@ -530,10 +530,10 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
                 <DataPreview headers={parseResult.headers} preview={parseResult.preview} totalRows={parseResult.totalRows} />
               </div>
               <div className="flex justify-between px-4 py-3 shrink-0 border-t border-border">
-                <Button onClick={handleReset} variant="outline" size="lg" className="gap-2">
+                <Button onClick={handleReset} variant="outline" size="lg" className="gap-2 rounded-full px-6 font-semibold">
                   <Upload className="h-4 w-4" /> Subir otro archivo
                 </Button>
-                <Button onClick={handleGoToMapping} size="lg" className="gap-2 bg-brand-800 hover:bg-brand-700 text-white">
+                <Button onClick={handleGoToMapping} size="lg" className="gap-2 rounded-full bg-accent-400 px-6 font-bold text-brand-900 shadow-md shadow-accent-500/25 hover:bg-accent-300">
                   Continuar al mapeo <ArrowRight className="h-4 w-4" />
                 </Button>
               </div>
@@ -544,12 +544,12 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
           {step === "map" && parseResult && (
             <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
               {preloadedFields > 0 && (
-                <div className="p-2.5 bg-accent-50 border border-accent-200 rounded-lg text-sm text-accent-700 mb-3 shrink-0 mx-4 mt-4">
+                <div className="mx-5 mt-5 mb-3 shrink-0 rounded-2xl border border-accent-200 bg-accent-50 p-3.5 text-sm text-accent-700 dark:border-accent-500/30 dark:bg-accent-500/10 dark:text-accent-300">
                   Se precargaron <strong>{preloadedFields}</strong> campos del mapeo anterior.
                 </div>
               )}
               {!isCompanies && (
-              <div className="shrink-0 mx-4 mt-4 mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card px-4 py-3">
+              <div className="shrink-0 mx-4 mt-4 mb-3 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-foreground">Estado de los contactos nuevos</p>
                   <p className="text-xs text-muted-foreground">
@@ -562,6 +562,27 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
                   value={defaultStatus}
                   onChange={setDefaultStatus}
                   options={statusOptions.map((s) => ({ value: s, label: s }))}
+                />
+              </div>
+              )}
+              {!isCompanies && (
+              <div className="shrink-0 mx-4 mb-3 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-foreground">Indicativo de los teléfonos</p>
+                  <p className="text-xs text-muted-foreground">
+                    Se usa en los teléfonos del archivo que no traen indicativo. Si el número ya empieza con + o
+                    mapeas una columna al campo Código de país, esos tienen prioridad. Las filas con teléfono sin
+                    indicativo se rechazan.
+                  </p>
+                </div>
+                <DropdownSelect
+                  className="w-64"
+                  value={defaultCountryCode}
+                  onChange={setDefaultCountryCode}
+                  options={[
+                    { value: "", label: "Ninguno (exigirlo en cada fila)" },
+                    ...CONTACT_COUNTRY_CODES.map((c) => ({ value: c.code, label: `${c.name} (${c.code})` })),
+                  ]}
                 />
               </div>
               )}
@@ -586,26 +607,26 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
               <div className="flex-1 min-h-0 overflow-auto p-6">
                 {/* Summary cards */}
                 <div className="grid grid-cols-4 gap-4 mb-6">
-                  <div className="rounded-xl border border-border p-4 text-center">
+                  <div className="rounded-2xl border border-border p-4 text-center">
                     <p className="text-2xl font-bold text-foreground">{validationResult.totalRows.toLocaleString()}</p>
                     <p className="text-xs text-muted-foreground mt-1">Filas totales</p>
                   </div>
-                  <div className="rounded-xl border border-green-200 bg-green-50 p-4 text-center">
+                  <div className="rounded-2xl border border-green-200 bg-green-50 p-4 text-center">
                     <p className="text-2xl font-bold text-green-600">{validationResult.valid}</p>
                     <p className="text-xs text-green-600 mt-1">Válidas (muestra de {validationResult.sampleSize || 100})</p>
                   </div>
-                  <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-center">
+                  <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-center">
                     <p className="text-2xl font-bold text-red-600">{validationResult.invalid}</p>
                     <p className="text-xs text-red-600 mt-1">Con errores</p>
                   </div>
-                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-center">
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-center">
                     <p className="text-2xl font-bold text-amber-600">{validationResult.warnings}</p>
                     <p className="text-xs text-amber-600 mt-1">Advertencias</p>
                   </div>
                 </div>
 
                 {validationResult.invalid === 0 && validationResult.warnings === 0 && (
-                  <div className="flex items-center gap-3 p-4 rounded-xl bg-green-50 border border-green-200 mb-6">
+                  <div className="flex items-center gap-3 p-4 rounded-2xl bg-green-50 border border-green-200 mb-6">
                     <CheckCircle className="h-5 w-5 text-green-500" />
                     <p className="text-sm text-green-700 font-medium">Todos los registros pasaron la validación correctamente.</p>
                   </div>
@@ -614,10 +635,10 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
                 {/* Error table */}
                 {validationResult.errors.length > 0 && (
                   <div className="mb-4">
-                    <h3 className="text-sm font-semibold text-foreground mb-2 flex items-center gap-2">
+                    <h3 className="text-base font-extrabold text-foreground mb-2 flex items-center gap-2 tracking-tight">
                       <XCircle className="h-4 w-4 text-red-500" /> Errores ({validationResult.errors.length})
                     </h3>
-                    <div className="rounded-lg border border-red-100 overflow-hidden">
+                    <div className="overflow-hidden rounded-2xl border border-red-100 dark:border-red-500/25">
                       <table className="w-full text-xs">
                         <thead className="bg-red-50">
                           <tr>
@@ -652,10 +673,10 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
                 {/* Warnings table */}
                 {validationResult.warnings.length > 0 && (
                   <div>
-                    <h3 className="text-sm font-semibold text-foreground mb-2 flex items-center gap-2">
+                    <h3 className="text-base font-extrabold text-foreground mb-2 flex items-center gap-2 tracking-tight">
                       <AlertTriangle className="h-4 w-4 text-amber-500" /> Advertencias ({validationResult.warnings.length})
                     </h3>
-                    <div className="rounded-lg border border-amber-100 overflow-hidden">
+                    <div className="overflow-hidden rounded-2xl border border-amber-100 dark:border-amber-500/25">
                       <table className="w-full text-xs">
                         <thead className="bg-amber-50">
                           <tr>
@@ -681,7 +702,7 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
                 )}
 
                 {/* Dedup field selector - always show */}
-                <div className="mt-6 p-4 rounded-xl bg-blue-50 border border-blue-200">
+                <div className="mt-6 p-4 rounded-2xl bg-blue-50 border border-blue-200">
                   <p className="text-sm font-medium text-blue-800 mb-1">Detección de duplicados</p>
                   <p className="text-xs text-blue-600 mb-3">{`Selecciona un campo para detectar ${noun} que ya existen en la base de datos.`}</p>
                   <div className="flex flex-wrap gap-2">
@@ -689,7 +710,7 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
                       type="button"
                       onClick={() => setMatchFields([])}
                       className={cn(
-                        "px-3 py-2 rounded-lg border text-xs font-medium transition-colors",
+                        "px-4 py-2 rounded-full border text-sm font-medium transition-colors",
                         matchFields.length === 0 ? "border-blue-400 bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300" : "border-blue-100 dark:border-blue-500/25 bg-muted text-muted-foreground hover:bg-card"
                       )}
                     >
@@ -701,7 +722,7 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
                         type="button"
                         onClick={() => setMatchFields([f.field])}
                         className={cn(
-                          "px-3 py-2 rounded-lg border text-xs font-medium transition-colors",
+                          "px-4 py-2 rounded-full border text-sm font-medium transition-colors",
                           matchFields[0] === f.field ? "border-blue-400 bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300" : "border-blue-100 dark:border-blue-500/25 bg-muted text-muted-foreground hover:bg-card"
                         )}
                       >
@@ -713,9 +734,9 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
 
                 {/* Strategy selector */}
                 {matchFields.length > 0 && (
-                  <div className="mt-4 p-4 rounded-xl bg-indigo-50 border border-indigo-200">
-                    <p className="text-sm font-medium text-indigo-800 mb-2">Estrategia para duplicados</p>
-                    <p className="text-xs text-indigo-600 mb-3">{`Si se detectan ${noun} duplicad${isCompanies ? "as" : "os"}, ¿qué hacer?`}</p>
+                  <div className="mt-4 rounded-3xl border border-brand-200 bg-brand-50 p-5 dark:border-brand-500/30 dark:bg-brand-700/20">
+                    <p className="text-sm font-medium text-brand-800 mb-2">Estrategia para duplicados</p>
+                    <p className="text-xs text-brand-600 mb-3">{`Si se detectan ${noun} duplicad${isCompanies ? "as" : "os"}, ¿qué hacer?`}</p>
                     <div className="grid grid-cols-2 gap-2">
                       {([
                         { value: 'merge_non_empty', label: 'Completar vacíos', desc: 'Solo llenar campos que estén vacíos' },
@@ -729,11 +750,11 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
                           type="button"
                           onClick={() => setDeduplicateStrategy(opt.value)}
                           className={cn(
-                            "text-left p-3 rounded-lg border transition-colors",
-                            deduplicateStrategy === opt.value ? "border-indigo-400 bg-card" : "border-indigo-100 hover:bg-card"
+                            "text-left p-3.5 rounded-2xl border transition-colors",
+                            deduplicateStrategy === opt.value ? "border-brand-400 bg-card" : "border-brand-100 hover:bg-card"
                           )}
                         >
-                          <p className={cn("text-xs font-medium", deduplicateStrategy === opt.value ? "text-indigo-700" : "text-foreground")}>{opt.label}</p>
+                          <p className={cn("text-xs font-medium", deduplicateStrategy === opt.value ? "text-brand-700" : "text-foreground")}>{opt.label}</p>
                           <p className="text-[10px] text-muted-foreground mt-0.5">{opt.desc}</p>
                         </button>
                       ))}
@@ -741,7 +762,7 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
 
                     {/* Field selector for overwrite_selected */}
                     {deduplicateStrategy === 'overwrite_selected' && (
-                      <div className="mt-3 p-3 rounded-lg bg-card border border-indigo-200">
+                      <div className="mt-3 p-3 rounded-2xl bg-card border border-brand-200">
                         <p className="text-xs font-medium text-foreground mb-2">Campos a sobrescribir:</p>
                         <div className="flex flex-wrap gap-2">
                           {targetFields
@@ -760,10 +781,10 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
                                     }
                                   }}
                                   className={cn(
-                                    "px-3 py-1.5 rounded-full text-xs font-medium border transition-colors",
+                                    "px-4 py-2 rounded-full text-sm font-medium border transition-colors",
                                     isSelected
-                                      ? "bg-indigo-100 border-indigo-400 text-indigo-700"
-                                      : "bg-muted border-border text-muted-foreground hover:border-indigo-300 hover:text-indigo-600"
+                                      ? "bg-brand-100 border-brand-400 text-brand-700"
+                                      : "bg-muted border-border text-muted-foreground hover:border-brand-300 hover:text-brand-600"
                                   )}
                                 >
                                   {isSelected && <span className="mr-1">✓</span>}
@@ -783,7 +804,7 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
 
               {/* Actions */}
               <div className="flex items-center justify-between px-6 py-3 shrink-0 border-t border-border">
-                <Button variant="ghost" onClick={() => setStep("map")} className="gap-2 text-muted-foreground">
+                <Button variant="ghost" onClick={() => setStep("map")} className="gap-2 rounded-full text-muted-foreground">
                   <ArrowLeft className="h-4 w-4" /> Volver al mapeo
                 </Button>
                 <div className="flex items-center gap-3">
@@ -792,7 +813,7 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
                       Los {validationResult.invalid} registros con errores se omitirán
                     </p>
                   )}
-                  <Button onClick={handleGoToDeduplicate} size="lg" className="gap-2 bg-brand-800 hover:bg-brand-700 text-white">
+                  <Button onClick={handleGoToDeduplicate} size="lg" className="gap-2 rounded-full bg-accent-400 px-6 font-bold text-brand-900 shadow-md shadow-accent-500/25 hover:bg-accent-300">
                     {matchFields.length > 0 ? "Verificar duplicados" : "Importar ahora"}
                     <ArrowRight className="h-4 w-4" />
                   </Button>
@@ -807,18 +828,18 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
               <div className="flex-1 min-h-0 overflow-auto p-6">
                 {/* Summary */}
                 <div className="grid grid-cols-3 gap-4 mb-6">
-                  <div className="rounded-xl border border-border p-4 text-center">
+                  <div className="rounded-2xl border border-border p-4 text-center">
                     <p className="text-2xl font-bold text-foreground">{deduplicateResult.totalRows.toLocaleString()}</p>
                     <p className="text-xs text-muted-foreground mt-1">Filas en archivo</p>
                     {deduplicateResult.isEstimate && (
                       <p className="text-[10px] text-muted-foreground mt-0.5">Muestra: {deduplicateResult.totalSample} filas</p>
                     )}
                   </div>
-                  <div className="rounded-xl border border-green-200 bg-green-50 p-4 text-center">
+                  <div className="rounded-2xl border border-green-200 bg-green-50 p-4 text-center">
                     <p className="text-2xl font-bold text-green-600">~{deduplicateResult.new.toLocaleString()}</p>
                     <p className="text-xs text-green-600 mt-1">Nuevos registros</p>
                   </div>
-                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-center">
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-center">
                     <p className="text-2xl font-bold text-amber-600">~{deduplicateResult.duplicatesCount.toLocaleString()}</p>
                     <p className="text-xs text-amber-600 mt-1">Duplicados{deduplicateResult.isEstimate ? " (estimado)" : ""}</p>
                     {deduplicateResult.isEstimate && (
@@ -828,7 +849,7 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
                 </div>
 
                 {deduplicateResult.duplicates.length === 0 && (
-                  <div className="flex items-center gap-3 p-4 rounded-xl bg-green-50 border border-green-200 mb-6">
+                  <div className="flex items-center gap-3 p-4 rounded-2xl bg-green-50 border border-green-200 mb-6">
                     <CheckCircle className="h-5 w-5 text-green-500" />
                     <p className="text-sm text-green-700 font-medium">No se detectaron duplicados en la muestra analizada.</p>
                   </div>
@@ -837,12 +858,12 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
                 {/* Duplicates detail */}
                 {deduplicateResult.duplicates.length > 0 && (
                   <div>
-                    <h3 className="text-sm font-semibold text-foreground mb-2 flex items-center gap-2">
+                    <h3 className="text-base font-extrabold text-foreground mb-2 flex items-center gap-2 tracking-tight">
                       <Copy className="h-4 w-4 text-amber-500" /> Muestra de duplicados detectados
                     </h3>
                     <div className="space-y-2">
                       {deduplicateResult.duplicates.map((dup, idx) => (
-                        <div key={idx} className="rounded-lg border border-amber-100 p-3 bg-amber-50/50">
+                        <div key={idx} className="rounded-2xl border border-amber-100 p-3 bg-amber-50/50">
                           <div className="flex items-center justify-between mb-1">
                             <span className="text-xs font-mono text-muted-foreground">Fila #{dup.rowNumber}</span>
                             <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-medium">
@@ -851,7 +872,7 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
                           </div>
                           <div className="grid grid-cols-2 gap-3 text-xs">
                             <div>
-                              <p className="text-[10px] text-muted-foreground uppercase mb-1">Entrante</p>
+                              <p className="text-xs text-muted-foreground mb-1">Entrante</p>
                               {isCompanies ? (
                                 <>
                                   <p className="text-foreground">{String(dup.incoming.name || "—")}</p>
@@ -860,12 +881,12 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
                               ) : (
                                 <>
                                   <p className="text-foreground">{String(dup.incoming.firstName || "")} {String(dup.incoming.lastName || "")}</p>
-                                  <p className="text-muted-foreground font-mono">{String(dup.incoming.phone || dup.incoming.email || "—")}</p>
+                                  <p className="text-muted-foreground font-mono">{String((dup.incoming.phone ? `${dup.incoming.countryCode || ""} ${dup.incoming.phone}`.trim() : "") || dup.incoming.email || "—")}</p>
                                 </>
                               )}
                             </div>
                             <div>
-                              <p className="text-[10px] text-muted-foreground uppercase mb-1">Existente en BD</p>
+                              <p className="text-xs text-muted-foreground mb-1">Existente en BD</p>
                               {isCompanies ? (
                                 <>
                                   <p className="text-foreground">{dup.existing.name}{dup.existing.city ? ` · ${dup.existing.city}` : ""}</p>
@@ -874,7 +895,7 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
                               ) : (
                                 <>
                                   <p className="text-foreground">{dup.existing.firstName} {dup.existing.lastName}</p>
-                                  <p className="text-muted-foreground font-mono">{dup.existing.phone || dup.existing.email || "—"}</p>
+                                  <p className="text-muted-foreground font-mono">{(dup.existing.phone ? `${dup.existing.countryCode || ""} ${dup.existing.phone}`.trim() : "") || dup.existing.email || "—"}</p>
                                 </>
                               )}
                             </div>
@@ -892,7 +913,7 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
                 )}
 
                 {/* Strategy reminder */}
-                <div className="mt-4 p-3 rounded-lg bg-blue-50 border border-blue-100">
+                <div className="mt-4 p-3 rounded-2xl bg-blue-50 border border-blue-100">
                   <p className="text-xs text-blue-700">
                     <strong>Estrategia seleccionada:</strong>{" "}
                     {deduplicateStrategy === "merge_non_empty" && "Completar campos vacíos"}
@@ -906,10 +927,10 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
 
               {/* Actions */}
               <div className="flex items-center justify-between px-6 py-3 shrink-0 border-t border-border">
-                <Button variant="ghost" onClick={() => setStep("validate")} className="gap-2 text-muted-foreground">
+                <Button variant="ghost" onClick={() => setStep("validate")} className="gap-2 rounded-full text-muted-foreground">
                   <ArrowLeft className="h-4 w-4" /> Volver
                 </Button>
-                <Button onClick={handleExecuteImport} size="lg" className="gap-2 bg-brand-800 hover:bg-brand-700 text-white">
+                <Button onClick={handleExecuteImport} size="lg" className="gap-2 rounded-full bg-accent-400 px-6 font-bold text-brand-900 shadow-md shadow-accent-500/25 hover:bg-accent-300">
                   Ejecutar importación <ArrowRight className="h-4 w-4" />
                 </Button>
               </div>
@@ -962,17 +983,17 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
                 {/* Metrics */}
                 {importJob.status !== "failed" && (
                   <div className="grid grid-cols-3 gap-3 mt-6">
-                    <div className="rounded-lg bg-green-50 border border-green-200 p-3">
+                    <div className="rounded-2xl bg-green-50 border border-green-200 p-3">
                       <p className="text-xl font-bold text-green-600">{importJob.createdRecords}</p>
-                      <p className="text-[10px] text-green-600 uppercase mt-1">Creados</p>
+                      <p className="text-xs text-green-600 mt-1">Creados</p>
                     </div>
-                    <div className="rounded-lg bg-blue-50 border border-blue-200 p-3">
+                    <div className="rounded-2xl bg-blue-50 border border-blue-200 p-3">
                       <p className="text-xl font-bold text-blue-600">{importJob.updatedRecords}</p>
-                      <p className="text-[10px] text-blue-600 uppercase mt-1">Actualizados</p>
+                      <p className="text-xs text-blue-600 mt-1">Actualizados</p>
                     </div>
-                    <div className="rounded-lg bg-muted border border-border p-3">
+                    <div className="rounded-2xl bg-muted border border-border p-3">
                       <p className="text-xl font-bold text-muted-foreground">{importJob.skippedRecords + importJob.errorRows}</p>
-                      <p className="text-[10px] text-muted-foreground uppercase mt-1">Omitidos</p>
+                      <p className="text-xs text-muted-foreground mt-1">Omitidos</p>
                     </div>
                   </div>
                 )}
@@ -985,8 +1006,8 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
                 )}
 
                 <div className="flex gap-3 justify-center mt-6">
-                  <Button onClick={handleReset} variant="outline" size="lg">Subir otro archivo</Button>
-                  <Button onClick={() => navigate(backPath)} size="lg" className="bg-brand-800 hover:bg-brand-700 text-white">
+                  <Button onClick={handleReset} variant="outline" size="lg" className="rounded-full px-6 font-semibold">Subir otro archivo</Button>
+                  <Button onClick={() => navigate(backPath)} size="lg" className="rounded-full bg-accent-400 px-6 font-bold text-brand-900 shadow-md shadow-accent-500/25 hover:bg-accent-300">
                     {isCompanies ? "Ver empresas" : "Ver contactos"}
                   </Button>
                 </div>

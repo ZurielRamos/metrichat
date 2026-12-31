@@ -90,6 +90,7 @@ class Strategee_WooCommerce {
             'value'     => (float) $order->get_total(),
             'currency'  => $order->get_currency(),
             'phone'     => $order->get_billing_phone(),
+            'country_iso' => $order->get_billing_country(),
             'email'     => $order->get_billing_email(),
             'firstName' => $order->get_billing_first_name(),
             'lastName'  => $order->get_billing_last_name(),
@@ -137,6 +138,7 @@ class Strategee_WooCommerce {
             'currency'  => get_woocommerce_currency(),
             'email'     => $email,
             'phone'     => $phone,
+            'country_iso' => $customer ? $customer->get_billing_country() : '',
             'firstName' => $customer ? $customer->get_billing_first_name() : '',
             'lastName'  => $customer ? $customer->get_billing_last_name() : '',
             'metadata'  => [
@@ -174,6 +176,7 @@ class Strategee_WooCommerce {
             'value'     => (float) $cart->get_total('edit'),
             'currency'  => get_woocommerce_currency(),
             'phone'     => $phone,
+            'country_iso' => $checkout->get_value('billing_country') ?: '',
             'email'     => $email,
             'firstName' => $checkout->get_value('billing_first_name') ?: '',
             'lastName'  => $checkout->get_value('billing_last_name') ?: '',
@@ -210,6 +213,7 @@ class Strategee_WooCommerce {
             'currency'  => get_woocommerce_currency(),
             'email'     => $email,
             'phone'     => $phone,
+            'country_iso' => $customer ? $customer->get_billing_country() : '',
             'metadata'  => [
                 'product_id'   => $product->get_id(),
                 'product_name' => $product->get_name(),

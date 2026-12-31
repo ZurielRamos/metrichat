@@ -12,7 +12,7 @@ export class RecordsController {
   constructor(private readonly recordsService: RecordsService) {}
 
   @Post()
-  create(@Body() body: { tenantId: string; firstName?: string; lastName?: string; company?: string; jobTitle?: string; phone?: string; email?: string; website?: string; status?: string; channelSource?: string; tags?: string[]; notes?: string; customData?: Record<string, any> }) {
+  create(@Body() body: { tenantId: string; firstName?: string; lastName?: string; company?: string; jobTitle?: string; phone?: string; countryCode?: string; email?: string; website?: string; status?: string; channelSource?: string; tags?: string[]; notes?: string; customData?: Record<string, any> }) {
     return this.recordsService.createRecord(body);
   }
 

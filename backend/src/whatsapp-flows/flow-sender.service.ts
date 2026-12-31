@@ -9,6 +9,7 @@ import { ClientRecord } from '../records/record.entity';
 import { FlowSubmissionsService } from './flow-submissions.service';
 import { BillingService } from '../billing/billing.service';
 import { fetchTemplateCategory } from '../billing/template-billing';
+import { fullPhoneDigits } from '../common/phone.util';
 
 const GRAPH_VERSION = 'v21.0';
 
@@ -361,7 +362,7 @@ export class FlowSenderService {
       const record = await this.recordRepo.findOne({
         where: { id: conversation.recordId },
       });
-      const phone = record?.phone?.trim();
+      const phone = fullPhoneDigits(record);
       if (phone && !this.isIdentityId(phone)) {
         return { to: phone.replace(/^\+/, '') };
       }

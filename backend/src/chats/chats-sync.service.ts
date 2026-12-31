@@ -208,6 +208,7 @@ export class ChatsSyncService {
             firstName: c.record.firstName ?? null,
             lastName: c.record.lastName ?? null,
             phone: c.record.phone ?? null,
+            countryCode: c.record.countryCode ?? null,
             avatarUrl: c.record.avatarUrl ?? null,
             assignedTo: c.record.assignedTo ?? null,
           }

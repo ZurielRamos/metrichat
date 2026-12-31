@@ -46,6 +46,7 @@
     "http-proxy-middleware": "^4.2.0",
     "ioredis": "^5.11.1",
     "jose": "5.10.0",
+    "libphonenumber-js": "^1.13.19",
     "mailgun.js": "^14.0.0",
     "multer": "^2.2.0",
     "nodemailer": "^9.0.3",

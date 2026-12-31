@@ -1,4 +1,5 @@
 import { NumberTextField } from "@/components/ui/number-field";
+import { PhoneField } from "@/components/ui/phone-field";
 import { useEffect, useRef, useState, type ElementType, type FormEvent } from "react";
 import { X, Loader2, ChevronDown } from "lucide-react";
 import { motion } from "framer-motion";
@@ -56,7 +57,7 @@ export function RecordFormModal({
     (grouped[g] ??= []).push(f);
   }
   const formData = values;
-
+  const hasPhoneField = fields.some((f) => f.fieldKey === "phone");
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -117,14 +118,38 @@ export function RecordFormModal({
                     {groupLabel(group)}
                   </h4>
                   <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
-                    {grouped[group].map((field) => (
-                      <FieldInput
-                        key={field.id}
-                        field={field}
-                        value={formData[field.fieldKey] || ""}
-                        onChange={(val) => onChange(field.fieldKey, val)}
-                      />
-                    ))}
+                    {grouped[group].map((field) => {
+                      // El indicativo se elige junto al teléfono, no como un campo suelto.
+                      if (field.fieldKey === "countryCode" && hasPhoneField) return null;
+                      if (field.fieldKey === "phone") {
+                        return (
+                          <div key={field.id}>
+                            <label className="mb-1.5 block text-xs font-semibold text-foreground">
+                              {field.fieldLabel}{field.isRequired && <span className="ml-0.5 text-accent-600">*</span>}
+                            </label>
+                            <PhoneField
+                              countryCode={formData.countryCode || ""}
+                              phone={formData.phone || ""}
+                              onChange={(v) => {
+                                onChange("countryCode", v.countryCode);
+                                onChange("phone", v.phone);
+                              }}
+                            />
+                            {!!formData.phone && !formData.countryCode && (
+                              <p className="mt-1 text-xs text-red-600">Elige el indicativo del país.</p>
+                            )}
+                          </div>
+                        );
+                      }
+                      return (
+                        <FieldInput
+                          key={field.id}
+                          field={field}
+                          value={formData[field.fieldKey] || ""}
+                          onChange={(val) => onChange(field.fieldKey, val)}
+                        />
+                      );
+                    })}
                   </div>
                 </section>
               );

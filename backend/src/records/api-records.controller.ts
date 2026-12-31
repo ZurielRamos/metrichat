@@ -113,6 +113,8 @@ export class ApiRecordsController {
       firstName?: string;
       lastName?: string;
       phone?: string;
+      /** Indicativo del país (+57). Obligatorio si se envía `phone`, salvo que el teléfono ya empiece por +. */
+      countryCode?: string;
       email?: string;
       documentType?: string;
       documentNumber?: string;
@@ -139,6 +141,7 @@ export class ApiRecordsController {
       firstName: body.firstName,
       lastName: body.lastName,
       phone: body.phone,
+      countryCode: body.countryCode,
       email: body.email,
       status: body.status,
       channelSource: body.channelSource || 'api',

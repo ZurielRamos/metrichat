@@ -111,7 +111,7 @@ export function NormalizePhonesModal({
             </div>
             <div>
               <h3 className="text-lg font-extrabold text-foreground tracking-tight">Normalizar teléfonos</h3>
-              <p className="text-xs text-muted-foreground mt-0.5">Detecta y agrega el prefijo de país donde falte</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Asigna el indicativo a los contactos con teléfono que no lo tienen</p>
             </div>
           </div>
           <button onClick={onClose} className="h-8 w-8 rounded-full flex items-center justify-center hover:bg-muted text-muted-foreground hover:text-muted-foreground transition-colors">
@@ -124,7 +124,7 @@ export function NormalizePhonesModal({
           {/* Configuración */}
           <div>
             <label className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">País por defecto</label>
-            <p className="text-xs text-muted-foreground mb-2.5">Se usará para los números locales que no tienen prefijo internacional.</p>
+            <p className="text-xs text-muted-foreground mb-2.5">Se asigna a los números locales que no tienen indicativo. Los que ya traen el prefijo pegado (573001234567) se separan en indicativo y número.</p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {COUNTRIES.map((c) => (
                 <button
@@ -185,7 +185,7 @@ export function NormalizePhonesModal({
             />
             <span className="text-sm text-foreground">
               Limpiar formato
-              <span className="block text-xs text-muted-foreground">Quita espacios, guiones, paréntesis y el signo "+" de los números que ya tienen prefijo.</span>
+              <span className="block text-xs text-muted-foreground">Deja solo dígitos en el número de los contactos que ya tienen indicativo (quita espacios, guiones y paréntesis).</span>
             </span>
           </label>
 
@@ -233,7 +233,7 @@ export function NormalizePhonesModal({
                 <div className="flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2">
                   <AlertTriangle className="h-4 w-4 text-amber-600 mt-0.5 shrink-0" />
                   <p className="text-xs text-amber-700">
-                    {preview.collisions} número(s) quedarían duplicados con contactos existentes al agregar el prefijo. Se omitirán automáticamente.
+                    {preview.collisions} número(s) quedarían duplicados con contactos existentes al asignar el indicativo. Se omitirán automáticamente.
                   </p>
                 </div>
               )}
@@ -314,7 +314,7 @@ export function NormalizePhonesModal({
         title="Aplicar normalización de teléfonos"
         description={
           preview
-            ? `Se actualizarán ${preview.willChange} teléfono(s) agregando el prefijo ${displayPrefix}. Esta acción modifica los datos de los contactos.`
+            ? `Se actualizarán ${preview.willChange} teléfono(s) asignando el indicativo ${displayPrefix}. Esta acción modifica los datos de los contactos.`
             : ""
         }
         confirmLabel="Aplicar cambios"

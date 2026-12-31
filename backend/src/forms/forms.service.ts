@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Form, FormField, FormStyle } from './form.entity';
@@ -7,6 +7,7 @@ import { Conversation } from '../chats/conversation.entity';
 import { Message } from '../chats/message.entity';
 import { ConversionsService } from '../conversions/conversions.service';
 import type { AttributionInput } from '../conversions/conversions.service';
+import { fullPhoneDigits, sqlFullPhone, tryResolveContactPhone } from '../common/phone.util';
 
 @Injectable()
 export class FormsService {
@@ -149,8 +150,20 @@ export class FormsService {
     if (contactData.email) {
       record = await this.clientRecordRepo.findOne({ where: { email: contactData.email, tenantId: form.tenantId } });
     }
-    if (!record && contactData.phone) {
-      record = await this.clientRecordRepo.findOne({ where: { phone: contactData.phone, tenantId: form.tenantId } });
+    // El teléfono siempre necesita su indicativo (+57 300...). Sin él se rechaza el envío: nunca se asume un país.
+    const contactPhone = contactData.phone ? tryResolveContactPhone({ phone: contactData.phone }) : null;
+    if (contactData.phone && !contactPhone) {
+      throw new BadRequestException({
+        message: 'El teléfono necesita su indicativo del país, por ejemplo +57 300 123 4567.',
+        code: 'COUNTRY_CODE_REQUIRED',
+      });
+    }
+    if (!record && contactPhone) {
+      record = await this.clientRecordRepo
+        .createQueryBuilder('c')
+        .where('c.tenant_id = :tenantId', { tenantId: form.tenantId })
+        .andWhere(`${sqlFullPhone('c')} = :full`, { full: fullPhoneDigits(contactPhone) })
+        .getOne();
     }
 
     if (!record) {
@@ -159,7 +172,8 @@ export class FormsService {
         firstName: contactData.firstName || null,
         lastName: contactData.lastName || null,
         email: contactData.email || null,
-        phone: contactData.phone || null,
+        phone: contactPhone?.phone ?? null,
+        countryCode: contactPhone?.countryCode ?? null,
         status: 'active',
         // Fuente legible por defecto; si el formulario mapea un campo a "source", prevalece.
         source: `form:${form.name}`,
@@ -174,7 +188,10 @@ export class FormsService {
       if (contactData.firstName) record.firstName = contactData.firstName;
       if (contactData.lastName) record.lastName = contactData.lastName;
       if (contactData.email && !record.email) record.email = contactData.email;
-      if (contactData.phone && !record.phone) record.phone = contactData.phone;
+      if (contactPhone && !record.phone) {
+        record.phone = contactPhone.phone as string;
+        record.countryCode = contactPhone.countryCode as string;
+      }
       Object.assign(record, extraData);
       record.lastContactAt = new Date();
       if (Object.keys(customData).length > 0) {

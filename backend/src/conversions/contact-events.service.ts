@@ -11,6 +11,7 @@ import { Conversation } from '../chats/conversation.entity';
 import { Message } from '../chats/message.entity';
 import { Activity } from '../records/activity.entity';
 import { ConversionsService } from './conversions.service';
+import { fullPhoneDigits } from '../common/phone.util';
 
 export interface CreateContactEventParams {
   tenantId: string;
@@ -132,11 +133,11 @@ export class ContactEventsService {
   private async dispatchIfConfigured(event: ContactEvent, trigger?: { type: string; value: string }): Promise<void> {
     // Get the contact's email/phone for matching
     const record = await this.contactEventRepo.manager.query(
-      'SELECT email, phone FROM clients WHERE id = $1',
+      'SELECT email, phone, country_code FROM clients WHERE id = $1',
       [event.recordId],
     );
     const email = record?.[0]?.email || undefined;
-    const phone = record?.[0]?.phone || undefined;
+    const phone = fullPhoneDigits({ phone: record?.[0]?.phone, countryCode: record?.[0]?.country_code }) || undefined;
 
     const logs = await this.conversionsService.dispatchConversion({
       tenantId: event.tenantId,
@@ -270,10 +271,10 @@ export class ContactEventsService {
 
     // Get contact phone
     const contact = await this.contactEventRepo.manager.query(
-      'SELECT phone, first_name, last_name, email FROM clients WHERE id = $1',
+      'SELECT phone, country_code, first_name, last_name, email FROM clients WHERE id = $1',
       [event.recordId],
     );
-    const phone = contact?.[0]?.phone;
+    const phone = fullPhoneDigits({ phone: contact?.[0]?.phone, countryCode: contact?.[0]?.country_code });
     if (!phone) {
       this.logger.warn(`[WooHook] No phone for record ${event.recordId}, skipping WhatsApp`);
       return;

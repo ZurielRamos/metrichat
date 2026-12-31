@@ -16,6 +16,7 @@ import { DeleteConfirmModal } from "./DeleteConfirmModal";
 import { BulkActionBar } from "./BulkActionBar";
 import { EditContactModal } from "@/components/EditContactModal";
 import axios from "axios";
+import { formatContactPhone, fullPhoneE164 } from "@/lib/phone";
 
 // Lazy load the column config modal (pulls in Reorder/drag-and-drop only when needed)
 const ColumnConfigModal = lazy(() => import("./ColumnConfigModal").then((m) => ({ default: m.ColumnConfigModal })));
@@ -497,7 +498,7 @@ export function Clients() {
       case "email":
         return client.email || DASH;
       case "phone":
-        return client.phone || DASH;
+        return formatContactPhone(client) || DASH;
       case "status":
         return <StatusBadge status={client.status} />;
       case "channelSource":
@@ -1161,7 +1162,7 @@ export function Clients() {
           <button onClick={() => { setEditingClient(contextMenu.client); setContextMenu(null); }} className="w-full flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted rounded-xl">
             <Edit3 className="h-3.5 w-3.5 text-muted-foreground" /> Editar contacto
           </button>
-          <button onClick={() => { navigator.clipboard.writeText(contextMenu.client.phone || ""); setContextMenu(null); toast.success("Teléfono copiado"); }} className="w-full flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted rounded-xl">
+          <button onClick={() => { navigator.clipboard.writeText(fullPhoneE164(contextMenu.client)); setContextMenu(null); toast.success("Teléfono copiado"); }} className="w-full flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted rounded-xl">
             <Copy className="h-3.5 w-3.5 text-muted-foreground" /> Copiar teléfono
           </button>
           <button onClick={() => { navigator.clipboard.writeText(contextMenu.client.email || ""); setContextMenu(null); toast.success("Email copiado"); }} className="w-full flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted rounded-xl">

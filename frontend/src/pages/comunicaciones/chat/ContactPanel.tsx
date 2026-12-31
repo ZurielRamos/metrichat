@@ -29,6 +29,7 @@ import type { ClientRecord, ConversationRecord, NoteRecord } from "@/services/ap
 import { chatApi } from "./api";
 import { normalizeConvStatus } from "./types";
 import type { Message, TenantMember } from "./types";
+import { fullPhoneDigits } from "@/lib/phone";
 
 /**
  * Panel lateral con el resumen del contacto de la conversación activa.
@@ -147,7 +148,7 @@ export default function ContactPanel({
     return fallbackName;
   }, [client, fallbackName]);
 
-  const phone = client?.phone || (contactId && !contactId.includes(".") ? contactId : null);
+  const phone = fullPhoneDigits(client) || (contactId && !contactId.includes(".") ? contactId : null);
   const location = client ? [client.city, client.region].filter(Boolean).join(", ") || null : null;
   const documentLabel = client?.documentType
     ? DOCUMENT_TYPE_LABELS[client.documentType] || client.documentType

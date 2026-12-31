@@ -380,7 +380,9 @@ describe('smb_app_state_sync', () => {
     expect(svc.clientRecordRepo.save).toHaveBeenCalledTimes(1);
     expect(svc.clientRecordRepo.save.mock.calls[0][0]).toMatchObject({
       tenantId: 'ten1',
-      phone: USER,
+      // El teléfono se guarda separado: indicativo (+1) y número nacional.
+      phone: USER.slice(1),
+      countryCode: '+1',
       firstName: 'Pablo',
       lastName: 'Morales',
     });

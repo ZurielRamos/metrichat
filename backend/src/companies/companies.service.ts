@@ -203,7 +203,7 @@ export class CompaniesService {
     const recs = recordIds.length
       ? await this.records.find({
           where: { tenantId, id: In(recordIds), deletedAt: IsNull() },
-          select: { id: true, fullName: true, firstName: true, lastName: true, phone: true, email: true },
+          select: { id: true, fullName: true, firstName: true, lastName: true, phone: true, countryCode: true, email: true },
         })
       : [];
     const byId = new Map(recs.map((r) => [r.id, r]));
@@ -218,7 +218,7 @@ export class CompaniesService {
           role: l.role,
           recordId: r.id,
           name: r.fullName || [r.firstName, r.lastName].filter(Boolean).join(' ') || null,
-          phone: r.phone ?? null,
+          phone: r.phone ? `${r.countryCode ? `${r.countryCode} ` : ''}${r.phone}` : null,
           email: r.email ?? null,
         };
       });

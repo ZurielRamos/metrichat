@@ -220,6 +220,7 @@ export function Conversaciones() {
                 activeConv.record?.firstName,
                 activeConv.record?.lastName,
                 activeConv.record?.phone,
+                activeConv.record?.countryCode,
                 activeConv.record?.assignedTo,
               ].join("|")}
               onOpenConversation={openConversationFromPanel}

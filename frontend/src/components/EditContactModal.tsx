@@ -6,6 +6,7 @@ import { getCustomFields } from "@/services/api";
 import type { ClientRecord } from "@/services/api";
 import { useAuth } from "@/context/AuthContext";
 import axios from "axios";
+import { formatContactPhone } from "@/lib/phone";
 
 /**
  * Modal de edición de contacto. Carga los campos personalizados del tenant,
@@ -96,7 +97,7 @@ export function EditContactModal({ client, onClose, onSaved }: { client: ClientR
         <div className="flex items-center justify-between px-6 py-4 border-b border-border shrink-0">
           <div>
             <h3 className="text-lg font-extrabold text-foreground tracking-tight">Editar contacto</h3>
-            <p className="text-xs text-muted-foreground mt-0.5">{fullName} · {client.phone || client.email || ""}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{fullName} · {formatContactPhone(client) || client.email || ""}</p>
           </div>
           <button onClick={onClose} className="h-8 w-8 rounded-full flex items-center justify-center hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
             <X className="h-4 w-4" />

@@ -133,6 +133,8 @@ export async function validatePreview(params: {
   transforms?: Record<string, any>;
   validationRules?: ValidationRule[];
   matchFields?: string[];
+  /** Indicativo (+57) para los teléfonos del archivo que no traen el suyo */
+  defaultCountryCode?: string;
 }): Promise<ValidationPreviewResult> {
   const { data } = await api.post<ValidationPreviewResult>('/etl/validate-preview', params);
   return data;
@@ -146,6 +148,7 @@ export async function deduplicatePreview(params: {
   matchFields?: string[];
   fuzzyMatch?: boolean;
   fuzzyThreshold?: number;
+  defaultCountryCode?: string;
 }): Promise<DeduplicatePreviewResult> {
   const { data } = await api.post<DeduplicatePreviewResult>('/etl/deduplicate-preview', params);
   return data;
@@ -166,6 +169,8 @@ export async function executeImport(params: {
   headers?: string[];
   /** Estado con el que se guardan los contactos nuevos que no traen estado en el archivo */
   defaultStatus?: string;
+  /** Indicativo (+57) para los teléfonos del archivo que no traen el suyo */
+  defaultCountryCode?: string;
 }): Promise<ImportJob> {
   const { data } = await api.post<ImportJob>('/etl/import', params);
   return data;
@@ -346,13 +351,14 @@ export interface CreateClientPayload {
   firstName?: string;
   lastName?: string;
   phone?: string;
+  /** Indicativo del país (+57). Obligatorio cuando se envía `phone`. */
+  countryCode?: string;
   email?: string;
   status?: string;
   channelSource?: string;
   tags?: string[];
   customData?: Record<string, any>;
 }
-
 export async function createClient(payload: CreateClientPayload): Promise<ClientRecord> {
   const { data } = await api.post<ClientRecord>('/records', payload);
   return data;
@@ -503,6 +509,7 @@ export interface DuplicateMember {
   fullName: string | null;
   email: string | null;
   phone: string | null;
+  countryCode?: string | null;
   documentNumber: string | null;
   whatsappId: string | null;
   status: string | null;
@@ -751,7 +758,7 @@ export async function getMessages(conversationId: string, limit = 20): Promise<M
 // === Global Search ===
 
 export interface GlobalSearchResult {
-  contacts: Array<{ id: string; firstName: string | null; lastName: string | null; phone: string | null; email: string | null; status: string | null; avatarUrl: string | null }>;
+  contacts: Array<{ id: string; firstName: string | null; lastName: string | null; phone: string | null; countryCode?: string | null; email: string | null; status: string | null; avatarUrl: string | null }>;
   messages: Array<{ id: string; conversationId: string; content: string; direction: string; createdAt: string; contactName: string | null; inboxName: string | null }>;
 }
 

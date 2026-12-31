@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { api } from "@/services/api";
 import type { ClientRecord } from "@/services/api";
 import { HEADER_BG } from "@/lib/backgrounds";
+import { formatContactPhone } from "@/lib/phone";
 
 export function DeletedContacts() {
   const { slug } = useParams();
@@ -136,7 +137,7 @@ export function DeletedContacts() {
                         </td>
                         <td className="px-4 py-2.5 text-foreground">{name}</td>
                         <td className="px-4 py-2.5 text-muted-foreground">{client.email || "—"}</td>
-                        <td className="px-4 py-2.5 text-muted-foreground">{client.phone || "—"}</td>
+                        <td className="px-4 py-2.5 text-muted-foreground">{formatContactPhone(client) || "—"}</td>
                         <td className="px-4 py-2.5">
                           <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground capitalize">{client.status || "—"}</span>
                         </td>
