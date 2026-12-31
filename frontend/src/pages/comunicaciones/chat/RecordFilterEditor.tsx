@@ -137,7 +137,7 @@ export function RecordFilterEditor({
               </span>
               <button
                 onClick={() => removeFilter(filter.id)}
-                className="h-5 w-5 rounded flex items-center justify-center text-gray-300 hover:text-red-500 hover:bg-red-50 transition-colors"
+                className="h-5 w-5 rounded-full flex items-center justify-center text-gray-300 hover:text-red-500 hover:bg-red-50 transition-colors"
                 title="Eliminar regla"
               >
                 <Trash2 className="h-3 w-3" />
@@ -201,7 +201,7 @@ export function RecordFilterEditor({
       <button
         onClick={addFilter}
         disabled={fields.length === 0}
-        className="flex items-center gap-1.5 w-full px-2 py-1.5 rounded-md text-xs text-brand-600 hover:bg-brand-50 font-medium transition-colors disabled:opacity-40 disabled:hover:bg-transparent"
+        className="flex items-center gap-1.5 w-full px-4 py-1.5 rounded-full text-xs text-brand-600 hover:bg-brand-50 font-semibold transition-colors disabled:opacity-40 disabled:hover:bg-transparent"
       >
         <Plus className="h-3 w-3" />
         Agregar condición

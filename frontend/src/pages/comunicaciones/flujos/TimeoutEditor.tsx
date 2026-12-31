@@ -209,7 +209,7 @@ function ReminderCard({
           type="button"
           aria-label={`Eliminar recordatorio ${index + 1}`}
           onClick={onDelete}
-          className="mb-1 p-1 rounded-md text-muted-foreground hover:bg-muted hover:text-red-600 transition-colors"
+          className="mb-1 p-1 rounded-full text-muted-foreground hover:bg-muted hover:text-red-600 transition-colors"
         >
           <Trash2 className="h-3.5 w-3.5" />
         </button>
@@ -275,7 +275,7 @@ function ReminderCard({
                 type="button"
                 aria-label={`Quitar variable ${i + 1}`}
                 onClick={() => setTpl({ params: params.filter((_, j) => j !== i) })}
-                className="p-1 rounded-md text-muted-foreground hover:bg-muted hover:text-red-600 transition-colors"
+                className="p-1 rounded-full text-muted-foreground hover:bg-muted hover:text-red-600 transition-colors"
               >
                 <Trash2 className="h-3 w-3" />
               </button>

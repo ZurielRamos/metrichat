@@ -42,11 +42,11 @@ export function Etiquetas() {
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
-      <div className="px-3 py-3 border-b border-border flex items-center justify-between">
-        <h3 className="text-xs font-semibold text-muted-foreground uppercase">Etiquetas</h3>
+      <div className="px-4 pt-4 border-b border-border flex items-center justify-between pb-3">
+        <h2 className="text-lg font-extrabold text-foreground tracking-tight">Etiquetas</h2>
         <button
           onClick={() => setShowNewLabel(true)}
-          className="p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+          className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-400 text-brand-900 shadow-md shadow-accent-500/30 transition hover:bg-accent-300"
           title="Nueva etiqueta"
         >
           <Plus className="h-4 w-4" />
@@ -220,16 +220,16 @@ export function Etiquetas() {
           </div>
         ) : (
           labels.map((lbl) => (
-            <div key={lbl.id} className="flex items-center gap-3 px-4 py-3 border-b border-border hover:bg-muted transition-colors group">
+            <div key={lbl.id} className="flex items-center gap-3 px-3 py-3 hover:bg-muted/70 transition-colors group mx-2 my-1 rounded-2xl">
               <div className="h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: lbl.color }} />
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-foreground">{lbl.label}</p>
                 <p className="text-[10px] text-muted-foreground font-mono">{lbl.slug}</p>
               </div>
-              {lbl.showInSidebar && <span className="text-[9px] px-1.5 py-0.5 rounded bg-brand-50 text-brand-600 dark:bg-brand-700 dark:text-brand-100">sidebar</span>}
+              {lbl.showInSidebar && <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-brand-50 text-brand-600 dark:bg-brand-700 dark:text-brand-100">sidebar</span>}
               <button
                 onClick={() => setEditingLabel({ id: lbl.id, label: lbl.label, slug: lbl.slug, description: lbl.description || "", color: lbl.color, showInSidebar: lbl.showInSidebar })}
-                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted opacity-0 group-hover:opacity-100 transition-all"
+                className="p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted opacity-0 group-hover:opacity-100 transition-all"
               >
                 <Settings2 className="h-3.5 w-3.5" />
               </button>

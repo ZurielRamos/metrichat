@@ -103,7 +103,7 @@ export function ConditionEditor({ data, set, options, labels, inboxes }: Props) 
         type="button"
         onClick={() => update([...branches, newBranch(branches.length + 1)])}
         disabled={branches.length >= MAX_BRANCHES}
-        className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-border px-3 py-2 text-xs font-medium text-muted-foreground hover:border-brand-300 hover:text-foreground disabled:opacity-40 transition-colors"
+        className="flex w-full items-center justify-center gap-1.5 rounded-full border border-dashed border-border px-4 py-2 text-xs font-semibold text-muted-foreground hover:border-brand-300 hover:text-foreground disabled:opacity-40 transition-colors"
       >
         <Plus className="h-3.5 w-3.5" />
         {branches.length >= MAX_BRANCHES ? `Máximo ${MAX_BRANCHES} ramas` : "Agregar rama (si no, si…)"}
@@ -206,7 +206,7 @@ function BranchCard({
   return (
     <section className="rounded-xl border border-border bg-background/50" aria-label={`Rama ${branch.name}`}>
       <header className="flex items-center gap-1 border-b border-border px-2.5 py-2">
-        <span className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
+        <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
           {index === 0 ? "Si" : "Si no, si"}
         </span>
         <label htmlFor={nameId} className="sr-only">
@@ -511,7 +511,7 @@ function ValueEditor({
               title={d.label}
               onClick={() => toggle(d.value)}
               className={cn(
-                "rounded-md border px-1.5 py-1 text-[11px] font-medium transition-colors",
+                "rounded-full border px-1.5 py-1 text-[11px] font-medium transition-colors",
                 picked.has(d.value)
                   ? "border-brand-400 bg-brand-100 text-brand-800 dark:bg-brand-900/40 dark:text-brand-100"
                   : "border-border text-muted-foreground hover:bg-muted",
@@ -669,7 +669,7 @@ function OptionChips({
           aria-pressed={picked.has(o.value)}
           onClick={() => toggle(o.value)}
           className={cn(
-            "max-w-full truncate rounded-md border px-1.5 py-1 text-[11px] font-medium transition-colors",
+            "max-w-full truncate rounded-full border px-1.5 py-1 text-[11px] font-medium transition-colors",
             picked.has(o.value)
               ? "border-brand-400 bg-brand-100 text-brand-800 dark:bg-brand-900/40 dark:text-brand-100"
               : "border-border text-muted-foreground hover:bg-muted",

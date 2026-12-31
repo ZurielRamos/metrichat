@@ -63,12 +63,12 @@ export function Flujos() {
     <>
       {/* List panel */}
       <div className={cn("border-r border-border flex flex-col shrink-0", flowId ? "w-64" : "w-80")}>
-        <div className="px-3 py-3 border-b border-border flex items-center justify-between">
-          <h3 className="text-xs font-semibold text-muted-foreground uppercase">Flujos</h3>
+        <div className="px-4 pt-4 border-b border-border flex items-center justify-between pb-3">
+          <h2 className="text-lg font-extrabold text-foreground tracking-tight">Flujos</h2>
           <button
             type="button"
             onClick={() => setShowCreate(true)}
-            className="p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-400 text-brand-900 shadow-md shadow-accent-500/30 transition hover:bg-accent-300"
             title="Nuevo flujo"
             aria-label="Nuevo flujo"
           >
@@ -84,7 +84,7 @@ export function Flujos() {
               placeholder="Buscar flujo..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs border border-border bg-background text-foreground placeholder:text-muted-foreground rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-400"
+              className="w-full pl-8 pr-3 py-1.5 text-xs border border-border bg-background text-foreground placeholder:text-muted-foreground rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-400"
             />
           </div>
         </div>

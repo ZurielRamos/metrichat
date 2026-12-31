@@ -264,7 +264,7 @@ export function PlantillaDetail() {
             <ChannelIcon className={`h-4.5 w-4.5 ${channelInfo.color}`} />
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-foreground">{template.name}</h2>
+            <h2 className="text-sm font-extrabold text-foreground tracking-tight">{template.name}</h2>
             <p className="text-[11px] text-muted-foreground mt-0.5">
               {channelInfo.label} · Idioma por defecto: {getLanguageLabel(template.defaultLanguage)} · {template.translations.length} traducción(es)
             </p>
@@ -278,14 +278,14 @@ export function PlantillaDetail() {
         <div className="flex items-center gap-2">
           <button
             onClick={handleAddTranslation}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-700 hover:bg-brand-600 text-white text-xs font-medium transition-colors"
+            className="flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs transition-colors bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-md shadow-accent-500/25"
           >
             <Plus className="h-3 w-3" /> Agregar idioma
           </button>
           <button
             onClick={() => setConfirmDelete(true)}
             disabled={deleting}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 text-xs font-medium transition-colors disabled:opacity-50"
+            className="flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 text-xs font-semibold transition-colors disabled:opacity-50"
           >
             {deleting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Trash2 className="h-3 w-3" />}
             Eliminar
@@ -300,7 +300,7 @@ export function PlantillaDetail() {
             <div className="flex items-center gap-3 px-4 py-3">
               <div className="flex items-center gap-2 flex-1 min-w-0">
                 <span
-                  className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${
+                  className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
                     translation.language === template.defaultLanguage
                       ? "bg-brand-100 text-brand-700 dark:bg-brand-700 dark:text-brand-100"
                       : "bg-muted text-muted-foreground"
@@ -326,7 +326,7 @@ export function PlantillaDetail() {
               <div className="flex items-center gap-1 shrink-0">
                 <button
                   onClick={() => setPreviewLang(previewLang === translation.language ? null : translation.language)}
-                  className={`p-1.5 rounded-md transition-colors ${
+                  className={`p-1.5 rounded-full transition-colors ${
                     previewLang === translation.language ? "bg-brand-50 text-brand-600 dark:bg-brand-700 dark:text-brand-100" : "hover:bg-muted text-muted-foreground hover:text-foreground"
                   }`}
                   title="Vista previa"
@@ -335,14 +335,14 @@ export function PlantillaDetail() {
                 </button>
                 <button
                   onClick={() => handleCopyContent(translation)}
-                  className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                  className="p-1.5 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
                   title="Copiar contenido"
                 >
                   <Copy className="h-3.5 w-3.5" />
                 </button>
                 <button
                   onClick={() => handleEdit(translation.language)}
-                  className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                  className="p-1.5 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
                   title="Editar"
                 >
                   <Pencil className="h-3.5 w-3.5" />
@@ -351,7 +351,7 @@ export function PlantillaDetail() {
                   <button
                     onClick={() => setConfirmDeleteLang(translation.language)}
                     disabled={deletingLang === translation.language}
-                    className="p-1.5 rounded-md hover:bg-red-50 dark:hover:bg-red-500/10 text-muted-foreground hover:text-red-500 transition-colors disabled:opacity-50"
+                    className="p-1.5 rounded-full hover:bg-red-50 dark:hover:bg-red-500/10 text-muted-foreground hover:text-red-500 transition-colors disabled:opacity-50"
                     title="Eliminar traducción"
                   >
                     {deletingLang === translation.language ? (

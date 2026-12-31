@@ -443,7 +443,7 @@ function TypeSettings({
                 aria-pressed={picked.has(k)}
                 onClick={() => toggle(k)}
                 className={cn(
-                  "rounded-md border px-2 py-1 text-[11px] font-medium transition-colors",
+                  "rounded-full border px-2 py-1 text-[11px] font-medium transition-colors",
                   picked.has(k)
                     ? "border-brand-400 bg-brand-100 text-brand-800 dark:bg-brand-900/40 dark:text-brand-100"
                     : "border-border text-muted-foreground hover:bg-muted",
@@ -507,7 +507,7 @@ function ChoicesEditor({ data, set }: { data: FlowNodeData; set: (patch: Partial
             type="button"
             aria-label={`Eliminar opción ${i + 1}`}
             onClick={() => update(choices.filter((_, j) => j !== i))}
-            className="p-1 rounded-md text-muted-foreground hover:bg-muted hover:text-red-600 transition-colors"
+            className="p-1 rounded-full text-muted-foreground hover:bg-muted hover:text-red-600 transition-colors"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
@@ -636,7 +636,7 @@ function AiSection({
                     type="button"
                     aria-label={`Eliminar dato adicional ${i + 1}`}
                     onClick={() => setAi({ extras: extras.filter((_, j) => j !== i) })}
-                    className="p-1 rounded-md text-muted-foreground hover:bg-muted hover:text-red-600 transition-colors"
+                    className="p-1 rounded-full text-muted-foreground hover:bg-muted hover:text-red-600 transition-colors"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>

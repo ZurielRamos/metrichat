@@ -188,7 +188,7 @@ export function StartFlowModal({ open, tenantId, conversationId, inboxId, channe
           </div>
 
           {needsTemplate && (
-            <div className="space-y-2 rounded-lg border border-amber-300/60 bg-amber-50/60 dark:bg-amber-500/10 p-3">
+            <div className="space-y-2 rounded-2xl border border-amber-300/60 bg-amber-50/60 dark:bg-amber-500/10 p-3">
               <p className="text-xs text-amber-800 dark:text-amber-200">
                 La ventana de 24 horas está cerrada. Se enviará una plantilla y el flujo empezará cuando el contacto la
                 responda (hasta 72 horas).

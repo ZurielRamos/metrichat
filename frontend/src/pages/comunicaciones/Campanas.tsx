@@ -156,11 +156,11 @@ export function Campanas() {
     <>
       {/* Campaign list sidebar */}
       <div className="w-80 border-r border-border flex flex-col shrink-0">
-        <div className="px-3 py-3 border-b border-border flex items-center justify-between">
-          <h3 className="text-xs font-semibold text-muted-foreground uppercase">Campañas</h3>
+        <div className="px-4 pt-4 border-b border-border flex items-center justify-between pb-3">
+          <h2 className="text-lg font-extrabold text-foreground tracking-tight">Campañas</h2>
           <button
             onClick={() => setShowModal(true)}
-            className="p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-400 text-brand-900 shadow-md shadow-accent-500/30 transition hover:bg-accent-300"
             title="Nueva campaña"
           >
             <Plus className="h-4 w-4" />
@@ -184,7 +184,7 @@ export function Campanas() {
                 key={c.id}
                 onClick={() => navigate(`/${slug}/comunicaciones/campanas/${c.id}`)}
                 onContextMenu={(e) => { e.preventDefault(); setContextMenu({ x: e.clientX, y: e.clientY, campaign: c }); }}
-                className={`w-full flex items-center gap-3 px-4 py-3 text-left border-b border-border transition-colors ${campaignId === c.id ? "bg-brand-50 dark:bg-brand-700/40" : "hover:bg-muted"}`}
+                className={`w-[calc(100%-1rem)] flex items-center gap-3 px-3 py-3 text-left transition-colors mx-2 my-1 rounded-2xl ${campaignId === c.id ? "bg-brand-50 dark:bg-brand-700/30 ring-1 ring-brand-200 dark:ring-brand-500/30" : "hover:bg-muted/70"}`}
               >
                 <div className="h-9 w-9 rounded-lg bg-muted flex items-center justify-center shrink-0">
                   {channelIcon(c.channel)}
@@ -192,7 +192,7 @@ export function Campanas() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
                     <p className="text-sm font-medium text-foreground truncate">{c.name}</p>
-                    <span className={`ml-2 px-1.5 py-0.5 rounded text-[9px] font-medium shrink-0 ${statusColors[c.status] || statusColors.draft}`}>
+                    <span className={`ml-2 px-1.5 py-0.5 rounded-full text-[9px] font-medium shrink-0 ${statusColors[c.status] || statusColors.draft}`}>
                       {statusLabels[c.status] || c.status}
                     </span>
                   </div>
@@ -259,7 +259,7 @@ export function Campanas() {
                         <div className="h-5 w-5 border-2 border-brand-200 border-t-brand-600 rounded-full animate-spin" />
                       </div>
                     ) : inboxes.filter((i) => i.connected).length === 0 ? (
-                      <div className="text-center py-4 text-sm text-muted-foreground border border-dashed border-border rounded-lg">
+                      <div className="text-center py-4 text-sm text-muted-foreground border border-dashed border-border rounded-2xl">
                         No hay canales conectados para campañas
                       </div>
                     ) : (
@@ -286,7 +286,7 @@ export function Campanas() {
                                 <p className={cn("text-sm font-medium truncate", isActive ? "" : "text-foreground")}>{inbox.name}</p>
                                 <p className="text-[11px] text-muted-foreground truncate">{meta.label}{inbox.channelName ? ` · ${inbox.channelName}` : ""}</p>
                               </div>
-                              <span className={cn("px-1.5 py-0.5 rounded text-[9px] font-medium bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-300")}>
+                              <span className={cn("px-1.5 py-0.5 rounded-full text-[9px] font-medium bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-300")}>
                                 Conectada
                               </span>
                             </button>

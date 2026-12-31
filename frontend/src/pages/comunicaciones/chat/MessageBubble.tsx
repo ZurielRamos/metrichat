@@ -158,7 +158,7 @@ function MediaContent({ msg }: { msg: Message }) {
   }
   if (msg.messageType === "document" || msg.mediaMimeType?.startsWith("application/")) {
     return (
-      <a href={msg.mediaUrl} target="_blank" rel="noopener noreferrer" className={`flex items-center gap-2 px-3 py-2 rounded-lg mb-1 ${msg.direction === "outbound" ? "bg-white/10 hover:bg-white/20" : "bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15"} transition-colors`}>
+      <a href={msg.mediaUrl} target="_blank" rel="noopener noreferrer" className={`flex items-center gap-2 px-4 py-2 rounded-full mb-1 ${msg.direction === "outbound" ? "bg-white/10 hover:bg-white/20" : "bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15"} transition-colors`}>
         <span className="text-lg">📄</span>
         <span className={`text-xs underline ${msg.direction === "outbound" ? "text-white/80" : "text-brand-600 dark:text-brand-300"}`}>Abrir documento</span>
       </a>

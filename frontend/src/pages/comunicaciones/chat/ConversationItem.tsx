@@ -53,9 +53,9 @@ export const ConversationItem = memo(function ConversationItem({
     <button
       onClick={() => onClick(conv)}
       onContextMenu={(e) => onContextMenu(e, conv)}
-      className={`w-full flex items-center gap-3 px-4 py-3 text-left border-b border-border transition-colors ${isActive ? "bg-brand-50 dark:bg-brand-700/40" : "hover:bg-muted"}`}
+      className={`mx-2 my-1 flex w-[calc(100%-1rem)] items-center gap-3 rounded-2xl px-3 py-3 text-left transition-colors ${isActive ? "bg-brand-50 ring-1 ring-brand-200 dark:bg-brand-700/30 dark:ring-brand-500/30" : "hover:bg-muted/70"}`}
     >
-      <div className={`relative h-10 w-10 rounded-full flex items-center justify-center text-sm font-bold text-muted-foreground shrink-0 ${conv.hasAdTracking ? "ring-2 ring-blue-500 ring-offset-1 bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-blue-500/20 dark:to-indigo-500/20" : "bg-muted"}`}>
+      <div className={`relative h-10 w-10 rounded-full flex items-center justify-center text-sm font-bold shrink-0 bg-brand-100 text-brand-700 dark:bg-brand-700/40 dark:text-brand-100 ${conv.hasAdTracking ? "ring-2 ring-accent-400 ring-offset-2 ring-offset-card" : ""}`}>
         {displayName.charAt(0).toUpperCase()}
         {conv.hasAdTracking && conv.adPlatform && (
           <AdPlatformBadge platform={conv.adPlatform} />
@@ -84,7 +84,7 @@ export const ConversationItem = memo(function ConversationItem({
           </p>
         )}
         <div className="flex items-center justify-between">
-          <p className="text-sm font-medium text-foreground truncate">{displayName}</p>
+          <p className="text-sm font-bold text-foreground truncate">{displayName}</p>
           <div className="flex items-center gap-1.5 shrink-0 ml-2">
             {!conv.inbox && humanChip}
             {normalizeConvStatus(conv.status) === "resolved" && (

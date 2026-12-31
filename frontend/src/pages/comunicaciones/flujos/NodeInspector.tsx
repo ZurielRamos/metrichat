@@ -88,12 +88,12 @@ export function NodeInspector({
   return (
     <aside className="w-80 shrink-0 border-l border-border bg-card flex flex-col min-h-0" aria-label="Editar nodo">
       <div className="px-4 py-3 border-b border-border flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-foreground">{NODE_LABELS[type]}</h3>
+        <h3 className="text-sm font-extrabold text-foreground tracking-tight">{NODE_LABELS[type]}</h3>
         <button
           type="button"
           onClick={onClose}
           aria-label="Cerrar panel"
-          className="p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+          className="p-1 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
         >
           <X className="h-4 w-4" />
         </button>
@@ -196,7 +196,7 @@ export function NodeInspector({
           <button
             type="button"
             onClick={onDelete}
-            className="flex w-full items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-500/30 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+            className="flex w-full items-center justify-center gap-1.5 px-4 py-1.5 rounded-full border border-red-200 dark:border-red-500/30 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
           >
             <Trash2 className="h-3.5 w-3.5" />
             Eliminar nodo
@@ -313,7 +313,7 @@ function HeaderFields({
             aria-checked={type === t}
             onClick={() => changeType(t)}
             className={cn(
-              "rounded-md px-1.5 py-1 text-[11px] font-medium transition-colors",
+              "rounded-full px-1.5 py-1 text-[11px] font-medium transition-colors",
               type === t ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
             )}
           >
@@ -370,7 +370,7 @@ function HeaderFields({
               type="button"
               onClick={() => fileRef.current?.click()}
               disabled={uploading || !tenantId}
-              className="flex w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border px-3 py-5 text-xs text-muted-foreground hover:border-brand-300 hover:bg-muted transition-colors disabled:opacity-50"
+              className="flex w-full flex-col items-center justify-center gap-1 rounded-full border border-dashed border-border px-4 py-5 text-xs text-muted-foreground hover:border-brand-300 hover:bg-muted transition-colors disabled:opacity-50"
             >
               {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Upload className="h-5 w-5" />}
               {uploading
@@ -625,7 +625,7 @@ function ButtonsEditor({
                     type="button"
                     aria-label={`Eliminar botón ${i + 1}`}
                     onClick={() => set({ buttons: buttons.filter((x) => x.id !== b.id) })}
-                    className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-red-600 transition-colors"
+                    className="p-1.5 rounded-full hover:bg-muted text-muted-foreground hover:text-red-600 transition-colors"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -707,7 +707,7 @@ function ButtonsEditor({
           type="button"
           disabled={replies.length >= MAX_BUTTONS}
           onClick={() => add("reply")}
-          className="flex items-center gap-1 rounded-lg border border-dashed border-brand-300 px-2.5 py-1 text-xs font-medium text-brand-600 dark:text-brand-200 hover:bg-brand-50 dark:hover:bg-brand-700/30 transition-colors disabled:opacity-40"
+          className="flex items-center gap-1 rounded-full border border-dashed border-brand-300 px-4 py-1 text-xs font-semibold text-brand-600 dark:text-brand-200 hover:bg-brand-50 dark:hover:bg-brand-700/30 transition-colors disabled:opacity-40"
         >
           <Plus className="h-3 w-3" /> Respuesta
         </button>
@@ -715,7 +715,7 @@ function ButtonsEditor({
           type="button"
           disabled={actions.length >= MAX_ACTION_BUTTONS}
           onClick={() => add("url")}
-          className="flex items-center gap-1 rounded-lg border border-dashed border-brand-300 px-2.5 py-1 text-xs font-medium text-brand-600 dark:text-brand-200 hover:bg-brand-50 dark:hover:bg-brand-700/30 transition-colors disabled:opacity-40"
+          className="flex items-center gap-1 rounded-full border border-dashed border-brand-300 px-4 py-1 text-xs font-semibold text-brand-600 dark:text-brand-200 hover:bg-brand-50 dark:hover:bg-brand-700/30 transition-colors disabled:opacity-40"
         >
           <ExternalLink className="h-3 w-3" /> Enlace
         </button>
@@ -723,7 +723,7 @@ function ButtonsEditor({
           type="button"
           disabled={actions.length >= MAX_ACTION_BUTTONS}
           onClick={() => add("call")}
-          className="flex items-center gap-1 rounded-lg border border-dashed border-brand-300 px-2.5 py-1 text-xs font-medium text-brand-600 dark:text-brand-200 hover:bg-brand-50 dark:hover:bg-brand-700/30 transition-colors disabled:opacity-40"
+          className="flex items-center gap-1 rounded-full border border-dashed border-brand-300 px-4 py-1 text-xs font-semibold text-brand-600 dark:text-brand-200 hover:bg-brand-50 dark:hover:bg-brand-700/30 transition-colors disabled:opacity-40"
         >
           <Phone className="h-3 w-3" /> Llamar
         </button>
@@ -873,7 +873,7 @@ function ActionFields({
               type="button"
               aria-label={`Eliminar acción ${i + 1}`}
               onClick={() => set({ actions: actions.filter((_, idx) => idx !== i) })}
-              className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-red-600 transition-colors"
+              className="p-1.5 rounded-full hover:bg-muted text-muted-foreground hover:text-red-600 transition-colors"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
@@ -952,7 +952,7 @@ function ActionFields({
       <button
         type="button"
         onClick={() => set({ actions: [...actions, { type: "set_variable", variable: "", value: "" }] })}
-        className="flex w-full items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-dashed border-brand-300 text-xs font-medium text-brand-600 dark:text-brand-200 hover:bg-brand-50 dark:hover:bg-brand-700/30 transition-colors"
+        className="flex w-full items-center justify-center gap-1.5 px-4 py-1.5 rounded-full border border-dashed border-brand-300 text-xs font-semibold text-brand-600 dark:text-brand-200 hover:bg-brand-50 dark:hover:bg-brand-700/30 transition-colors"
       >
         <Plus className="h-3 w-3" /> Agregar acción
       </button>

@@ -4,7 +4,6 @@ import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, Save, Trash2, Wifi, WifiOff, Phone, MessageCircle, Camera, MessageSquare, Mail, CheckCircle2, XCircle, Loader2, Smartphone, QrCode } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { EvolutionQrConnect } from "@/components/EvolutionQrConnect";
-import { HEADER_BG } from "@/lib/backgrounds";
 import axios from "axios";
 
 const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || "/api" });
@@ -268,14 +267,14 @@ export function InboxSettings() {
   return (
     <div className="h-full flex flex-col overflow-hidden">
       {/* Hero */}
-      <div className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl" style={{ backgroundImage: HEADER_BG, backgroundSize: "cover", backgroundPosition: "center" }}>
+      <div className="shrink-0 px-1 pt-4 pb-5">
         <div className="flex items-center gap-3">
-          <button onClick={() => navigate(`/${slug}/comunicaciones/canales`)} className="p-1.5 rounded-lg hover:bg-white/10 text-white transition-colors">
+          <button onClick={() => navigate(`/${slug}/comunicaciones/canales`)} className="p-2 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
             <ArrowLeft className="h-5 w-5" />
           </button>
           <div>
-            <h1 className="text-xl font-bold text-white">Configuración de canal</h1>
-            <p className="text-brand-300 mt-0.5 text-sm">{loading ? "" : inbox.name}</p>
+            <h1 className="text-3xl font-extrabold text-foreground tracking-tight">Configuración de canal</h1>
+            <p className="text-muted-foreground mt-0.5 text-sm">{loading ? "" : inbox.name}</p>
           </div>
         </div>
       </div>
@@ -284,14 +283,14 @@ export function InboxSettings() {
       <div className="flex-1 overflow-y-auto p-8">
         {loading || !inbox ? (
           <div className="max-w-2xl mx-auto space-y-6">
-            <div className="bg-card rounded-xl border border-border p-6 animate-pulse">
+            <div className="bg-card rounded-2xl border border-border p-6 animate-pulse">
               <div className="h-4 w-40 bg-gray-200 rounded mb-4" />
               <div className="space-y-3">
                 <div className="h-10 bg-muted rounded-lg" />
                 <div className="h-10 bg-muted rounded-lg" />
               </div>
             </div>
-            <div className="bg-card rounded-xl border border-border p-6 animate-pulse">
+            <div className="bg-card rounded-2xl border border-border p-6 animate-pulse">
               <div className="h-4 w-36 bg-gray-200 rounded mb-4" />
               <div className="h-10 bg-muted rounded-lg" />
             </div>
@@ -299,8 +298,8 @@ export function InboxSettings() {
         ) : (
         <div className="max-w-2xl mx-auto space-y-6">
           {/* General info */}
-          <div className="bg-card rounded-xl border border-border p-6">
-            <h2 className="text-sm font-semibold text-foreground mb-4">Información general</h2>
+          <div className="bg-card rounded-2xl border border-border p-6">
+            <h2 className="text-sm font-extrabold text-foreground mb-4 tracking-tight">Información general</h2>
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-foreground mb-1.5">Nombre de el canal</label>
@@ -308,12 +307,12 @@ export function InboxSettings() {
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3 py-2.5 border border-border rounded-lg text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none"
+                  className="w-full px-3 py-2.5 border border-border rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none"
                 />
               </div>
               <div>
                 <label className="block text-sm font-medium text-foreground mb-1.5">Canal</label>
-                <div className="flex items-center gap-3 px-3 py-2.5 border border-border rounded-lg bg-muted">
+                <div className="flex items-center gap-3 px-3 py-2.5 border border-border rounded-2xl bg-muted">
                   <div className={`h-8 w-8 rounded-md flex items-center justify-center ${meta.bg}`}>
                     <Icon className={`h-4 w-4 ${meta.color}`} />
                   </div>
@@ -324,7 +323,7 @@ export function InboxSettings() {
                 <button
                   onClick={handleSave}
                   disabled={saving || name.trim() === inbox.name}
-                  className="flex items-center gap-2 px-4 py-2 text-sm rounded-lg bg-brand-800 hover:bg-brand-700 text-white font-medium disabled:opacity-50 transition-colors"
+                  className="flex items-center gap-2 px-4 py-2 text-sm rounded-full disabled:opacity-50 transition-colors bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-md shadow-accent-500/25"
                 >
                   <Save className="h-4 w-4" />
                   {saving ? "Guardando..." : "Guardar cambios"}
@@ -335,8 +334,8 @@ export function InboxSettings() {
 
           {/* Connection status / Form builder link / Email config */}
           {inbox.channel === "form" ? (
-            <div className="bg-card rounded-xl border border-border p-6">
-              <h2 className="text-sm font-semibold text-foreground mb-4">Formulario</h2>
+            <div className="bg-card rounded-2xl border border-border p-6">
+              <h2 className="text-sm font-extrabold text-foreground mb-4 tracking-tight">Formulario</h2>
               <p className="text-xs text-muted-foreground mb-4">
                 Configura los campos y apariencia del formulario público vinculado a este canal.
               </p>
@@ -348,43 +347,43 @@ export function InboxSettings() {
                     if (linked) navigate(`/${slug}/forms/${linked.id}`);
                   } catch {}
                 }}
-                className="flex items-center gap-2 px-4 py-2 text-sm rounded-lg bg-brand-800 hover:bg-brand-700 text-white font-medium transition-colors"
+                className="flex items-center gap-2 px-4 py-2 text-sm rounded-full transition-colors bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-md shadow-accent-500/25"
               >
                 Editar formulario
               </button>
             </div>
           ) : inbox.channel === "chat" ? (
-            <div className="bg-card rounded-xl border border-accent-200 p-6">
-              <h2 className="text-sm font-semibold text-foreground mb-4">Chat Widget</h2>
+            <div className="bg-card rounded-2xl border border-accent-200 p-6">
+              <h2 className="text-sm font-extrabold text-foreground mb-4 tracking-tight">Chat Widget</h2>
               <p className="text-xs text-muted-foreground mb-4">
                 Configura la apariencia del widget de chat y obtén el código para instalarlo en tu sitio web.
               </p>
               <button
                 onClick={() => navigate(`/${slug}/chat-widget/${inbox.id}`)}
-                className="flex items-center gap-2 px-4 py-2 text-sm rounded-lg bg-brand-800 hover:bg-brand-700 text-white font-medium transition-colors"
+                className="flex items-center gap-2 px-4 py-2 text-sm rounded-full transition-colors bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-md shadow-accent-500/25"
               >
                 Configurar widget
               </button>
             </div>
           ) : inbox.channel === "email" ? (
-          <div className="bg-card rounded-xl border border-orange-200 p-6">
-            <h2 className="text-sm font-semibold text-foreground mb-3">Configuración SMTP</h2>
+          <div className="bg-card rounded-2xl border border-orange-200 p-6">
+            <h2 className="text-sm font-extrabold text-foreground mb-3 tracking-tight">Configuración SMTP</h2>
             <p className="text-[11px] text-muted-foreground mb-4">Configura las credenciales SMTP para enviar correos desde este canal.</p>
 
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-muted-foreground mb-1">Servidor SMTP</label>
-                  <input type="text" value={smtpForm.host} onChange={(e) => setSmtpForm({ ...smtpForm, host: e.target.value })} placeholder="smtp.gmail.com" className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                  <input type="text" value={smtpForm.host} onChange={(e) => setSmtpForm({ ...smtpForm, host: e.target.value })} placeholder="smtp.gmail.com" className="w-full px-3 py-2 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="block text-xs font-medium text-muted-foreground mb-1">Puerto</label>
-                    <NumberField decimals={0} min={1} max={65535} value={smtpForm.port} onChange={(v) => v != null && setSmtpForm({ ...smtpForm, port: v })} className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                    <NumberField decimals={0} min={1} max={65535} value={smtpForm.port} onChange={(v) => v != null && setSmtpForm({ ...smtpForm, port: v })} className="w-full px-3 py-2 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-muted-foreground mb-1">SSL/TLS</label>
-                    <button type="button" onClick={() => setSmtpForm({ ...smtpForm, secure: !smtpForm.secure })} className={`w-full px-3 py-2 rounded-lg border text-sm font-medium transition-colors ${smtpForm.secure ? "border-green-300 bg-green-50 text-green-700" : "border-border text-muted-foreground"}`}>
+                    <button type="button" onClick={() => setSmtpForm({ ...smtpForm, secure: !smtpForm.secure })} className={`w-full px-4 py-2 rounded-full border text-sm font-medium transition-colors ${smtpForm.secure ? "border-green-300 bg-green-50 text-green-700" : "border-border text-muted-foreground"}`}>
                       {smtpForm.secure ? "Sí" : "No"}
                     </button>
                   </div>
@@ -393,36 +392,36 @@ export function InboxSettings() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-muted-foreground mb-1">Usuario</label>
-                  <input type="text" value={smtpForm.user} onChange={(e) => setSmtpForm({ ...smtpForm, user: e.target.value })} placeholder="usuario@dominio.com" className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                  <input type="text" value={smtpForm.user} onChange={(e) => setSmtpForm({ ...smtpForm, user: e.target.value })} placeholder="usuario@dominio.com" className="w-full px-3 py-2 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-muted-foreground mb-1">Contraseña</label>
-                  <input type="password" value={smtpForm.pass} onChange={(e) => setSmtpForm({ ...smtpForm, pass: e.target.value })} placeholder="••••••••" className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                  <input type="password" value={smtpForm.pass} onChange={(e) => setSmtpForm({ ...smtpForm, pass: e.target.value })} placeholder="••••••••" className="w-full px-3 py-2 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-muted-foreground mb-1">Nombre remitente</label>
-                  <input type="text" value={smtpForm.fromName} onChange={(e) => setSmtpForm({ ...smtpForm, fromName: e.target.value })} placeholder="Mi Empresa" className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                  <input type="text" value={smtpForm.fromName} onChange={(e) => setSmtpForm({ ...smtpForm, fromName: e.target.value })} placeholder="Mi Empresa" className="w-full px-3 py-2 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-muted-foreground mb-1">Email remitente</label>
-                  <input type="email" value={smtpForm.fromEmail} onChange={(e) => setSmtpForm({ ...smtpForm, fromEmail: e.target.value })} placeholder="correo@dominio.com" className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                  <input type="email" value={smtpForm.fromEmail} onChange={(e) => setSmtpForm({ ...smtpForm, fromEmail: e.target.value })} placeholder="correo@dominio.com" className="w-full px-3 py-2 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
                 </div>
               </div>
               <div>
                 <label className="block text-xs font-medium text-muted-foreground mb-1">Asunto por defecto (conversaciones)</label>
-                <input type="text" value={smtpForm.defaultSubject} onChange={(e) => setSmtpForm({ ...smtpForm, defaultSubject: e.target.value })} placeholder="Nuevo mensaje" className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                <input type="text" value={smtpForm.defaultSubject} onChange={(e) => setSmtpForm({ ...smtpForm, defaultSubject: e.target.value })} placeholder="Nuevo mensaje" className="w-full px-3 py-2 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
                 <p className="text-[10px] text-muted-foreground mt-1">Se usa cuando se envía un mensaje desde la conversación</p>
               </div>
             </div>
 
             <div className="flex items-center gap-2 mt-4">
-              <button onClick={handleSmtpTest} disabled={smtpTesting || !smtpForm.host || !smtpForm.user || !smtpForm.pass} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-orange-300 text-orange-700 hover:bg-orange-50 text-xs font-medium disabled:opacity-50">
+              <button onClick={handleSmtpTest} disabled={smtpTesting || !smtpForm.host || !smtpForm.user || !smtpForm.pass} className="flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-orange-300 text-orange-700 hover:bg-orange-50 text-xs font-semibold disabled:opacity-50">
                 {smtpTesting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wifi className="h-3 w-3" />}
                 Probar conexión
               </button>
-              <button onClick={handleSmtpSave} disabled={smtpSaving || !smtpForm.host || !smtpForm.user || !smtpForm.pass} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-700 hover:bg-brand-600 text-white text-xs font-medium disabled:opacity-50">
+              <button onClick={handleSmtpSave} disabled={smtpSaving || !smtpForm.host || !smtpForm.user || !smtpForm.pass} className="flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs disabled:opacity-50 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-md shadow-accent-500/25">
                 {smtpSaving ? <Loader2 className="h-3 w-3 animate-spin" /> : smtpSaved ? <CheckCircle2 className="h-3 w-3" /> : <Save className="h-3 w-3" />}
                 {smtpSaved ? "Guardado" : "Guardar SMTP"}
               </button>
@@ -439,34 +438,34 @@ export function InboxSettings() {
             )}
           </div>
           ) : inbox.channel === "email_transaccional" ? (
-          <div className="bg-card rounded-xl border border-red-200 p-6">
-            <h2 className="text-sm font-semibold text-foreground mb-3">Email</h2>
+          <div className="bg-card rounded-2xl border border-red-200 p-6">
+            <h2 className="text-sm font-extrabold text-foreground mb-3 tracking-tight">Email</h2>
             <p className="text-[11px] text-muted-foreground mb-4">Configura tu dominio de envío. Los correos se envían desde ese dominio.</p>
 
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-muted-foreground mb-1">Nombre remitente</label>
-                  <input type="text" value={mailgunForm.fromName} onChange={(e) => setMailgunForm({ ...mailgunForm, fromName: e.target.value })} placeholder="Mi Empresa" className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                  <input type="text" value={mailgunForm.fromName} onChange={(e) => setMailgunForm({ ...mailgunForm, fromName: e.target.value })} placeholder="Mi Empresa" className="w-full px-3 py-2 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-muted-foreground mb-1">Email remitente</label>
-                  <input type="email" value={mailgunForm.fromEmail} onChange={(e) => setMailgunForm({ ...mailgunForm, fromEmail: e.target.value })} placeholder="noreply@tu-dominio.com" className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                  <input type="email" value={mailgunForm.fromEmail} onChange={(e) => setMailgunForm({ ...mailgunForm, fromEmail: e.target.value })} placeholder="noreply@tu-dominio.com" className="w-full px-3 py-2 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
                 </div>
               </div>
               <div>
                 <label className="block text-xs font-medium text-muted-foreground mb-1">Asunto por defecto</label>
-                <input type="text" value={mailgunForm.defaultSubject} onChange={(e) => setMailgunForm({ ...mailgunForm, defaultSubject: e.target.value })} placeholder="Nuevo mensaje" className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                <input type="text" value={mailgunForm.defaultSubject} onChange={(e) => setMailgunForm({ ...mailgunForm, defaultSubject: e.target.value })} placeholder="Nuevo mensaje" className="w-full px-3 py-2 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
               </div>
             </div>
 
             <div className="flex items-center gap-2 mt-4">
-              <button onClick={handleMailgunSave} disabled={mailgunSaving || !mailgunForm.fromEmail || !mailgunForm.fromName} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-700 hover:bg-brand-600 text-white text-xs font-medium disabled:opacity-50">
+              <button onClick={handleMailgunSave} disabled={mailgunSaving || !mailgunForm.fromEmail || !mailgunForm.fromName} className="flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs disabled:opacity-50 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-md shadow-accent-500/25">
                 {mailgunSaving ? <Loader2 className="h-3 w-3 animate-spin" /> : mailgunSaved ? <CheckCircle2 className="h-3 w-3" /> : <Save className="h-3 w-3" />}
                 {mailgunSaved ? "Guardado" : "Guardar configuración"}
               </button>
               {mailgunDomain && (
-                <button onClick={handleVerifyDomain} disabled={mailgunVerifying} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-300 text-red-700 hover:bg-red-50 text-xs font-medium disabled:opacity-50">
+                <button onClick={handleVerifyDomain} disabled={mailgunVerifying} className="flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-red-300 text-red-700 hover:bg-red-50 text-xs font-semibold disabled:opacity-50">
                   {mailgunVerifying ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wifi className="h-3 w-3" />}
                   Verificar dominio
                 </button>
@@ -475,8 +474,8 @@ export function InboxSettings() {
 
             {/* Domain DNS records */}
             {mailgunDomain && (
-              <div className="mt-4 border border-border rounded-lg p-4">
-                <h3 className="text-xs font-semibold text-foreground mb-2">Registros DNS para: <span className="text-red-600">{mailgunDomain}</span></h3>
+              <div className="mt-4 border border-border rounded-2xl p-4">
+                <h3 className="text-xs font-extrabold text-foreground mb-2 tracking-tight">Registros DNS para: <span className="text-red-600">{mailgunDomain}</span></h3>
                 <p className="text-[10px] text-muted-foreground mb-3">Agrega estos registros en tu proveedor de DNS para verificar tu dominio.</p>
 
                 {mailgunDnsRecords.length > 0 ? (
@@ -519,8 +518,8 @@ export function InboxSettings() {
             )}
           </div>
           ) : inbox.channel === "sms" ? (
-          <div className="bg-card rounded-xl border border-sky-200 p-6">
-            <h2 className="text-sm font-semibold text-foreground mb-4">Configuración SMS</h2>
+          <div className="bg-card rounded-2xl border border-sky-200 p-6">
+            <h2 className="text-sm font-extrabold text-foreground mb-4 tracking-tight">Configuración SMS</h2>
 
             <div className="space-y-4">
               <div>
@@ -531,7 +530,7 @@ export function InboxSettings() {
                   onChange={(e) => { setSmsSender(e.target.value); setSmsSaved(false); }}
                   placeholder="ej: MiEmpresa (máx. 11 caracteres)"
                   maxLength={11}
-                  className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                  className="w-full px-3 py-2 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                 />
                 <p className="text-xs text-muted-foreground mt-1">
                   Solo caracteres alfanuméricos (a-z, A-Z, 0-9). Máximo 11 caracteres.
@@ -541,14 +540,14 @@ export function InboxSettings() {
               <button
                 onClick={handleSmsSave}
                 disabled={smsSaving}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-700 hover:bg-brand-600 text-white text-xs font-medium transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs transition-colors disabled:opacity-50 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-md shadow-accent-500/25"
               >
                 {smsSaving ? <Loader2 className="h-3 w-3 animate-spin" /> : smsSaved ? <CheckCircle2 className="h-3 w-3" /> : <Save className="h-3 w-3" />}
                 {smsSaved ? "Guardado" : "Guardar"}
               </button>
 
               {/* Note */}
-              <div className="p-3 rounded-lg bg-amber-50 border border-amber-200">
+              <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200">
                 <p className="text-xs text-amber-800">
                   <strong>Nota:</strong> La funcionalidad de remitente personalizado no está activa de momento. El remitente se mostrará como un número genérico hasta que se complete el registro con el operador.
                 </p>
@@ -556,8 +555,8 @@ export function InboxSettings() {
             </div>
           </div>
           ) : inbox.channel === "llamada" ? (
-          <div className="bg-card rounded-xl border border-purple-200 p-6">
-            <h2 className="text-sm font-semibold text-foreground mb-4">Configuración de Llamadas</h2>
+          <div className="bg-card rounded-2xl border border-purple-200 p-6">
+            <h2 className="text-sm font-extrabold text-foreground mb-4 tracking-tight">Configuración de Llamadas</h2>
 
             <div className="space-y-4">
               <div>
@@ -568,7 +567,7 @@ export function InboxSettings() {
                       key={voice}
                       type="button"
                       onClick={() => { setCallVoice(voice); setCallSaved(false); }}
-                      className={`px-3 py-2 rounded-lg text-sm font-medium border transition-colors ${
+                      className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors ${
                         callVoice === voice
                           ? "border-purple-500 bg-purple-50 text-purple-700"
                           : "border-border text-muted-foreground hover:bg-muted"
@@ -586,7 +585,7 @@ export function InboxSettings() {
               <button
                 onClick={handleCallSave}
                 disabled={callSaving}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-700 hover:bg-brand-600 text-white text-xs font-medium transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs transition-colors disabled:opacity-50 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-md shadow-accent-500/25"
               >
                 {callSaving ? <Loader2 className="h-3 w-3 animate-spin" /> : callSaved ? <CheckCircle2 className="h-3 w-3" /> : <Save className="h-3 w-3" />}
                 {callSaved ? "Guardado" : "Guardar"}
@@ -594,8 +593,8 @@ export function InboxSettings() {
             </div>
           </div>
           ) : inbox.channel === "evolution" ? (
-          <div className="bg-card rounded-xl border border-emerald-200 p-6">
-            <h2 className="text-sm font-semibold text-foreground mb-4">Chat Genérico — Estado de conexión</h2>
+          <div className="bg-card rounded-2xl border border-emerald-200 p-6">
+            <h2 className="text-sm font-extrabold text-foreground mb-4 tracking-tight">Chat Genérico — Estado de conexión</h2>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 {inbox.status === "connected" ? (
@@ -629,7 +628,7 @@ export function InboxSettings() {
                           setInbox(data);
                         } catch {}
                       }}
-                      className="px-3 py-1.5 text-xs font-medium text-muted-foreground border border-border rounded-lg hover:bg-muted transition-colors"
+                      className="px-4 py-1.5 text-xs font-semibold text-muted-foreground border border-border rounded-full hover:bg-muted transition-colors"
                     >
                       Reconectar
                     </button>
@@ -641,7 +640,7 @@ export function InboxSettings() {
                           setInbox(data);
                         } catch {}
                       }}
-                      className="px-3 py-1.5 text-xs font-medium text-red-600 border border-red-200 rounded-lg hover:bg-red-50 transition-colors"
+                      className="px-4 py-1.5 text-xs font-semibold text-red-600 border border-red-200 rounded-full hover:bg-red-50 transition-colors"
                     >
                       Desconectar
                     </button>
@@ -657,7 +656,7 @@ export function InboxSettings() {
                         setShowEvolutionQr(true);
                       } catch {}
                     }}
-                    className="px-3 py-1.5 text-xs font-medium text-brand-600 border border-brand-200 rounded-lg hover:bg-brand-50 transition-colors"
+                    className="px-4 py-1.5 text-xs font-semibold text-brand-600 border border-brand-200 rounded-full hover:bg-brand-50 transition-colors"
                   >
                     Conectar
                   </button>
@@ -688,8 +687,8 @@ export function InboxSettings() {
             )}
           </div>
           ) : (
-          <div className="bg-card rounded-xl border border-border p-6">
-            <h2 className="text-sm font-semibold text-foreground mb-4">Estado de conexión</h2>
+          <div className="bg-card rounded-2xl border border-border p-6">
+            <h2 className="text-sm font-extrabold text-foreground mb-4 tracking-tight">Estado de conexión</h2>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 {inbox.status === "connected" ? (
@@ -710,14 +709,14 @@ export function InboxSettings() {
               {inbox.status === "connected" ? (
                 <button
                   onClick={handleDisconnect}
-                  className="px-3 py-1.5 text-xs font-medium text-red-600 border border-red-200 rounded-lg hover:bg-red-50 transition-colors"
+                  className="px-4 py-1.5 text-xs font-semibold text-red-600 border border-red-200 rounded-full hover:bg-red-50 transition-colors"
                 >
                   Desconectar
                 </button>
               ) : (
                 <button
                   onClick={handleConnect}
-                  className="px-3 py-1.5 text-xs font-medium text-brand-600 border border-brand-200 rounded-lg hover:bg-brand-50 transition-colors"
+                  className="px-4 py-1.5 text-xs font-semibold text-brand-600 border border-brand-200 rounded-full hover:bg-brand-50 transition-colors"
                 >
                   Conectar
                 </button>
@@ -750,15 +749,15 @@ export function InboxSettings() {
           )}
 
           {/* Danger zone */}
-          <div className="bg-card rounded-xl border border-red-200 p-6">
-            <h2 className="text-sm font-semibold text-red-600 mb-2">Zona de peligro</h2>
+          <div className="bg-card rounded-2xl border border-red-200 p-6">
+            <h2 className="text-sm font-extrabold text-red-600 mb-2 tracking-tight">Zona de peligro</h2>
             <p className="text-xs text-muted-foreground mb-4">
               Eliminar este canal borrará todas las conversaciones y mensajes asociados. Esta acción no se puede deshacer.
             </p>
             {!showDeleteConfirm ? (
               <button
                 onClick={() => setShowDeleteConfirm(true)}
-                className="flex items-center gap-2 px-4 py-2 text-sm rounded-lg border border-red-200 text-red-600 hover:bg-red-50 font-medium transition-colors"
+                className="flex items-center gap-2 px-4 py-2 text-sm rounded-full border border-red-200 text-red-600 hover:bg-red-50 font-semibold transition-colors"
               >
                 <Trash2 className="h-4 w-4" />
                 Eliminar canal
@@ -767,13 +766,13 @@ export function InboxSettings() {
               <div className="flex items-center gap-3">
                 <button
                   onClick={handleDelete}
-                  className="px-4 py-2 text-sm rounded-lg bg-red-600 hover:bg-red-700 text-white font-medium transition-colors"
+                  className="px-4 py-2 text-sm rounded-full bg-red-600 hover:bg-red-700 text-white font-semibold transition-colors"
                 >
                   Sí, eliminar
                 </button>
                 <button
                   onClick={() => setShowDeleteConfirm(false)}
-                  className="px-4 py-2 text-sm rounded-lg text-muted-foreground hover:bg-muted font-medium transition-colors"
+                  className="px-4 py-2 text-sm rounded-full text-muted-foreground hover:bg-muted font-semibold transition-colors"
                 >
                   Cancelar
                 </button>

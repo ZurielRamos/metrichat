@@ -295,7 +295,7 @@ export function TriggersModal({
                       <label
                         key={i.id}
                         className={cn(
-                          "flex items-center gap-2 rounded-lg border px-3 py-2 text-xs cursor-pointer transition-colors",
+                          "flex items-center gap-2 rounded-2xl border px-3 py-2 text-xs cursor-pointer transition-colors",
                           checked ? "border-brand-300 bg-brand-50 dark:bg-brand-700/30 dark:border-brand-600" : "border-border hover:bg-muted",
                         )}
                       >
@@ -454,7 +454,7 @@ function TriggerCard({ item, onRemove, children }: { item: FlowTrigger; onRemove
           type="button"
           aria-label={`Quitar disparador ${TRIGGER_LABELS[item.type]}`}
           onClick={onRemove}
-          className="p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-red-600 transition-colors"
+          className="p-1 rounded-full hover:bg-muted text-muted-foreground hover:text-red-600 transition-colors"
         >
           <Trash2 className="h-3.5 w-3.5" />
         </button>
@@ -784,7 +784,7 @@ function ScheduleFields({
                   aria-label={d.label}
                   onClick={() => toggleDay(Number(d.value))}
                   className={cn(
-                    "rounded-md border px-2 py-0.5 text-[11px] transition-colors",
+                    "rounded-full border px-2 py-0.5 text-[11px] transition-colors",
                     on
                       ? "border-brand-300 bg-brand-50 text-brand-700 dark:bg-brand-700/40 dark:text-brand-100"
                       : "border-border text-muted-foreground hover:bg-muted",

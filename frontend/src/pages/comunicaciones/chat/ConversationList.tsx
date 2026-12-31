@@ -126,14 +126,14 @@ export const ConversationList = memo(function ConversationList({
   );
 
   return (
-    <div className="w-72 border-r border-border flex flex-col shrink-0">
+    <div className="w-80 border-r border-border flex flex-col shrink-0">
       {/* Header with filters */}
-      <div className="px-3 py-2.5 border-b border-border">
+      <div className="px-4 pt-4 pb-3 border-b border-border">
         <div className="flex items-center justify-between">
           <div className="relative" ref={channelDropdownRef}>
             <button
               onClick={() => setChannelDropdownOpen((v) => !v)}
-              className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-sm font-medium text-foreground hover:bg-muted transition-colors"
+              className="flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-bold text-foreground transition-colors hover:bg-muted"
             >
               {selectedInboxFilter.size > 0 ? (
                 <>
@@ -198,7 +198,7 @@ export const ConversationList = memo(function ConversationList({
             <div className="relative" ref={filterDropdownRef}>
               <button
                 onClick={() => setFilterDropdownOpen((v) => !v)}
-                className={`p-1.5 rounded-lg transition-colors ${selectedLabelFilters.size > 0 || hideCampaignMessages || activeRecordFilterCount > 0 ? "text-brand-600 bg-brand-50 dark:text-brand-100 dark:bg-brand-700" : "text-muted-foreground hover:text-foreground hover:bg-muted"}`}
+                className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${selectedLabelFilters.size > 0 || hideCampaignMessages || activeRecordFilterCount > 0 ? "text-brand-600 bg-brand-50 dark:text-brand-100 dark:bg-brand-700" : "text-muted-foreground hover:text-foreground hover:bg-muted"}`}
                 title="Filtrar"
               >
                 <Filter className="h-4 w-4" />
@@ -285,22 +285,22 @@ export const ConversationList = memo(function ConversationList({
                 </div>
               )}
             </div>
-            <button className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors" title="Ordenar">
+            <button className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors" title="Ordenar">
               <ArrowUpDown className="h-4 w-4" />
             </button>
           </div>
         </div>
 
         {/* Assignment selector: Todos / Sin asignar / Míos */}
-        <div className="mt-2 flex items-center gap-1 rounded-lg bg-muted p-0.5">
+        <div className="mt-3 flex items-center gap-1 rounded-full bg-muted p-1">
           {ASSIGNMENT_OPTIONS.map((opt) => {
             const isActive = assignmentFilter === opt.value;
             return (
               <button
                 key={opt.value}
                 onClick={() => setAssignmentFilter(opt.value)}
-                className={`flex-1 rounded-md px-2 py-1 text-xs font-medium transition-colors ${
-                  isActive ? "bg-card text-brand-700 dark:text-brand-100 shadow-sm" : "text-muted-foreground hover:text-foreground"
+                className={`flex-1 rounded-full px-2 py-1.5 text-xs font-semibold transition-colors ${
+                  isActive ? "bg-brand-600 text-white shadow-sm" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {opt.label}
@@ -310,14 +310,14 @@ export const ConversationList = memo(function ConversationList({
         </div>
 
         {/* Search: por nombre de contacto o texto dentro del chat */}
-        <div className="mt-2 relative">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+        <div className="mt-3 relative">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Buscar por nombre o mensaje..."
-            className="w-full pl-8 pr-8 py-1.5 text-sm rounded-lg bg-muted text-foreground border border-transparent focus:bg-card focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 outline-none transition-colors placeholder:text-muted-foreground"
+            className="w-full pl-9 pr-8 py-2 text-sm rounded-full bg-muted text-foreground border border-transparent focus:bg-card focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 outline-none transition-colors placeholder:text-muted-foreground"
           />
           {searchQuery && (
             <button

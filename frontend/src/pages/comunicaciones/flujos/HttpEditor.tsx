@@ -199,7 +199,7 @@ export function HttpEditor({ nodeId, flowId, tenantId, data, set, options }: Pro
                 aria-selected={tab === key}
                 onClick={() => setTab(key)}
                 className={cn(
-                  "flex-1 rounded-md px-1.5 py-1 text-[11px] font-medium transition-colors",
+                  "flex-1 rounded-full px-1.5 py-1 text-[11px] font-medium transition-colors",
                   tab === key ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
                 )}
               >
@@ -316,7 +316,7 @@ export function HttpEditor({ nodeId, flowId, tenantId, data, set, options }: Pro
           type="button"
           onClick={startTest}
           disabled={testing || !tenantId}
-          className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-brand-300 px-3 py-1.5 text-xs font-medium text-brand-700 transition-colors hover:bg-brand-50 disabled:opacity-50 dark:text-brand-200 dark:hover:bg-brand-700/30"
+          className="flex w-full items-center justify-center gap-1.5 rounded-full border border-brand-300 px-4 py-1.5 text-xs font-semibold text-brand-700 transition-colors hover:bg-brand-50 disabled:opacity-50 dark:text-brand-200 dark:hover:bg-brand-700/30"
         >
           {testing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
           {testing ? "Probando…" : "Probar"}
@@ -378,7 +378,7 @@ export function HttpEditor({ nodeId, flowId, tenantId, data, set, options }: Pro
                   type="button"
                   aria-label={`Eliminar dato ${i + 1}`}
                   onClick={() => setCfg({ mappings: mappings.filter((x) => x.id !== m.id) })}
-                  className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-red-600"
+                  className="rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-red-600"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -536,7 +536,7 @@ function PairsEditor({
               type="button"
               aria-label={`Eliminar ${label.toLowerCase()} ${i + 1}`}
               onClick={() => remove(i)}
-              className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-red-600"
+              className="shrink-0 rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-red-600"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
@@ -562,7 +562,7 @@ function RevealButton({ shown, onClick }: { shown: boolean; onClick: () => void 
       type="button"
       aria-label={shown ? "Ocultar valor" : "Mostrar valor"}
       onClick={onClick}
-      className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+      className="shrink-0 rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
     >
       {shown ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
     </button>

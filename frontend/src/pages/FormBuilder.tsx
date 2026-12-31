@@ -3,7 +3,6 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, Plus, GripVertical, Trash2, Eye, Save, Copy, ExternalLink, Type, Mail, Phone, Hash, AlignLeft, List, CircleDot, CheckSquare, Calendar, FileUp, Heading, FileText } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { HEADER_BG } from "@/lib/backgrounds";
 import axios from "axios";
 
 const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || "/api" });
@@ -171,10 +170,10 @@ export function FormBuilder() {
   return (
     <div className="h-full flex flex-col overflow-hidden">
       {/* Hero */}
-      <div className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl" style={{ backgroundImage: HEADER_BG, backgroundSize: "cover", backgroundPosition: "center" }}>
+      <div className="shrink-0 px-1 pt-4 pb-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <button onClick={() => navigate(form.inboxId ? `/${slug}/comunicaciones/canales/${form.inboxId}` : `/${slug}/comunicaciones/canales/administrar`)} className="p-1.5 rounded-lg hover:bg-white/10 text-white transition-colors">
+            <button onClick={() => navigate(form.inboxId ? `/${slug}/comunicaciones/canales/${form.inboxId}` : `/${slug}/comunicaciones/canales/administrar`)} className="p-2 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
               <ArrowLeft className="h-5 w-5" />
             </button>
             <div>
@@ -182,10 +181,10 @@ export function FormBuilder() {
                 type="text"
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className="text-xl font-bold text-white bg-transparent border-none outline-none focus:ring-0 p-0 placeholder-white/50"
+                className="text-3xl font-extrabold text-foreground bg-transparent border-none outline-none focus:ring-0 p-0 placeholder:text-muted-foreground tracking-tight"
                 placeholder="Nombre del formulario"
               />
-              <p className="text-brand-300 mt-0.5 text-sm">
+              <p className="text-muted-foreground mt-0.5 text-sm">
                 {form.status === "published" ? "Publicado" : "Borrador"} · {form.submissionCount} envíos
               </p>
             </div>
@@ -193,7 +192,7 @@ export function FormBuilder() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => setPreviewMode(!previewMode)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${previewMode ? "bg-white/20 text-white" : "text-white/70 hover:bg-white/10 hover:text-white"}`}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${previewMode ? "bg-brand-600 text-white" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
             >
               <Eye className="h-4 w-4" />
               Vista previa
@@ -201,7 +200,7 @@ export function FormBuilder() {
             <button
               onClick={save}
               disabled={saving}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-white/70 hover:bg-white/10 hover:text-white transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
             >
               <Save className="h-4 w-4" />
               {saving ? "Guardando..." : "Guardar"}
@@ -209,14 +208,14 @@ export function FormBuilder() {
             {form.status !== "published" ? (
               <button
                 onClick={publish}
-                className="px-4 py-1.5 rounded-lg text-sm font-medium bg-white/15 hover:bg-white/25 text-white transition-colors"
+                className="px-4 py-1.5 rounded-full text-sm transition-colors bg-accent-400 text-brand-900 font-bold shadow-lg shadow-accent-500/30 hover:bg-accent-300"
               >
                 Publicar
               </button>
             ) : (
               <button
                 onClick={() => { if (form.slug) navigator.clipboard.writeText(`${window.location.origin}/f/${form.slug}`); }}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium bg-green-500/80 hover:bg-green-500 text-white transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-green-500/80 hover:bg-green-500 text-white transition-colors"
               >
                 <Copy className="h-3.5 w-3.5" />
                 Copiar link
@@ -234,7 +233,7 @@ export function FormBuilder() {
             {previewMode ? (
               <FormPreview form={form} />
             ) : (
-              <div className="bg-card rounded-xl shadow-sm border border-border p-6">
+              <div className="bg-card rounded-2xl shadow-sm border border-border p-6">
                 {/* Form title */}
                 <div className="mb-6">
                   <input
@@ -265,7 +264,7 @@ export function FormBuilder() {
                       onDrop={() => { if (draggedIdx !== null && draggedIdx !== idx) moveField(draggedIdx, idx); setDraggedIdx(null); setDragOverIdx(null); }}
                       onDragEnd={() => { setDraggedIdx(null); setDragOverIdx(null); }}
                       onClick={() => setActiveField(field.id)}
-                      className={`group flex items-start gap-2 p-3 rounded-lg border transition-all cursor-pointer ${dragOverIdx === idx ? "border-brand-400 border-dashed bg-brand-50/50" : activeField === field.id ? "border-brand-500 bg-brand-50/30 ring-1 ring-brand-200" : "border-border hover:border-border"} ${draggedIdx === idx ? "opacity-50" : ""}`}
+                      className={`group flex items-start gap-2 p-3 rounded-2xl border transition-all cursor-pointer ${dragOverIdx === idx ? "border-brand-400 border-dashed bg-brand-50/50" : activeField === field.id ? "border-brand-500 bg-brand-50/30 ring-1 ring-brand-200" : "border-border hover:border-border"} ${draggedIdx === idx ? "opacity-50" : ""}`}
                     >
                       <div className="pt-1 cursor-grab text-muted-foreground group-hover:text-muted-foreground">
                         <GripVertical className="h-4 w-4" />
@@ -276,7 +275,7 @@ export function FormBuilder() {
                       </div>
                       <button
                         onClick={(e) => { e.stopPropagation(); removeField(field.id); }}
-                        className="p-1 rounded text-muted-foreground hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
+                        className="p-1 rounded-full text-muted-foreground hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -297,7 +296,7 @@ export function FormBuilder() {
 
                 {/* Field type picker */}
                 {showFieldPanel && (
-                  <div className="mt-3 p-4 rounded-lg border border-border bg-muted">
+                  <div className="mt-3 p-4 rounded-2xl border border-border bg-muted">
                     <p className="text-xs font-semibold text-muted-foreground mb-2 uppercase tracking-wider">Tipo de campo</p>
                     <div className="grid grid-cols-3 gap-2">
                       {FIELD_TYPES.map((ft) => {
@@ -306,7 +305,7 @@ export function FormBuilder() {
                           <button
                             key={ft.type}
                             onClick={() => addField(ft.type)}
-                            className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-foreground bg-card border border-border hover:border-brand-300 hover:bg-brand-50 dark:hover:bg-brand-700/30 transition-colors"
+                            className="flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold text-foreground bg-card border border-border hover:border-brand-300 hover:bg-brand-50 dark:hover:bg-brand-700/30 transition-colors"
                           >
                             <Icon className="h-3.5 w-3.5 text-muted-foreground" />
                             {ft.label}
@@ -325,7 +324,7 @@ export function FormBuilder() {
         {/* Properties panel */}
         {activeFieldData && !previewMode && (
           <div className="w-72 border-l border-border bg-card overflow-y-auto p-4 shrink-0">
-            <h3 className="text-sm font-semibold text-foreground mb-4">Propiedades</h3>
+            <h3 className="text-sm font-extrabold text-foreground mb-4 tracking-tight">Propiedades</h3>
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-medium text-muted-foreground mb-1">Etiqueta</label>
@@ -333,7 +332,7 @@ export function FormBuilder() {
                   type="text"
                   value={activeFieldData.label}
                   onChange={(e) => updateField(activeFieldData.id, { label: e.target.value })}
-                  className="w-full px-3 py-2 border border-border rounded-lg text-sm outline-none focus:border-brand-500"
+                  className="w-full px-3 py-2 border border-border rounded-xl text-sm outline-none focus:border-brand-500"
                 />
               </div>
               {!["heading", "paragraph"].includes(activeFieldData.type) && (
@@ -344,7 +343,7 @@ export function FormBuilder() {
                       type="text"
                       value={activeFieldData.placeholder || ""}
                       onChange={(e) => updateField(activeFieldData.id, { placeholder: e.target.value })}
-                      className="w-full px-3 py-2 border border-border rounded-lg text-sm outline-none focus:border-brand-500"
+                      className="w-full px-3 py-2 border border-border rounded-xl text-sm outline-none focus:border-brand-500"
                     />
                   </div>
                   <div className="flex items-center gap-2">
@@ -399,7 +398,7 @@ export function FormBuilder() {
                             newOpts[i] = e.target.value;
                             updateField(activeFieldData.id, { options: newOpts });
                           }}
-                          className="flex-1 px-2 py-1.5 border border-border rounded text-xs outline-none focus:border-brand-500"
+                          className="flex-1 px-2 py-1.5 border border-border rounded-xl text-xs outline-none focus:border-brand-500"
                         />
                         <button
                           onClick={() => {
@@ -466,7 +465,7 @@ function FormPreview({ form }: { form: Form }) {
         {form.fields.map((field) => (
           <div key={field.id} className={field.width === "half" ? "inline-block w-[48%] mr-[4%] align-top" : ""}>
             {field.type === "heading" ? (
-              <h3 className="text-lg font-semibold text-foreground mt-2">{field.label}</h3>
+              <h3 className="text-lg font-extrabold text-foreground mt-2 tracking-tight">{field.label}</h3>
             ) : field.type === "paragraph" ? (
               <p className="text-sm text-muted-foreground">{field.label}</p>
             ) : (
@@ -475,9 +474,9 @@ function FormPreview({ form }: { form: Form }) {
                   {field.label}{field.required && <span className="text-red-400 ml-0.5">*</span>}
                 </label>
                 {field.type === "textarea" ? (
-                  <textarea className="w-full px-3 py-2 border border-border rounded-lg text-sm" placeholder={field.placeholder} rows={3} />
+                  <textarea className="w-full px-3 py-2 border border-border rounded-xl text-sm" placeholder={field.placeholder} rows={3} />
                 ) : field.type === "select" ? (
-                  <select className="w-full px-3 py-2 border border-border rounded-lg text-sm">
+                  <select className="w-full px-3 py-2 border border-border rounded-xl text-sm">
                     <option value="">{field.placeholder || "Seleccionar..."}</option>
                     {field.options?.map((o, i) => <option key={i}>{o}</option>)}
                   </select>
@@ -499,11 +498,11 @@ function FormPreview({ form }: { form: Form }) {
                   </div>
                 ) : (
                   field.type === "number" ? (
-                    <NumberTextField value="" onChange={() => {}} className="w-full px-3 py-2 border border-border rounded-lg text-sm" placeholder={field.placeholder} />
+                    <NumberTextField value="" onChange={() => {}} className="w-full px-3 py-2 border border-border rounded-xl text-sm" placeholder={field.placeholder} />
                   ) : (
                     <input
                       type={field.type === "email" ? "email" : field.type === "phone" ? "tel" : field.type === "date" ? "date" : "text"}
-                      className="w-full px-3 py-2 border border-border rounded-lg text-sm"
+                      className="w-full px-3 py-2 border border-border rounded-xl text-sm"
                       placeholder={field.placeholder}
                     />
                   )

@@ -54,10 +54,10 @@ export function EmailSettingsCard({ inbox, onChange }: { inbox: ChannelInbox; on
   };
 
   return (
-    <div className="bg-card rounded-xl border border-orange-200 dark:border-orange-500/30 p-5 space-y-4">
+    <div className="bg-card rounded-2xl border border-orange-200 dark:border-orange-500/30 p-5 space-y-4">
       <div>
         <div className="flex items-center justify-between gap-3 mb-1">
-          <h2 className="text-sm font-semibold text-foreground">Remitente y dominio</h2>
+          <h2 className="text-sm font-extrabold text-foreground tracking-tight">Remitente y dominio</h2>
           {inbox.status === "connected" ? (
             <span className="flex items-center gap-1 text-[11px] font-medium text-green-600"><CheckCircle2 className="h-3.5 w-3.5" /> Canal activo</span>
           ) : (

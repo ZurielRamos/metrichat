@@ -69,7 +69,7 @@ export function ConnectionChoice({ value, onChange, onNext }: { value: Connectio
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-lg font-semibold text-foreground">¿Qué número vas a conectar?</h2>
+        <h2 className="text-lg font-extrabold text-foreground tracking-tight">¿Qué número vas a conectar?</h2>
         <p className="text-sm text-muted-foreground mt-1">
           Meta trata distinto un número nuevo y uno que ya está en la app WhatsApp Business. Elige el que corresponde a tu caso para que el proceso salga bien a la primera.
         </p>
@@ -131,7 +131,7 @@ export function ConnectionChoice({ value, onChange, onNext }: { value: Connectio
       )}
 
       {value === "coexistence" && (
-        <div className="rounded-xl border border-border p-4">
+        <div className="rounded-2xl border border-border p-4">
           <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground mb-3">
             <CircleHelp className="h-3.5 w-3.5 text-muted-foreground" />
             Qué cambia al conectar el número de tu app

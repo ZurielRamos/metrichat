@@ -172,7 +172,7 @@ export default function ContactPanel({
             {displayName.charAt(0).toUpperCase()}
           </div>
         )}
-        <h2 className="mt-1 text-sm font-semibold text-foreground break-words max-w-full">{displayName}</h2>
+        <h2 className="mt-1 text-sm font-extrabold text-foreground break-words max-w-full tracking-tight">{displayName}</h2>
         {phone && <p className="text-xs text-muted-foreground">+{phone}</p>}
         {client?.status && (
           <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-muted text-[11px] font-medium text-muted-foreground capitalize">
@@ -182,7 +182,7 @@ export default function ContactPanel({
         {recordId && slug && (
           <button
             onClick={goToRecord}
-            className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-foreground hover:bg-muted transition-colors"
+            className="mt-2 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-border text-xs font-semibold text-foreground hover:bg-muted transition-colors"
           >
             <ExternalLink className="h-3.5 w-3.5" />
             Ver ficha completa
@@ -277,7 +277,7 @@ export default function ContactPanel({
                           <span className="flex-1 min-w-0 truncate text-xs font-medium text-foreground">
                             {c.inbox?.name ?? "Canal"}
                           </span>
-                          <span className={`shrink-0 px-1.5 py-0.5 rounded text-[10px] font-medium ${st.className}`}>
+                          <span className={`shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-medium ${st.className}`}>
                             {st.label}
                           </span>
                         </div>

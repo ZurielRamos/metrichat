@@ -24,12 +24,12 @@ export function WizardIntro({
           <Icon className={`h-5 w-5 ${color}`} />
         </div>
         <div>
-          <h2 className="text-lg font-semibold text-foreground leading-tight">{title}</h2>
+          <h2 className="text-lg font-extrabold text-foreground leading-tight tracking-tight">{title}</h2>
           <p className="text-sm text-muted-foreground mt-1">{description}</p>
         </div>
       </div>
       {requirements && requirements.length > 0 && (
-        <div className="mt-4 rounded-xl border border-border bg-muted/40 p-4">
+        <div className="mt-4 rounded-2xl border border-border bg-muted/40 p-4">
           <p className="text-xs font-semibold text-foreground mb-2">Antes de empezar, ten a mano</p>
           <ul className="space-y-1.5">
             {requirements.map(({ Icon: ReqIcon, text }) => (
@@ -84,7 +84,7 @@ const TONES = {
 export function Callout({ tone = "info", title, children }: { tone?: keyof typeof TONES; title?: string; children: ReactNode }) {
   const { box, text, Icon } = TONES[tone];
   return (
-    <div className={`flex gap-2.5 rounded-xl border p-3 ${box}`}>
+    <div className={`flex gap-2.5 rounded-2xl border p-3 ${box}`}>
       <Icon className={`h-4 w-4 mt-0.5 shrink-0 ${text}`} />
       <div className={`text-xs ${text}`}>
         {title && <p className="font-semibold mb-0.5">{title}</p>}
@@ -97,7 +97,7 @@ export function Callout({ tone = "info", title, children }: { tone?: keyof typeo
 /** Lista numerada de instrucciones con ícono por paso. */
 export function HowTo({ title, steps }: { title: string; steps: Array<{ Icon: LucideIcon; text: ReactNode }> }) {
   return (
-    <div className="rounded-xl border border-border p-4">
+    <div className="rounded-2xl border border-border p-4">
       <p className="text-xs font-semibold text-foreground mb-3">{title}</p>
       <ol className="space-y-3">
         {steps.map(({ Icon, text }, i) => (
@@ -119,7 +119,7 @@ export function HowTo({ title, steps }: { title: string; steps: Array<{ Icon: Lu
 /** Vista previa de cómo verá el destinatario el mensaje. */
 export function Preview({ Icon, label, children }: { Icon: LucideIcon; label: string; children: ReactNode }) {
   return (
-    <div className="rounded-xl border border-dashed border-border p-3">
+    <div className="rounded-2xl border border-dashed border-border p-3">
       <p className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground mb-2">
         <Icon className="h-3.5 w-3.5" />
         {label}

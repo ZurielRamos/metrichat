@@ -303,7 +303,7 @@ export function UserInputNode({ data, selected }: NodeProps<FlowNode>) {
         <div className="flex items-center gap-1.5">
           <span className="min-w-0 flex-1 truncate text-sky-700 dark:text-sky-300">{VALIDATION_LABELS[type]}</span>
           {aiOn && (
-            <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-brand-100 px-1 py-px text-[10px] font-semibold text-brand-700 dark:bg-brand-900/40 dark:text-brand-200">
+            <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-brand-100 px-1 py-px text-[10px] font-semibold text-brand-700 dark:bg-brand-900/40 dark:text-brand-200">
               <Sparkles className="h-2.5 w-2.5" aria-hidden />
               IA{data.ai?.mode ? ` · ${AI_MODE_OPTIONS.find((m) => m.value === data.ai?.mode)?.label ?? ""}` : ""}
             </span>

@@ -62,11 +62,11 @@ export function Plantillas() {
     <div className="flex-1 flex overflow-hidden">
       {/* Sidebar — Templates list */}
       <div className="w-80 border-r border-border flex flex-col shrink-0">
-        <div className="px-3 py-3 border-b border-border flex items-center justify-between">
-          <h3 className="text-xs font-semibold text-muted-foreground uppercase">Plantillas</h3>
+        <div className="px-4 pt-4 border-b border-border flex items-center justify-between pb-3">
+          <h2 className="text-lg font-extrabold text-foreground tracking-tight">Plantillas</h2>
           <button
             onClick={() => setShowCreateModal(true)}
-            className="p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-400 text-brand-900 shadow-md shadow-accent-500/30 transition hover:bg-accent-300"
             title="Nueva plantilla"
           >
             <Plus className="h-4 w-4" />
@@ -77,7 +77,7 @@ export function Plantillas() {
         <div className="px-3 py-2 border-b border-border flex items-center gap-1">
           <button
             onClick={() => setFilterChannel(null)}
-            className={`text-[10px] px-2 py-1 rounded-md font-medium transition-colors ${
+            className={`text-[10px] px-2 py-1 rounded-full font-medium transition-colors ${
               !filterChannel ? "bg-brand-100 text-brand-700 dark:bg-brand-700 dark:text-brand-100" : "bg-muted text-muted-foreground hover:bg-muted"
             }`}
           >
@@ -87,7 +87,7 @@ export function Plantillas() {
             <button
               key={key}
               onClick={() => setFilterChannel(filterChannel === key ? null : key)}
-              className={`text-[10px] px-2 py-1 rounded-md font-medium transition-colors ${
+              className={`text-[10px] px-2 py-1 rounded-full font-medium transition-colors ${
                 filterChannel === key ? "bg-brand-100 text-brand-700 dark:bg-brand-700 dark:text-brand-100" : "bg-muted text-muted-foreground hover:bg-muted"
               }`}
             >
@@ -137,7 +137,7 @@ export function Plantillas() {
                         {tpl.translations.map((t) => (
                           <span
                             key={t.language}
-                            className={`text-[9px] px-1 py-0 rounded font-medium ${
+                            className={`text-[9px] px-1 py-0 rounded-full font-medium ${
                               t.language === tpl.defaultLanguage
                                 ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100"
                                 : "bg-muted text-muted-foreground"
@@ -237,7 +237,7 @@ function CreateTemplateModal({
       <div className="relative bg-card text-card-foreground rounded-3xl shadow-2xl w-full max-w-md mx-4 overflow-hidden animate-in fade-in zoom-in-95 duration-200 border border-border">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-          <h3 className="text-lg font-extrabold text-foreground tracking-tight">Nueva plantilla</h3>
+          <h2 className="text-lg font-extrabold text-foreground tracking-tight">Nueva plantilla</h2>
           <button
             onClick={onClose}
             className="p-1 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"

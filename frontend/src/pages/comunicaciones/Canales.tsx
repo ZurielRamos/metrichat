@@ -49,11 +49,12 @@ export function Canales() {
     <div className="flex-1 flex overflow-hidden">
       {/* Sidebar — Inboxes list */}
       <div className="w-80 border-r border-border flex flex-col shrink-0">
-        <div className="px-3 py-3 border-b border-border flex items-center justify-between">
-          <h3 className="text-xs font-semibold text-muted-foreground uppercase">Canales</h3>
+        <div className="px-4 pt-4 border-b border-border flex items-center justify-between pb-3">
+          <h2 className="text-lg font-extrabold text-foreground tracking-tight">Canales</h2>
           <button
             onClick={() => navigate(`/${slug}/comunicaciones/canales/nuevo`)}
-            className="p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+            title="Nuevo canal"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-400 text-brand-900 shadow-md shadow-accent-500/30 transition hover:bg-accent-300"
           >
             <Plus className="h-4 w-4" />
           </button>

@@ -159,7 +159,7 @@ export function SendTemplateFields({
               aria-checked={recipients.mode === m.value}
               onClick={() => recipients.mode !== m.value && onChange({ recipients: { mode: m.value } })}
               className={cn(
-                "rounded-md px-1.5 py-1.5 text-[11px] font-medium transition-colors",
+                "rounded-full px-1.5 py-1.5 text-[11px] font-medium transition-colors",
                 recipients.mode === m.value ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
               )}
             >

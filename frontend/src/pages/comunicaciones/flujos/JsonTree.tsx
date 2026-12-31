@@ -85,7 +85,7 @@ export function JsonTree({ value, onPick }: Props) {
                 type="button"
                 aria-label={expanded ? `Plegar ${r.label}` : `Desplegar ${r.label}`}
                 onClick={() => toggle(r.path)}
-                className="shrink-0 rounded p-0.5 text-muted-foreground hover:text-foreground"
+                className="shrink-0 rounded-full p-0.5 text-muted-foreground hover:text-foreground"
               >
                 {expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
               </button>

@@ -120,7 +120,7 @@ export function WhatsAppStatusTab({ inboxId }: { inboxId: string }) {
     <div className="flex-1 overflow-y-auto p-5">
       <div className="max-w-2xl space-y-5">
         {/* Profile card — unified with editing */}
-        <div className="bg-card rounded-xl border border-border p-5">
+        <div className="bg-card rounded-2xl border border-border p-5">
           <div className="flex items-center justify-between mb-4">
             <h4 className="text-sm font-semibold text-foreground">Perfil de negocio</h4>
             {!editingProfile ? (
@@ -130,7 +130,7 @@ export function WhatsAppStatusTab({ inboxId }: { inboxId: string }) {
             ) : (
               <div className="flex items-center gap-2">
                 <button onClick={() => setEditingProfile(false)} className="text-xs text-muted-foreground hover:text-foreground">Cancelar</button>
-                <button onClick={handleSaveProfile} disabled={profileSaving} className="flex items-center gap-1 text-xs bg-brand-700 text-white px-2.5 py-1 rounded-lg hover:bg-brand-600 disabled:opacity-50 font-medium">
+                <button onClick={handleSaveProfile} disabled={profileSaving} className="flex items-center gap-1 text-xs px-4 py-1 rounded-full disabled:opacity-50 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-md shadow-accent-500/25">
                   {profileSaving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />} Guardar
                 </button>
               </div>
@@ -153,7 +153,7 @@ export function WhatsAppStatusTab({ inboxId }: { inboxId: string }) {
               </label>
             </div>
             <div className="flex-1 min-w-0">
-              <h3 className="text-base font-semibold text-foreground">{phone.verified_name || "Sin nombre verificado"}</h3>
+              <h3 className="text-base font-extrabold text-foreground tracking-tight">{phone.verified_name || "Sin nombre verificado"}</h3>
               <p className="text-sm text-muted-foreground mt-0.5">{phone.display_phone_number || "—"}</p>
               <div className="flex items-center gap-2 mt-2">
                 {phone.is_official_business_account && (
@@ -173,8 +173,8 @@ export function WhatsAppStatusTab({ inboxId }: { inboxId: string }) {
                     </button>
                   ) : (
                     <div className="flex items-center gap-2 mt-1">
-                      <input type="text" value={registerPin} onChange={(e) => setRegisterPin(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="PIN de 6 dígitos" maxLength={6} className="w-32 px-2.5 py-1.5 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
-                      <button onClick={handleRegisterPhone} disabled={registering || registerPin.length !== 6} className="px-3 py-1.5 rounded-lg bg-brand-700 text-white text-xs font-medium hover:bg-brand-600 disabled:opacity-50">
+                      <input type="text" value={registerPin} onChange={(e) => setRegisterPin(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="PIN de 6 dígitos" maxLength={6} className="w-32 px-2.5 py-1.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                      <button onClick={handleRegisterPhone} disabled={registering || registerPin.length !== 6} className="px-4 py-1.5 rounded-full text-xs disabled:opacity-50 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-md shadow-accent-500/25">
                         {registering ? "Registrando..." : "Registrar"}
                       </button>
                       <button onClick={() => setShowRegister(false)} className="text-xs text-muted-foreground hover:text-foreground">Cancelar</button>
@@ -190,25 +190,25 @@ export function WhatsAppStatusTab({ inboxId }: { inboxId: string }) {
             <div className="space-y-3">
               <div>
                 <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Acerca de</label>
-                <input type="text" value={profileForm.about} onChange={(e) => setProfileForm({ ...profileForm, about: e.target.value })} placeholder="Breve descripción de tu negocio" maxLength={139} className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                <input type="text" value={profileForm.about} onChange={(e) => setProfileForm({ ...profileForm, about: e.target.value })} placeholder="Breve descripción de tu negocio" maxLength={139} className="w-full px-3 py-2 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
               </div>
               <div>
                 <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Descripción</label>
-                <textarea value={profileForm.description} onChange={(e) => setProfileForm({ ...profileForm, description: e.target.value })} placeholder="Descripción detallada del negocio" maxLength={512} rows={3} className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none" />
+                <textarea value={profileForm.description} onChange={(e) => setProfileForm({ ...profileForm, description: e.target.value })} placeholder="Descripción detallada del negocio" maxLength={512} rows={3} className="w-full px-3 py-2 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Dirección</label>
-                  <input type="text" value={profileForm.address} onChange={(e) => setProfileForm({ ...profileForm, address: e.target.value })} placeholder="Dirección del negocio" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                  <input type="text" value={profileForm.address} onChange={(e) => setProfileForm({ ...profileForm, address: e.target.value })} placeholder="Dirección del negocio" className="w-full px-3 py-2 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
                 </div>
                 <div>
                   <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Email</label>
-                  <input type="email" value={profileForm.email} onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })} placeholder="contacto@empresa.com" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                  <input type="email" value={profileForm.email} onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })} placeholder="contacto@empresa.com" className="w-full px-3 py-2 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
                 </div>
               </div>
               <div>
                 <label className="text-[10px] text-muted-foreground uppercase font-medium mb-0.5 block">Sitios web (separados por coma)</label>
-                <input type="text" value={profileForm.websites} onChange={(e) => setProfileForm({ ...profileForm, websites: e.target.value })} placeholder="https://tusitio.com, https://otro.com" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                <input type="text" value={profileForm.websites} onChange={(e) => setProfileForm({ ...profileForm, websites: e.target.value })} placeholder="https://tusitio.com, https://otro.com" className="w-full px-3 py-2 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
               </div>
               {profileError && <p className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 px-3 py-2 rounded-lg">{profileError}</p>}
             </div>
@@ -226,7 +226,7 @@ export function WhatsAppStatusTab({ inboxId }: { inboxId: string }) {
 
         {/* Quality & Limits */}
         <div className="grid grid-cols-2 gap-4">
-          <div className={`rounded-xl border p-4 ${qualityColor}`}>
+          <div className={`rounded-2xl border p-4 ${qualityColor}`}>
             <div className="flex items-center gap-2 mb-1">
               <Activity className="h-4 w-4" />
               <span className="text-xs font-semibold uppercase">Calidad</span>
@@ -235,7 +235,7 @@ export function WhatsAppStatusTab({ inboxId }: { inboxId: string }) {
             <p className="text-[10px] opacity-70 mt-0.5">Calificación del número</p>
           </div>
 
-          <div className="rounded-xl border border-border bg-card p-4">
+          <div className="rounded-2xl border border-border bg-card p-4">
             <div className="flex items-center gap-2 mb-1">
               <TrendingUp className="h-4 w-4 text-muted-foreground" />
               <span className="text-xs font-semibold text-muted-foreground uppercase">Tier de mensajes</span>
@@ -246,7 +246,7 @@ export function WhatsAppStatusTab({ inboxId }: { inboxId: string }) {
         </div>
 
         {/* Verification & Name status */}
-        <div className="bg-card rounded-xl border border-border p-5">
+        <div className="bg-card rounded-2xl border border-border p-5">
           <h4 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
             <Shield className="h-4 w-4 text-muted-foreground" /> Verificación
           </h4>
@@ -288,7 +288,7 @@ export function WhatsAppStatusTab({ inboxId }: { inboxId: string }) {
 
         {/* WABA details */}
         {waba.name && (
-          <div className="bg-card rounded-xl border border-border p-5">
+          <div className="bg-card rounded-2xl border border-border p-5">
             <h4 className="text-sm font-semibold text-foreground mb-3">Cuenta de WhatsApp Business (WABA)</h4>
             <div className="space-y-2 text-sm">
               <div className="flex justify-between">
@@ -318,7 +318,7 @@ export function WhatsAppStatusTab({ inboxId }: { inboxId: string }) {
         )}
 
         {/* IDs técnicos */}
-        <div className="bg-muted rounded-xl border border-border p-4">
+        <div className="bg-muted rounded-2xl border border-border p-4">
           <div className="flex items-center justify-between mb-2">
             <h4 className="text-[10px] text-muted-foreground uppercase font-semibold">IDs técnicos</h4>
             <button onClick={handleSyncPhone} disabled={syncing} className="flex items-center gap-1 text-[11px] text-brand-600 dark:text-brand-300 hover:text-brand-700 dark:hover:text-brand-200 font-medium disabled:opacity-50">

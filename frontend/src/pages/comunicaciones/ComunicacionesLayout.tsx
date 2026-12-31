@@ -37,18 +37,18 @@ export function ComunicacionesLayout() {
   return (
     <div className="h-full flex flex-col overflow-hidden">
       {/* Main layout */}
-      <div className="flex-1 flex overflow-hidden rounded-t-xl border border-border bg-card min-w-0">
+      <div className="flex-1 flex overflow-hidden rounded-3xl border border-border bg-card shadow-sm min-w-0">
         {/* Icon sidebar */}
-        <div className="w-12 border-r border-border flex flex-col items-center py-3 gap-1 shrink-0 bg-muted/50">
+        <div className="w-16 border-r border-border flex flex-col items-center py-4 gap-1.5 shrink-0 bg-muted/30">
           {navItems.map((item) => (
             <div key={item.key} className="relative group/tip">
               <button
                 onClick={() => navigate(`/${slug}/comunicaciones/${item.path}`)}
-                className={`p-2.5 rounded-lg transition-colors ${activeView === item.key ? "bg-brand-100 text-brand-700 dark:bg-brand-700 dark:text-brand-100" : "text-muted-foreground hover:text-foreground hover:bg-muted"}`}
+                className={`flex h-10 w-10 items-center justify-center rounded-xl transition-colors ${activeView === item.key ? "bg-brand-600 text-white shadow-md shadow-brand-600/25" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
               >
                 {item.icon}
               </button>
-              <span className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2 py-1 rounded-md bg-gray-900 dark:bg-gray-700 text-white text-[10px] whitespace-nowrap opacity-0 group-hover/tip:opacity-100 pointer-events-none transition-opacity duration-150 z-50">
+              <span className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2.5 py-1 rounded-lg bg-foreground text-background text-[11px] font-semibold whitespace-nowrap shadow-lg opacity-0 group-hover/tip:opacity-100 pointer-events-none transition-opacity duration-150 z-50">
                 {item.label}
               </span>
             </div>
@@ -57,11 +57,11 @@ export function ComunicacionesLayout() {
           <div className="relative group/tip mt-auto">
             <button
               onClick={() => navigate(`/${slug}/comunicaciones/canales/administrar`)}
-              className={`p-2.5 rounded-lg transition-colors ${activeView === "administrar" ? "bg-brand-100 text-brand-700 dark:bg-brand-700 dark:text-brand-100" : "text-muted-foreground hover:text-foreground hover:bg-muted"}`}
+              className={`flex h-10 w-10 items-center justify-center rounded-xl transition-colors ${activeView === "administrar" ? "bg-brand-600 text-white shadow-md shadow-brand-600/25" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
             >
               <Settings2 className="h-4.5 w-4.5" />
             </button>
-            <span className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2 py-1 rounded-md bg-gray-900 dark:bg-gray-700 text-white text-[10px] whitespace-nowrap opacity-0 group-hover/tip:opacity-100 pointer-events-none transition-opacity duration-150 z-50">
+            <span className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2.5 py-1 rounded-lg bg-foreground text-background text-[11px] font-semibold whitespace-nowrap shadow-lg opacity-0 group-hover/tip:opacity-100 pointer-events-none transition-opacity duration-150 z-50">
               Administrar canales
             </span>
           </div>

@@ -118,7 +118,7 @@ export const ChatInput = memo(function ChatInput({
       {/* 24h window closed alert */}
       {isWindowClosed && inputMode === "reply" ? (
         <div className="px-5 py-4">
-          <div className="flex items-center gap-3 px-4 py-3 rounded-lg bg-amber-50 border border-amber-200 dark:bg-amber-500/10 dark:border-amber-500/25">
+          <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-amber-50 border border-amber-200 dark:bg-amber-500/10 dark:border-amber-500/25">
             <span className="text-amber-500 text-lg">⏱️</span>
             <div className="flex-1">
               <p className="text-sm font-medium text-amber-800 dark:text-amber-200">
@@ -151,7 +151,7 @@ export const ChatInput = memo(function ChatInput({
                 </p>
                 <p className="text-xs text-muted-foreground truncate">{replyTo.content || (replyTo.mediaUrl ? "📷 Foto" : `[${replyTo.messageType}]`)}</p>
               </div>
-              <button onClick={onClearReply} className="p-1 rounded hover:bg-muted text-muted-foreground transition-colors">
+              <button onClick={onClearReply} className="p-1 rounded-full hover:bg-muted text-muted-foreground transition-colors">
                 <X className="h-3.5 w-3.5" />
               </button>
             </div>
@@ -172,11 +172,11 @@ export const ChatInput = memo(function ChatInput({
                   </button>
                 </div>
               ) : (
-                <div className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-muted border border-border">
+                <div className="inline-flex items-center gap-2 px-3 py-2 rounded-2xl bg-muted border border-border">
                   <FileText className="h-4 w-4 text-yellow-600 shrink-0" />
                   <span className="text-sm text-foreground truncate max-w-[180px]">{pendingFile.file.name}</span>
                   <span className="text-[11px] text-muted-foreground shrink-0">{(pendingFile.file.size / 1024).toFixed(0)} KB</span>
-                  <button onClick={cancelPendingFile} className="p-0.5 rounded hover:bg-muted text-muted-foreground transition-colors">
+                  <button onClick={cancelPendingFile} className="p-0.5 rounded-full hover:bg-muted text-muted-foreground transition-colors">
                     <X className="h-3.5 w-3.5" />
                   </button>
                 </div>
@@ -203,13 +203,13 @@ export const ChatInput = memo(function ChatInput({
             <div className="flex items-center gap-1">
               {/* Emoji */}
               <div className="relative">
-                <button onClick={() => setShowEmojiPicker((v) => !v)} className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
+                <button onClick={() => setShowEmojiPicker((v) => !v)} className="p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
                   <Smile className="h-4.5 w-4.5" />
                 </button>
                 {showEmojiPicker && (
                   <div className="absolute bottom-full left-0 mb-2 p-2 bg-popover rounded-2xl shadow-xl border border-border grid grid-cols-10 gap-1 w-64 z-50">
                     {QUICK_EMOJIS.map((emoji) => (
-                      <button key={emoji} onClick={() => insertEmoji(emoji)} className="h-8 w-8 flex items-center justify-center rounded hover:bg-muted text-lg transition-colors">
+                      <button key={emoji} onClick={() => insertEmoji(emoji)} className="h-8 w-8 flex items-center justify-center rounded-full hover:bg-muted text-lg transition-colors">
                         {emoji}
                       </button>
                     ))}
@@ -217,12 +217,12 @@ export const ChatInput = memo(function ChatInput({
                 )}
               </div>
               {/* Image/Video */}
-              <button onClick={() => fileInputRef.current?.click()} className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors" title="Enviar imagen o video">
+              <button onClick={() => fileInputRef.current?.click()} className="p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors" title="Enviar imagen o video">
                 <Image className="h-4.5 w-4.5" />
               </button>
               <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileSelect} accept="image/*,video/*" />
               {/* Document */}
-              <button onClick={() => docInputRef.current?.click()} className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors" title="Enviar documento">
+              <button onClick={() => docInputRef.current?.click()} className="p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors" title="Enviar documento">
                 <FileText className="h-4.5 w-4.5" />
               </button>
               <input ref={docInputRef} type="file" className="hidden" onChange={handleFileSelect} accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip" />
@@ -238,7 +238,7 @@ export const ChatInput = memo(function ChatInput({
               <button
                 onClick={pendingFile ? handleSendWithFile : handleSend}
                 disabled={(!newMessage.trim() && !pendingFile) || sending}
-                className={`flex items-center gap-2 px-5 py-2 text-sm font-medium rounded-lg transition-colors disabled:opacity-40 ${inputMode === "note" ? "bg-yellow-500 hover:bg-yellow-600 text-white" : "bg-brand-600 hover:bg-brand-700 text-white"}`}
+                className={`flex items-center gap-2 px-5 py-2 text-sm font-medium rounded-full transition-colors disabled:opacity-40 ${inputMode === "note" ? "bg-yellow-500 hover:bg-yellow-600 text-white" : "bg-brand-600 hover:bg-brand-700 text-white"}`}
               >
                 <Send className="h-4 w-4" />
                 {sending ? "..." : inputMode === "note" ? "Guardar nota" : "Enviar"}
@@ -318,7 +318,7 @@ function AudioRecorder({ onSendAudio }: { onSendAudio: (blob: Blob, mimeType: st
   if (isRecording) {
     return (
       <div className="flex items-center gap-2 px-2 py-1 rounded-lg bg-red-50 border border-red-200 dark:bg-red-500/10 dark:border-red-500/25">
-        <button onClick={cancelRecording} className="p-1 rounded text-red-500 hover:bg-red-100 dark:hover:bg-red-500/20 transition-colors" title="Cancelar">
+        <button onClick={cancelRecording} className="p-1 rounded-full text-red-500 hover:bg-red-100 dark:hover:bg-red-500/20 transition-colors" title="Cancelar">
           <Trash2 className="h-4 w-4" />
         </button>
         <span className="text-xs font-mono text-red-600 w-10">{formatTime(recordingTime)}</span>
@@ -333,7 +333,7 @@ function AudioRecorder({ onSendAudio }: { onSendAudio: (blob: Blob, mimeType: st
   if (audioPreview) {
     return (
       <div className="flex items-center gap-2 px-2 py-1 rounded-lg bg-brand-50 border border-brand-200 dark:bg-brand-700/40 dark:border-brand-600">
-        <button onClick={cancelRecording} className="p-1 rounded text-muted-foreground hover:bg-muted transition-colors" title="Descartar">
+        <button onClick={cancelRecording} className="p-1 rounded-full text-muted-foreground hover:bg-muted transition-colors" title="Descartar">
           <Trash2 className="h-4 w-4" />
         </button>
         <audio src={audioPreview.url} controls className="h-8 max-w-[160px]" />
@@ -345,7 +345,7 @@ function AudioRecorder({ onSendAudio }: { onSendAudio: (blob: Blob, mimeType: st
   }
 
   return (
-    <button onClick={startRecording} className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors" title="Grabar nota de voz">
+    <button onClick={startRecording} className="p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors" title="Grabar nota de voz">
       <Mic className="h-4.5 w-4.5" />
     </button>
   );

@@ -611,7 +611,7 @@ function FlujoEditorInner() {
               setName(e.target.value);
               markDirty();
             }}
-            className="min-w-0 flex-1 max-w-sm bg-transparent text-base font-semibold text-foreground rounded-md px-1.5 py-0.5 hover:bg-muted focus:bg-background focus:outline-none focus:ring-1 focus:ring-brand-200"
+            className="min-w-0 flex-1 max-w-sm bg-transparent text-base font-semibold text-foreground rounded-xl px-1.5 py-0.5 hover:bg-muted focus:bg-background focus:outline-none focus:ring-1 focus:ring-brand-200"
           />
           <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full font-medium", statusColors[status])}>
             {statusLabels[status]}
@@ -625,14 +625,14 @@ function FlujoEditorInner() {
               aria-label={fullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
               aria-pressed={fullscreen}
               title={fullscreen ? "Salir de pantalla completa (Esc)" : "Pantalla completa"}
-              className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+              className="p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
             >
               {fullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
             </button>
             <button
               type="button"
               onClick={() => setShowTriggers(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-foreground hover:bg-muted transition-colors"
+              className="flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-border text-xs font-semibold text-foreground hover:bg-muted transition-colors"
             >
               <Zap className="h-3.5 w-3.5" />
               Disparadores
@@ -642,7 +642,7 @@ function FlujoEditorInner() {
               type="button"
               onClick={toggleStatus}
               disabled={saving}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-foreground hover:bg-muted transition-colors disabled:opacity-50"
+              className="flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-border text-xs font-semibold text-foreground hover:bg-muted transition-colors disabled:opacity-50"
             >
               {status === "active" ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
               {status === "active" ? "Desactivar" : "Activar"}
@@ -651,7 +651,7 @@ function FlujoEditorInner() {
               type="button"
               onClick={handleSave}
               disabled={saving || !dirty}
-              className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-brand-700 hover:bg-brand-600 text-white text-xs font-medium transition-colors disabled:opacity-50"
+              className="flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs transition-colors disabled:opacity-50 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-md shadow-accent-500/25"
             >
               {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
               Guardar
@@ -661,7 +661,7 @@ function FlujoEditorInner() {
               onClick={() => setShowDelete(true)}
               aria-label="Eliminar flujo"
               title="Eliminar flujo"
-              className="p-1.5 rounded-lg text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+              className="p-1.5 rounded-full text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
             >
               <Trash2 className="h-4 w-4" />
             </button>
@@ -679,7 +679,7 @@ function FlujoEditorInner() {
                   key={a.type}
                   type="button"
                   onClick={() => addNode(a.type)}
-                  className={cn("flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium hover:bg-muted transition-colors", a.className)}
+                  className={cn("flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-medium hover:bg-muted transition-colors", a.className)}
                 >
                   {a.icon}
                   {a.label}

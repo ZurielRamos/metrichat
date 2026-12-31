@@ -770,9 +770,9 @@ export function CampanaDetail() {
         <div className="flex-1 min-h-0 overflow-auto px-6 py-6">
           <div className="max-w-3xl space-y-6">
             {/* Segmentation */}
-            <div className="bg-card rounded-xl border border-border p-6">
+            <div className="bg-card rounded-2xl border border-border p-6">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-base font-semibold text-foreground">Segmentación</h2>
+                <h2 className="text-base font-extrabold text-foreground tracking-tight">Segmentación</h2>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <button
@@ -801,7 +801,7 @@ export function CampanaDetail() {
                     const selectedList = recordLists.find((l) => l.id === campaign.listId);
                     if (selectedList) {
                       return (
-                        <div className="flex items-center justify-between px-4 py-3 rounded-lg border border-brand-200 dark:border-brand-500/30 bg-brand-50/50 dark:bg-brand-500/10">
+                        <div className="flex items-center justify-between px-4 py-3 rounded-2xl border border-brand-200 dark:border-brand-500/30 bg-brand-50/50 dark:bg-brand-500/10">
                           <div>
                             <p className="text-sm font-medium text-foreground">{selectedList.name}</p>
                             <p className="text-[11px] text-muted-foreground">{selectedList.type === "dynamic" ? "Dinámica — se recalcula al enviar" : "Estática"}{selectedList.type === "static" && selectedList.recordIds ? ` · ${selectedList.recordIds.length} contactos` : ""}</p>
@@ -887,8 +887,8 @@ export function CampanaDetail() {
         <div className="flex-1 min-h-0 overflow-auto px-6 py-6">
           <div className="max-w-lg space-y-6">
             {/* Type selector cards */}
-            <div className="bg-card rounded-xl border border-border p-6">
-              <h2 className="text-base font-semibold text-foreground mb-4">Tipo de envío</h2>
+            <div className="bg-card rounded-2xl border border-border p-6">
+              <h2 className="text-base font-extrabold text-foreground mb-4 tracking-tight">Tipo de envío</h2>
               <div className="grid grid-cols-2 gap-3">
                 <button
                   onClick={() => autoSaveSchedule({ isRecurring: false })}
@@ -922,8 +922,8 @@ export function CampanaDetail() {
             {/* Configuration based on selection */}
             {!campaign.isRecurring ? (
               /* === ENVÍO ÚNICO === */
-              <div className="bg-card rounded-xl border border-border p-6">
-                <h2 className="text-base font-semibold text-foreground mb-5">Configuración de envío único</h2>
+              <div className="bg-card rounded-2xl border border-border p-6">
+                <h2 className="text-base font-extrabold text-foreground mb-5 tracking-tight">Configuración de envío único</h2>
                 <div className="space-y-5">
                   {/* Send type: manual or scheduled */}
                   <div>
@@ -933,7 +933,7 @@ export function CampanaDetail() {
                         type="button"
                         onClick={() => autoSaveSchedule({ sendDate: null, sendTime: null })}
                         className={cn(
-                          "px-3 py-2.5 rounded-lg border text-sm font-medium transition-all text-center",
+                          "px-4 py-2.5 rounded-full border text-sm font-medium transition-all text-center",
                           !campaign.sendDate ? "border-brand-500 bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-200" : "border-border text-muted-foreground hover:border-border"
                         )}
                       >
@@ -943,7 +943,7 @@ export function CampanaDetail() {
                         type="button"
                         onClick={() => autoSaveSchedule({ sendDate: campaign.sendDate || new Date().toISOString().split("T")[0] })}
                         className={cn(
-                          "px-3 py-2.5 rounded-lg border text-sm font-medium transition-all text-center",
+                          "px-4 py-2.5 rounded-full border text-sm font-medium transition-all text-center",
                           campaign.sendDate ? "border-brand-500 bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-200" : "border-border text-muted-foreground hover:border-border"
                         )}
                       >
@@ -954,14 +954,14 @@ export function CampanaDetail() {
 
                   {/* Date & Time (only if scheduled) */}
                   {campaign.sendDate && (
-                    <div className="space-y-4 p-4 rounded-lg bg-muted border border-border">
+                    <div className="space-y-4 p-4 rounded-2xl bg-muted border border-border">
                       <div>
                         <label className="text-sm font-medium text-foreground block mb-1.5">Fecha de envío</label>
                         <input
                           type="date"
                           value={campaign.sendDate ? campaign.sendDate.split("T")[0] : ""}
                           onChange={(e) => autoSaveSchedule({ sendDate: e.target.value || null })}
-                          className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
+                          className="w-full px-3 py-2 border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
                         />
                       </div>
                       <div>
@@ -980,7 +980,7 @@ export function CampanaDetail() {
                       value={campaign.maxSends || null}
                       onChange={(v) => autoSaveSchedule({ maxSends: v || null })}
                       placeholder="Sin límite (se envía a toda la audiencia)"
-                      className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
+                      className="w-full px-3 py-2 border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
                     />
                     <p className="text-[11px] text-muted-foreground mt-1">Máximo de mensajes a enviar en esta ejecución. Déjalo vacío para enviar a todos.</p>
                   </div>
@@ -988,8 +988,8 @@ export function CampanaDetail() {
               </div>
             ) : (
               /* === ENVÍO RECURRENTE === */
-              <div className="bg-card rounded-xl border border-border p-6">
-                <h2 className="text-base font-semibold text-foreground mb-5">Configuración de envío recurrente</h2>
+              <div className="bg-card rounded-2xl border border-border p-6">
+                <h2 className="text-base font-extrabold text-foreground mb-5 tracking-tight">Configuración de envío recurrente</h2>
                 <div className="space-y-5">
                   {/* Days with individual time */}
                   <div>
@@ -1003,7 +1003,7 @@ export function CampanaDetail() {
                         const dayTime = recDays[dayKey] || "";
                         return (
                           <div key={dayKey} className={cn(
-                            "flex items-center gap-3 p-3 rounded-lg border transition-all",
+                            "flex items-center gap-3 p-3 rounded-2xl border transition-all",
                             isSelected ? "border-brand-200 dark:border-brand-500/30 bg-brand-50/30 dark:bg-brand-500/10" : "border-border bg-muted/50"
                           )}>
                             <button
@@ -1018,7 +1018,7 @@ export function CampanaDetail() {
                                 autoSaveSchedule({ recurrenceDays: Object.keys(updated).length > 0 ? updated : null });
                               }}
                               className={cn(
-                                "w-5 h-5 rounded border-2 flex items-center justify-center shrink-0 transition-colors",
+                                "w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors",
                                 isSelected ? "border-brand-600 bg-brand-600 dark:border-brand-400 dark:bg-brand-400" : "border-border"
                               )}
                             >
@@ -1056,7 +1056,7 @@ export function CampanaDetail() {
                       value={campaign.maxSends || null}
                       onChange={(v) => autoSaveSchedule({ maxSends: v || null })}
                       placeholder="Sin límite"
-                      className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
+                      className="w-full px-3 py-2 border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
                     />
                     <p className="text-[11px] text-muted-foreground mt-1">Máximo de mensajes a enviar en cada ejecución recurrente. Déjalo vacío para enviar a todos.</p>
                   </div>
@@ -1071,8 +1071,8 @@ export function CampanaDetail() {
         <div className="flex-1 min-h-0 overflow-auto px-6 py-6">
           <div className="max-w-3xl space-y-6">
             {/* Action buttons */}
-            <div className="bg-card rounded-xl border border-border p-6">
-              <h2 className="text-base font-semibold text-foreground mb-4">Acciones</h2>
+            <div className="bg-card rounded-2xl border border-border p-6">
+              <h2 className="text-base font-extrabold text-foreground mb-4 tracking-tight">Acciones</h2>
               {(() => {
                 const isManual = !campaign.isRecurring && !campaign.sendDate;
                 const isScheduled = !campaign.isRecurring && !!campaign.sendDate;
@@ -1155,8 +1155,8 @@ export function CampanaDetail() {
             </div>
 
             {/* Send history */}
-            <div className="bg-card rounded-xl border border-border p-6">
-              <h2 className="text-base font-semibold text-foreground mb-4">Historial de Envíos</h2>
+            <div className="bg-card rounded-2xl border border-border p-6">
+              <h2 className="text-base font-extrabold text-foreground mb-4 tracking-tight">Historial de Envíos</h2>
               {sends.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-6">No se han realizado envíos aún</p>
               ) : (
@@ -1168,7 +1168,7 @@ export function CampanaDetail() {
 
                     return (
                       <div key={s.id} className={cn(
-                        "p-4 rounded-lg border transition-all",
+                        "p-4 rounded-2xl border transition-all",
                         isActive ? "border-amber-200 dark:border-amber-500/30 bg-amber-50/30 dark:bg-amber-500/10" : s.status === "paused" ? "border-orange-200 dark:border-orange-500/30 bg-orange-50/30 dark:bg-orange-500/10" : s.status === "completed" ? "border-green-100 dark:border-green-500/25 bg-green-50/20 dark:bg-green-500/10" : s.status === "failed" ? "border-red-100 dark:border-red-500/25 bg-red-50/20 dark:bg-red-500/10" : "border-border bg-muted"
                       )}>
                         <div className="flex items-center justify-between mb-2">
@@ -1193,7 +1193,7 @@ export function CampanaDetail() {
                             {(s.status === "sending" || s.status === "queued") && (
                               <button
                                 onClick={() => handlePauseSend(s.id)}
-                                className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-300 hover:text-amber-800 dark:hover:text-amber-200 border border-amber-200 dark:border-amber-500/30 hover:bg-amber-100/50 dark:hover:bg-amber-500/15 rounded-md px-2 py-1 transition-colors"
+                                className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-300 hover:text-amber-800 dark:hover:text-amber-200 border border-amber-200 dark:border-amber-500/30 hover:bg-amber-100/50 dark:hover:bg-amber-500/15 rounded-full px-2 py-1 transition-colors"
                               >
                                 <Pause className="h-3 w-3" /> Pausar
                               </button>
@@ -1201,7 +1201,7 @@ export function CampanaDetail() {
                             {s.status === "paused" && (
                               <button
                                 onClick={() => handleResumeSend(s.id)}
-                                className="inline-flex items-center gap-1 text-[11px] font-medium text-green-700 dark:text-green-300 hover:text-green-800 dark:hover:text-green-200 border border-green-200 dark:border-green-500/30 hover:bg-green-100/50 dark:hover:bg-green-500/15 rounded-md px-2 py-1 transition-colors"
+                                className="inline-flex items-center gap-1 text-[11px] font-medium text-green-700 dark:text-green-300 hover:text-green-800 dark:hover:text-green-200 border border-green-200 dark:border-green-500/30 hover:bg-green-100/50 dark:hover:bg-green-500/15 rounded-full px-2 py-1 transition-colors"
                               >
                                 <Play className="h-3 w-3" /> Reanudar
                               </button>
@@ -1355,7 +1355,7 @@ export function CampanaDetail() {
                                                 )?.count ?? 0,
                                         })
                                       }
-                                      className="ml-auto inline-flex items-center gap-1 text-[10px] font-medium text-white bg-amber-600 hover:bg-amber-700 rounded-md px-2 py-1 transition-colors"
+                                      className="ml-auto inline-flex items-center gap-1 text-[10px] font-medium text-white bg-amber-600 hover:bg-amber-700 rounded-full px-2 py-1 transition-colors"
                                     >
                                       <RotateCcw className="h-3 w-3" />
                                       Reintentar {(undeliveredFilter[s.id] ?? null) === null ? "todos" : "filtrados"}
@@ -1428,7 +1428,7 @@ export function CampanaDetail() {
           />
           <div className="relative bg-card rounded-3xl shadow-2xl w-full max-w-4xl max-h-[80vh] flex flex-col overflow-hidden border border-border">
             <div className="flex items-center justify-between p-5 border-b border-border shrink-0">
-              <h3 className="text-lg font-extrabold text-foreground tracking-tight">Editar Segmentación</h3>
+              <h2 className="text-lg font-extrabold text-foreground tracking-tight">Editar Segmentación</h2>
               <div className="flex items-center gap-2">
                 <Button
                   variant="outline"

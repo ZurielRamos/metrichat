@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Check, ExternalLink, Loader2, Rocket, type LucideIcon } from "lucide-react";
-import { HEADER_BG } from "@/lib/backgrounds";
 import { primaryButton, secondaryButton } from "@/components/form-ui";
 
 export interface WizardStep {
@@ -15,14 +14,14 @@ export function WizardShell({ slug, steps, current, children }: { slug: string; 
   const navigate = useNavigate();
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      <div className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl" style={{ backgroundImage: HEADER_BG, backgroundSize: "cover", backgroundPosition: "center" }}>
+      <div className="shrink-0 px-1 pt-4 pb-5">
         <div className="flex items-center gap-3">
-          <button onClick={() => navigate(`/${slug}/comunicaciones/canales`)} aria-label="Volver a canales" className="p-1.5 rounded-lg hover:bg-white/10 text-white transition-colors">
+          <button onClick={() => navigate(`/${slug}/comunicaciones/canales`)} aria-label="Volver a canales" className="p-2 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
             <ArrowLeft className="h-5 w-5" />
           </button>
           <div>
-            <h1 className="text-xl font-bold text-white">Nuevo canal</h1>
-            <p className="text-brand-300 mt-0.5 text-sm">Conecta un canal de comunicación</p>
+            <h1 className="text-3xl font-extrabold text-foreground tracking-tight">Nuevo canal</h1>
+            <p className="text-muted-foreground mt-0.5 text-sm">Conecta un canal de comunicación</p>
           </div>
         </div>
       </div>
@@ -77,13 +76,13 @@ export function WizardDone({
         <div className="h-16 w-16 rounded-full bg-green-100 dark:bg-green-500/15 flex items-center justify-center mx-auto mb-4">
           <Rocket className="h-8 w-8 text-green-600 dark:text-green-400" />
         </div>
-        <h2 className="text-lg font-semibold text-foreground mb-2">Canal creado</h2>
+        <h2 className="text-lg font-extrabold text-foreground mb-2 tracking-tight">Canal creado</h2>
         <p className="text-sm text-muted-foreground mb-6 max-w-sm mx-auto">
           Tu canal <strong>{name}</strong> está listo. {message}
         </p>
       </div>
       {nextSteps.length > 0 && (
-        <div className="rounded-xl border border-border p-4 mb-6 text-left">
+        <div className="rounded-2xl border border-border p-4 mb-6 text-left">
           <p className="text-xs font-semibold text-foreground mb-3">Qué puedes hacer ahora</p>
           <ul className="space-y-3">
             {nextSteps.map(({ Icon, title, text, href, hrefLabel }) => (
@@ -106,7 +105,7 @@ export function WizardDone({
         </div>
       )}
       <div className="text-center">
-        <button onClick={() => navigate(`/${slug}/comunicaciones/canales/${inboxId}`)} className="px-5 py-2.5 text-sm rounded-lg bg-brand-800 hover:bg-brand-700 text-white font-medium">
+        <button onClick={() => navigate(`/${slug}/comunicaciones/canales/${inboxId}`)} className="px-5 py-2.5 text-sm rounded-full bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-md shadow-accent-500/25">
           {action}
         </button>
       </div>

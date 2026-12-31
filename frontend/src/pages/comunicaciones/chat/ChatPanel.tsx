@@ -531,7 +531,7 @@ export const ChatPanel = memo(function ChatPanel({
             <button
               onClick={goPrevMatch}
               disabled={searchResults.length === 0}
-              className="h-7 w-7 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-40 disabled:hover:bg-transparent transition-colors shrink-0"
+              className="h-7 w-7 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-40 disabled:hover:bg-transparent transition-colors shrink-0"
               title="Anterior (Shift+Enter)"
             >
               <ChevronUp className="h-4 w-4" />
@@ -539,14 +539,14 @@ export const ChatPanel = memo(function ChatPanel({
             <button
               onClick={goNextMatch}
               disabled={searchResults.length === 0}
-              className="h-7 w-7 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-40 disabled:hover:bg-transparent transition-colors shrink-0"
+              className="h-7 w-7 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-40 disabled:hover:bg-transparent transition-colors shrink-0"
               title="Siguiente (Enter)"
             >
               <ChevronDown className="h-4 w-4" />
             </button>
             <button
               onClick={closeSearch}
-              className="h-7 w-7 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0"
+              className="h-7 w-7 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0"
               title="Cerrar (Esc)"
             >
               <X className="h-4 w-4" />
@@ -557,7 +557,7 @@ export const ChatPanel = memo(function ChatPanel({
         <button
           type="button"
           onClick={() => setShowContactInfo(true)}
-          className="flex items-center gap-3 text-left rounded-lg -mx-1 px-1 py-0.5 hover:bg-muted/60 transition-colors"
+          className="flex items-center gap-3 text-left rounded-full -mx-1 px-1 py-0.5 hover:bg-muted/60 transition-colors"
           title="Ver información del contacto"
         >
           <div className={`relative h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold text-muted-foreground ${activeConversation.hasAdTracking ? "ring-2 ring-blue-500 ring-offset-1 bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-blue-500/20 dark:to-indigo-500/20" : "bg-muted"}`}>
@@ -572,14 +572,14 @@ export const ChatPanel = memo(function ChatPanel({
         {/* Search toggle */}
         <button
           onClick={() => setSearchOpen(true)}
-          className="h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+          className="h-8 w-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
           title="Buscar en la conversación"
         >
           <Search className="h-4 w-4" />
         </button>
         {/* Dropdown menu */}
         <div className="relative" ref={chatHeaderMenuRef}>
-          <button onClick={() => setChatHeaderMenuOpen(!chatHeaderMenuOpen)} className="h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
+          <button onClick={() => setChatHeaderMenuOpen(!chatHeaderMenuOpen)} className="h-8 w-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
             <MoreVertical className="h-4 w-4" />
           </button>
           {chatHeaderMenuOpen && (

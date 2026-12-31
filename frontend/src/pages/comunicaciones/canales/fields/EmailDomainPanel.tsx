@@ -48,17 +48,17 @@ export function EmailDomainPanel({ inboxId, domain, refreshKey = 0, onVerified }
   if (!domain) return <p className="text-[11px] text-muted-foreground">Guarda el remitente para ver los registros DNS requeridos.</p>;
 
   return (
-    <div className="border border-border rounded-lg p-4">
+    <div className="border border-border rounded-2xl p-4">
       <div className="flex items-start justify-between gap-3 mb-2">
         <div>
-          <h3 className="text-xs font-semibold text-foreground">Registros DNS para: <span className="text-red-600">{domain}</span></h3>
+          <h3 className="text-xs font-extrabold text-foreground tracking-tight">Registros DNS para: <span className="text-red-600">{domain}</span></h3>
           <p className="text-[10px] text-muted-foreground mt-0.5">Agrega estos registros en tu proveedor de DNS para verificar tu dominio.</p>
         </div>
         <button
           type="button"
           onClick={verify}
           disabled={verifying}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-300 dark:border-red-500/40 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-500/10 text-xs font-medium disabled:opacity-50 shrink-0"
+          className="flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-red-300 dark:border-red-500/40 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-500/10 text-xs font-semibold disabled:opacity-50 shrink-0"
         >
           {verifying ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wifi className="h-3 w-3" />}
           Verificar dominio

@@ -4,7 +4,6 @@ import { ArrowLeft, Loader2, Save, Copy, Check, Eye, Code, Palette, MessageCircl
 import { AnimatePresence } from "framer-motion";
 import { useAuth } from "@/context/AuthContext";
 import { ImageCropper } from "@/components/ImageCropper";
-import { HEADER_BG } from "@/lib/backgrounds";
 import { WidgetColorPicker } from "@/components/chat-widget/WidgetColorPicker";
 import axios from "axios";
 
@@ -135,22 +134,22 @@ export function ChatWidgetBuilder() {
   return (
     <div className="h-full flex flex-col overflow-hidden">
       {/* Hero */}
-      <div className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl" style={{ backgroundImage: HEADER_BG, backgroundSize: "cover", backgroundPosition: "center" }}>
+      <div className="shrink-0 px-1 pt-4 pb-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <button onClick={() => navigate(`/${slug}/comunicaciones/canales`)} className="p-1.5 rounded-lg hover:bg-white/10 text-white transition-colors">
+            <button onClick={() => navigate(`/${slug}/comunicaciones/canales`)} className="p-2 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
               <ArrowLeft className="h-5 w-5" />
             </button>
             <div>
-              <h1 className="text-xl font-bold text-white">Chat Widget</h1>
-              <p className="text-brand-300 mt-0.5 text-sm">{inboxName}</p>
+              <h1 className="text-3xl font-extrabold text-foreground tracking-tight">Chat Widget</h1>
+              <p className="text-muted-foreground mt-0.5 text-sm">{inboxName}</p>
             </div>
           </div>
           <button
             onClick={handleSave}
             disabled={saving}
             aria-busy={saving}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium bg-white/15 hover:bg-white/25 text-white transition-colors disabled:opacity-50"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm transition-colors disabled:opacity-50 bg-accent-400 text-brand-900 font-bold shadow-lg shadow-accent-500/30 hover:bg-accent-300"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : saved ? <Check className="h-4 w-4" /> : <Save className="h-4 w-4" />}
             {saving ? "Guardando..." : saved ? "Guardado" : "Guardar"}
@@ -198,13 +197,13 @@ export function ChatWidgetBuilder() {
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       onClick={() => setConfig({ ...config, position: "left" })}
-                      className={`px-3 py-2 rounded-lg text-sm font-medium border transition-colors ${config.position === "left" ? "border-brand-500 bg-brand-50 text-brand-700" : "border-border text-muted-foreground hover:bg-muted"}`}
+                      className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors ${config.position === "left" ? "border-brand-500 bg-brand-50 text-brand-700" : "border-border text-muted-foreground hover:bg-muted"}`}
                     >
                       Izquierda
                     </button>
                     <button
                       onClick={() => setConfig({ ...config, position: "right" })}
-                      className={`px-3 py-2 rounded-lg text-sm font-medium border transition-colors ${config.position === "right" ? "border-brand-500 bg-brand-50 text-brand-700" : "border-border text-muted-foreground hover:bg-muted"}`}
+                      className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors ${config.position === "right" ? "border-brand-500 bg-brand-50 text-brand-700" : "border-border text-muted-foreground hover:bg-muted"}`}
                     >
                       Derecha
                     </button>
@@ -233,7 +232,7 @@ export function ChatWidgetBuilder() {
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
                         disabled={uploadingAvatar}
-                        className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-border text-foreground hover:bg-muted transition-colors disabled:opacity-50"
+                        className="flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold rounded-full border border-border text-foreground hover:bg-muted transition-colors disabled:opacity-50"
                       >
                         <Upload className="h-3 w-3" />
                         {config.avatarUrl ? "Cambiar" : "Subir imagen"}
@@ -242,7 +241,7 @@ export function ChatWidgetBuilder() {
                         <button
                           type="button"
                           onClick={handleRemoveAvatar}
-                          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg text-red-600 hover:bg-red-50 transition-colors"
+                          className="flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold rounded-full text-red-600 hover:bg-red-50 transition-colors"
                         >
                           <Trash2 className="h-3 w-3" />
                           Eliminar
@@ -272,7 +271,7 @@ export function ChatWidgetBuilder() {
                     type="text"
                     value={config.headerTitle}
                     onChange={(e) => setConfig({ ...config, headerTitle: e.target.value })}
-                    className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    className="w-full px-3 py-2 border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                   />
                 </div>
                 <div>
@@ -281,7 +280,7 @@ export function ChatWidgetBuilder() {
                     type="text"
                     value={config.headerSubtitle}
                     onChange={(e) => setConfig({ ...config, headerSubtitle: e.target.value })}
-                    className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    className="w-full px-3 py-2 border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                   />
                 </div>
                 <div>
@@ -290,7 +289,7 @@ export function ChatWidgetBuilder() {
                     value={config.welcomeMessage}
                     onChange={(e) => setConfig({ ...config, welcomeMessage: e.target.value })}
                     rows={3}
-                    className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
+                    className="w-full px-3 py-2 border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
                   />
                 </div>
                 <div>
@@ -299,7 +298,7 @@ export function ChatWidgetBuilder() {
                     type="text"
                     value={config.inputPlaceholder}
                     onChange={(e) => setConfig({ ...config, inputPlaceholder: e.target.value })}
-                    className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    className="w-full px-3 py-2 border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                   />
                 </div>
               </>
@@ -308,7 +307,7 @@ export function ChatWidgetBuilder() {
             {activeTab === "code" && (
               <>
                 <div>
-                  <h3 className="text-sm font-semibold text-foreground mb-2">Código de instalación</h3>
+                  <h3 className="text-sm font-extrabold text-foreground mb-2 tracking-tight">Código de instalación</h3>
                   <p className="text-xs text-muted-foreground mb-4">
                     Copia y pega este script en el HTML de tu sitio web, justo antes de la etiqueta <code className="bg-muted px-1 rounded">&lt;/body&gt;</code>.
                   </p>
@@ -318,7 +317,7 @@ export function ChatWidgetBuilder() {
                     </pre>
                     <button
                       onClick={handleCopy}
-                      className="absolute top-2 right-2 flex items-center gap-1 px-2 py-1 bg-gray-700 hover:bg-gray-600 text-white text-[10px] rounded-md transition-colors"
+                      className="absolute top-2 right-2 flex items-center gap-1 px-2 py-1 bg-gray-700 hover:bg-gray-600 text-white text-[10px] rounded-full transition-colors"
                     >
                       {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
                       {copied ? "Copiado" : "Copiar"}
@@ -326,13 +325,13 @@ export function ChatWidgetBuilder() {
                   </div>
                 </div>
 
-                <div className="p-3 rounded-lg bg-amber-50 border border-amber-200">
+                <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200">
                   <p className="text-xs text-amber-800">
                     <strong>Nota:</strong> El widget se conecta en tiempo real vía WebSocket. Los mensajes de los visitantes aparecerán automáticamente en tu canal de comunicaciones.
                   </p>
                 </div>
 
-                <div className="p-3 rounded-lg bg-blue-50 border border-blue-200">
+                <div className="p-3 rounded-2xl bg-blue-50 border border-blue-200">
                   <p className="text-xs text-blue-800">
                     <strong>Consejo:</strong> Si tienes un flujo activo en este canal, atenderá automáticamente a los visitantes del chat.
                   </p>

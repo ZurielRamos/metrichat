@@ -106,7 +106,7 @@ export function AgentEditor({ nodeId, data, set, options }: Props) {
                 aria-checked={on}
                 onClick={() => setAgent({ closing: o.value === "ai" ? undefined : o.value })}
                 className={cn(
-                  "rounded-md px-1.5 py-1.5 text-[11px] font-medium transition-colors",
+                  "rounded-full px-1.5 py-1.5 text-[11px] font-medium transition-colors",
                   on ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
                 )}
               >
@@ -149,7 +149,7 @@ export function AgentEditor({ nodeId, data, set, options }: Props) {
                 aria-label={`Eliminar resultado ${i + 1}`}
                 disabled={outcomes.length <= 1}
                 onClick={() => setAgent({ outcomes: outcomes.filter((x) => x.id !== o.id) })}
-                className="p-1 rounded-md text-muted-foreground hover:bg-muted hover:text-red-600 disabled:opacity-30 transition-colors"
+                className="p-1 rounded-full text-muted-foreground hover:bg-muted hover:text-red-600 disabled:opacity-30 transition-colors"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -196,7 +196,7 @@ export function AgentEditor({ nodeId, data, set, options }: Props) {
                 type="button"
                 aria-label={`Eliminar dato ${i + 1}`}
                 onClick={() => setAgent({ collect: collect.filter((_, j) => j !== i) })}
-                className="p-1 rounded-md text-muted-foreground hover:bg-muted hover:text-red-600 transition-colors"
+                className="p-1 rounded-full text-muted-foreground hover:bg-muted hover:text-red-600 transition-colors"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>

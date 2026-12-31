@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { Plus, Users, X, Trash2, UserPlus, Loader2, Pencil } from "lucide-react";
 import { api } from "@/services/api";
+import { EmptyPanel } from "@/components/ui/empty-panel";
 
 interface Team {
   id: string;
@@ -121,11 +122,11 @@ export function Equipos() {
     <div className="flex-1 flex overflow-hidden">
       {/* Sidebar — Teams list */}
       <div className="w-64 border-r border-border flex flex-col">
-        <div className="px-3 py-3 border-b border-border flex items-center justify-between">
-          <h3 className="text-xs font-semibold text-muted-foreground uppercase">Equipos</h3>
+        <div className="px-4 pt-4 border-b border-border flex items-center justify-between pb-3">
+          <h2 className="text-lg font-extrabold text-foreground tracking-tight">Equipos</h2>
           <button
             onClick={() => setShowCreateInput(true)}
-            className="p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+            className="p-1 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
           >
             <Plus className="h-4 w-4" />
           </button>
@@ -135,7 +136,7 @@ export function Equipos() {
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/60 p-4 backdrop-blur-sm" onClick={() => setShowCreateInput(false)}>
             <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-3xl shadow-2xl border border-border bg-card text-card-foreground p-6">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-extrabold text-foreground tracking-tight">Nuevo equipo</h3>
+                <h2 className="text-lg font-extrabold text-foreground tracking-tight">Nuevo equipo</h2>
                 <button onClick={() => setShowCreateInput(false)} className="p-1 rounded-full hover:bg-muted text-muted-foreground">
                   <X className="h-4 w-4" />
                 </button>
@@ -217,12 +218,12 @@ export function Equipos() {
             {/* Team header */}
             <div className="px-5 py-3 border-b border-border flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-semibold text-foreground">{selectedTeam.name}</h3>
+                <h3 className="text-sm font-extrabold text-foreground tracking-tight">{selectedTeam.name}</h3>
                 <p className="text-[11px] text-muted-foreground">{members.length} miembros</p>
               </div>
               <button
                 onClick={() => handleDeleteTeam(selectedTeam)}
-                className="p-1.5 rounded-md hover:bg-red-50 dark:hover:bg-red-500/10 text-muted-foreground hover:text-red-500 transition-colors"
+                className="p-1.5 rounded-full hover:bg-red-50 dark:hover:bg-red-500/10 text-muted-foreground hover:text-red-500 transition-colors"
                 title="Eliminar equipo"
               >
                 <Trash2 className="h-4 w-4" />
@@ -232,7 +233,7 @@ export function Equipos() {
             {/* Members list */}
             <div className="flex-1 overflow-y-auto">
               {members.map((m) => (
-                <div key={m.id} className="flex items-center gap-3 px-5 py-2.5 border-b border-border hover:bg-muted transition-colors">
+                <div key={m.id} className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/70 transition-colors mx-2 my-1 rounded-2xl">
                   <div className="h-8 w-8 rounded-full bg-brand-100 dark:bg-brand-700 flex items-center justify-center text-xs font-bold text-brand-700 dark:text-brand-100 shrink-0">
                     {m.user.name.charAt(0).toUpperCase()}
                   </div>
@@ -242,7 +243,7 @@ export function Equipos() {
                   </div>
                   <button
                     onClick={() => handleRemoveMember(m.userId)}
-                    className="p-1 rounded hover:bg-red-50 dark:hover:bg-red-500/10 text-muted-foreground hover:text-red-500 transition-colors"
+                    className="p-1 rounded-full hover:bg-red-50 dark:hover:bg-red-500/10 text-muted-foreground hover:text-red-500 transition-colors"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -258,7 +259,7 @@ export function Equipos() {
                       <button
                         key={a.userId}
                         onClick={() => handleAddMember(a.userId)}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg border border-dashed border-border hover:border-brand-300 hover:bg-brand-50/30 dark:hover:bg-brand-700/20 transition-colors"
+                        className="w-full flex items-center gap-2.5 px-4 py-2 rounded-full border border-dashed border-border hover:border-brand-300 hover:bg-brand-50/30 dark:hover:bg-brand-700/20 transition-colors"
                       >
                         <UserPlus className="h-3.5 w-3.5 text-muted-foreground" />
                         <span className="text-sm text-foreground">{a.user.name}</span>
@@ -271,11 +272,7 @@ export function Equipos() {
             </div>
           </>
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center text-center px-6">
-            <Users className="h-8 w-8 text-muted-foreground/40 mb-2" />
-            <p className="text-sm text-muted-foreground font-medium">Selecciona un equipo</p>
-            <p className="text-[11px] text-muted-foreground mt-1">O crea uno nuevo desde el panel izquierdo</p>
-          </div>
+          <EmptyPanel icon={Users} title="Elige un equipo" description="O crea uno nuevo desde la lista." />
         )}
       </div>
 
@@ -314,7 +311,7 @@ export function Equipos() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/60 p-4 backdrop-blur-sm" onClick={() => setEditingTeam(null)}>
           <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-3xl shadow-2xl border border-border bg-card text-card-foreground p-6">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-extrabold text-foreground tracking-tight">Editar equipo</h3>
+              <h2 className="text-lg font-extrabold text-foreground tracking-tight">Editar equipo</h2>
               <button onClick={() => setEditingTeam(null)} className="p-1 rounded-full hover:bg-muted text-muted-foreground">
                 <X className="h-4 w-4" />
               </button>

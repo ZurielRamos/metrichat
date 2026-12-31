@@ -25,7 +25,7 @@ export function AiModePicker({ value, onChange }: { value?: FlowAiMode; onChange
               aria-checked={active}
               onClick={() => onChange(m.value || undefined)}
               className={cn(
-                "rounded-lg border px-2 py-1.5 text-left transition-colors",
+                "rounded-full border px-4 py-1.5 text-left transition-colors",
                 active
                   ? "border-brand-400 bg-brand-100 dark:bg-brand-900/40"
                   : "border-border bg-card hover:bg-muted",

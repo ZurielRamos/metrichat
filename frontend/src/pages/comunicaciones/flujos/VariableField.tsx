@@ -374,7 +374,7 @@ function VariableField({
                 // Pulsar el botón no debe quitarle el foco ni la selección al texto.
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => format(t.key)}
-                className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
+                className="rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
               >
                 <t.icon className="h-3.5 w-3.5" />
               </button>

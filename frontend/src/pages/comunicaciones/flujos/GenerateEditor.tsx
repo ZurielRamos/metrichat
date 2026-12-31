@@ -98,7 +98,7 @@ export function GenerateEditor({ nodeId, data, set, options }: Props) {
                   })
                 }
                 className={cn(
-                  "rounded-lg border px-2 py-1.5 text-left transition-colors",
+                  "rounded-full border px-4 py-1.5 text-left transition-colors",
                   active ? "border-brand-400 bg-brand-100 dark:bg-brand-900/40" : "border-border bg-card hover:bg-muted",
                 )}
               >
@@ -215,7 +215,7 @@ export function GenerateEditor({ nodeId, data, set, options }: Props) {
                     type="button"
                     aria-label={`Eliminar dato ${i + 1}`}
                     onClick={() => setG({ fields: fields.filter((_, j) => j !== i) })}
-                    className="p-1 rounded-md text-muted-foreground hover:bg-muted hover:text-red-600 transition-colors"
+                    className="p-1 rounded-full text-muted-foreground hover:bg-muted hover:text-red-600 transition-colors"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -372,7 +372,7 @@ function Segmented({
             aria-checked={active}
             onClick={() => onChange(o.value)}
             className={cn(
-              "rounded-lg border px-2 py-1.5 text-left transition-colors",
+              "rounded-full border px-4 py-1.5 text-left transition-colors",
               active ? "border-brand-400 bg-brand-100 dark:bg-brand-900/40" : "border-border bg-card hover:bg-muted",
             )}
           >

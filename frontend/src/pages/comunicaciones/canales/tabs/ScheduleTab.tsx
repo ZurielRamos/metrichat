@@ -79,13 +79,13 @@ export function ScheduleTab({ inboxId }: { inboxId: string }) {
       <div className="max-w-2xl">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h3 className="text-sm font-semibold text-foreground">Horarios de atención</h3>
+            <h3 className="text-sm font-extrabold text-foreground tracking-tight">Horarios de atención</h3>
             <p className="text-[11px] text-muted-foreground mt-0.5">Define cuándo el canal está disponible para recibir y responder mensajes</p>
           </div>
           <button
             onClick={handleSave}
             disabled={saving}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-700 hover:bg-brand-600 text-white text-xs font-medium disabled:opacity-50"
+            className="flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs disabled:opacity-50 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-md shadow-accent-500/25"
           >
             {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : saved ? <CheckCircle2 className="h-3 w-3" /> : <Save className="h-3 w-3" />}
             {saved ? "Guardado" : "Guardar"}
@@ -99,7 +99,7 @@ export function ScheduleTab({ inboxId }: { inboxId: string }) {
             return (
               <div
                 key={key}
-                className={`flex items-center gap-3 px-4 py-3 rounded-lg border transition-colors ${
+                className={`flex items-center gap-3 px-4 py-3 rounded-2xl border transition-colors ${
                   day.enabled ? "border-border bg-card" : "border-border bg-muted/50"
                 } ${isFestivo ? "mt-4 border-amber-200 dark:border-amber-500/30" : ""}`}
               >
@@ -127,14 +127,14 @@ export function ScheduleTab({ inboxId }: { inboxId: string }) {
                       type="time"
                       value={day.start}
                       onChange={(e) => updateTime(key, "start", e.target.value)}
-                      className="px-2 py-1 rounded-md border border-border text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      className="px-2 py-1 rounded-xl border border-border text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-brand-500"
                     />
                     <span className="text-xs text-muted-foreground">a</span>
                     <input
                       type="time"
                       value={day.end}
                       onChange={(e) => updateTime(key, "end", e.target.value)}
-                      className="px-2 py-1 rounded-md border border-border text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      className="px-2 py-1 rounded-xl border border-border text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-brand-500"
                     />
                   </div>
                 ) : (
@@ -145,7 +145,7 @@ export function ScheduleTab({ inboxId }: { inboxId: string }) {
           })}
         </div>
 
-        <div className="mt-4 p-3 rounded-lg bg-blue-50 dark:bg-blue-500/10 border border-blue-100 dark:border-blue-500/25">
+        <div className="mt-4 p-3 rounded-2xl bg-blue-50 dark:bg-blue-500/10 border border-blue-100 dark:border-blue-500/25">
           <p className="text-[11px] text-blue-800 dark:text-blue-300">
             <strong>Nota:</strong> Fuera de horario, los mensajes entrantes se almacenarán pero no se notificará a los agentes hasta el inicio del siguiente horario.
           </p>

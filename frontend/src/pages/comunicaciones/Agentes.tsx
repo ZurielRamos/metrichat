@@ -103,12 +103,12 @@ export function Agentes() {
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
-      <div className="px-3 py-3 border-b border-border flex items-center justify-between">
-        <h3 className="text-xs font-semibold text-muted-foreground uppercase">Agentes</h3>
+      <div className="px-4 pt-4 border-b border-border flex items-center justify-between pb-3">
+        <h2 className="text-lg font-extrabold text-foreground tracking-tight">Agentes</h2>
         {!isAtLimit && (
           <button
             onClick={() => setShowInviteModal(true)}
-            className="p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-400 text-brand-900 shadow-md shadow-accent-500/30 transition hover:bg-accent-300"
             title="Agregar agente"
           >
             <Plus className="h-4 w-4" />
@@ -132,7 +132,7 @@ export function Agentes() {
           <div
             key={agent.id}
             onContextMenu={(e) => handleContextMenu(e, agent)}
-            className="flex items-center gap-3 px-4 py-3 border-b border-border hover:bg-muted transition-colors cursor-default"
+            className="flex items-center gap-3 px-3 py-3 hover:bg-muted/70 transition-colors cursor-default mx-2 my-1 rounded-2xl"
           >
             <div className="h-9 w-9 rounded-full bg-brand-100 dark:bg-brand-700 flex items-center justify-center text-sm font-bold text-brand-700 dark:text-brand-100 shrink-0">
               {agent.user.name.charAt(0).toUpperCase()}
@@ -211,7 +211,7 @@ export function Agentes() {
             className="w-full max-w-sm rounded-3xl shadow-2xl border border-border bg-card text-card-foreground p-6"
           >
             <div className="mb-4">
-              <h3 className="text-lg font-extrabold text-foreground tracking-tight">Cambiar rol</h3>
+              <h2 className="text-lg font-extrabold text-foreground tracking-tight">Cambiar rol</h2>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {roleChangeAgent.user.name} · {roleChangeAgent.user.email}
               </p>
@@ -283,7 +283,7 @@ export function Agentes() {
           >
             <div className="flex items-center justify-between mb-5">
               <div>
-                <h3 className="text-lg font-extrabold text-foreground tracking-tight">Agregar miembro al equipo</h3>
+                <h2 className="text-lg font-extrabold text-foreground tracking-tight">Agregar miembro al equipo</h2>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   Invita a un nuevo miembro. Recibirá un correo con las instrucciones para acceder a la plataforma.
                 </p>
@@ -367,7 +367,7 @@ export function Agentes() {
             </div>
 
             {inviteResult && (
-              <div className={`mt-4 p-3 rounded-lg text-xs font-medium ${
+              <div className={`mt-4 p-3 rounded-2xl text-xs font-medium ${
                 inviteResult.status === "error"
                   ? "bg-red-50 text-red-700 border border-red-200 dark:bg-red-500/10 dark:text-red-300 dark:border-red-500/25"
                   : "bg-green-50 text-green-700 border border-green-200 dark:bg-green-500/10 dark:text-green-300 dark:border-green-500/25"
