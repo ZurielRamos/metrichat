@@ -1,31 +1,24 @@
 import { ConfirmModal } from "@/components/ConfirmModal";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Check, CheckCircle2, Clock, Coins, Loader2, ShieldCheck, Sparkles, Users, XCircle } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { ArrowLeft, Check, CheckCircle2, Clock, Coins, Loader2, Sparkles, Users, XCircle } from "lucide-react";
 import { PlanOverview } from "@/components/plan/PlanOverview";
 import { PlanHistory } from "@/components/plan/PlanHistory";
 import { buyCreditPackage, formatCredits, getCredits, verifyCreditPayment, type CreditsOverview } from "@/services/credits";
 import { useAuth } from "@/context/AuthContext";
-import { NumberField } from "@/components/ui/number-field";
 import { salesWhatsappUrl } from "@/services/signup";
 import {
   BILLING_PERIODS,
   PERIOD_LABELS,
-  PERIOD_MONTHS,
-  formatCop,
   formatUsd,
   getCatalog,
-  getQuote,
   getSubscription,
   getSubscriptionHistory,
-  quotePrice,
-  startCheckout,
   verifyRenewal,
   cancelAutoRenewal,
   verifyPayment,
   type BillingPeriod,
   type Catalog,
-  type ExchangeRate,
   type SubscriptionHistory,
   type SubscriptionState,
 } from "@/services/subscriptions";
@@ -35,10 +28,11 @@ const fmtDate = (iso: string | null | undefined) =>
 
 type ReturnState = "checking" | "approved" | "pending" | "failed" | null;
 
-/** Planes de la cuenta: elegir plan, período y usuarios, y pagar con Mercado Pago. */
+/** Planes de la cuenta: resumen del plan vigente o selector de planes. El pago se hace en /plan/checkout. */
 export function PlanPage() {
   const { slug } = useParams();
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const { user, refreshUser } = useAuth();
   const membership = user?.tenantRoles.find((tr) => tr.tenant.slug === slug);
   const tenantId = membership?.tenantId ?? "";
@@ -48,10 +42,6 @@ export function PlanPage() {
   const [state, setState] = useState<SubscriptionState | null>(null);
   const [loading, setLoading] = useState(true);
   const [period, setPeriod] = useState<BillingPeriod>("annual");
-  const [planId, setPlanId] = useState<string | null>(null);
-  const [extraUsers, setExtraUsers] = useState<number | null>(0);
-  const [cop, setCop] = useState<{ amountCop: number; rate: ExchangeRate } | null>(null);
-  const [paying, setPaying] = useState(false);
   const [returnState, setReturnState] = useState<ReturnState>(null);
   const [returnKind, setReturnKind] = useState<"plan" | "creditos">("plan");
   const [credits, setCredits] = useState<CreditsOverview | null>(null);
@@ -59,11 +49,8 @@ export function PlanPage() {
   const [history, setHistory] = useState<SubscriptionHistory | null>(null);
   // Con plan vigente se muestra el resumen; "choosing" abre el selector para renovar o cambiar.
   const [choosing, setChoosing] = useState(false);
-  // Renovación automática con tarjeta (opcional; solo si Suscripciones está configurado).
-  const [autoRenew, setAutoRenew] = useState(false);
   const [cancellingRenewal, setCancellingRenewal] = useState(false);
   const [confirmCancelRenewal, setConfirmCancelRenewal] = useState(false);
-  const summaryRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!tenantId) return;
@@ -73,11 +60,7 @@ export function PlanPage() {
         setState(s);
         setCredits(cr);
         setHistory(h);
-        if (s.current) {
-          setPlanId(s.current.planId);
-          setPeriod(s.current.period);
-          setExtraUsers(s.current.extraUsers);
-        }
+        if (s.current) setPeriod(s.current.period);
       })
       .catch(() => undefined)
       .finally(() => setLoading(false));
@@ -151,35 +134,6 @@ export function PlanPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tenantId]);
 
-  const plan = catalog?.plans.find((p) => p.id === planId) ?? null;
-  const quote = useMemo(
-    () => (plan && catalog ? quotePrice(plan, period, extraUsers ?? 0, catalog.discounts) : null),
-    [plan, catalog, period, extraUsers],
-  );
-
-  // Valor en pesos con la tasa del momento (se cobra en COP).
-  useEffect(() => {
-    setCop(null);
-    if (!plan || !tenantId) return;
-    const t = setTimeout(() => {
-      getQuote(tenantId, plan.id, period, extraUsers ?? 0)
-        .then((q) => setCop({ amountCop: q.amountCop, rate: q.rate }))
-        .catch(() => undefined);
-    }, 300);
-    return () => clearTimeout(t);
-  }, [plan, period, extraUsers, tenantId]);
-
-  async function pay() {
-    if (!plan) return;
-    setPaying(true);
-    try {
-      const { checkoutUrl } = await startCheckout(tenantId, { planId: plan.id, period, extraUsers: extraUsers ?? 0, autoRenew: autoRenew && !!state?.autoRenewEnabled });
-      window.location.assign(checkoutUrl);
-    } catch {
-      setPaying(false); // el interceptor ya mostró el motivo
-    }
-  }
-
   async function buyPackage(packageId: string) {
     setBuying(packageId);
     try {
@@ -202,9 +156,11 @@ export function PlanPage() {
     }
   }
 
-  function choose(id: string) {
-    setPlanId(id);
-    setTimeout(() => summaryRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 50);
+  /** Lleva al checkout con el plan, el período y los usuarios elegidos. */
+  function goCheckout(planKey: string, opts: { period?: BillingPeriod; users?: number; auto?: boolean } = {}) {
+    const q = new URLSearchParams({ plan: planKey, period: opts.period ?? period, users: String(opts.users ?? 0) });
+    if (opts.auto) q.set("auto", "1");
+    navigate(`/${slug}/plan/checkout?${q.toString()}`);
   }
 
   if (loading) {
@@ -218,19 +174,14 @@ export function PlanPage() {
   const current = state?.current;
   const annualDiscount = catalog?.discounts.annual ?? 0;
   const showOverview = !!current && !choosing;
-  const openChooser = (focusUsers = false) => {
-    if (current) {
-      setPlanId(current.planId);
-      setPeriod(current.period);
-      setExtraUsers(current.extraUsers);
-    }
+  const openChooser = () => {
+    if (current) setPeriod(current.period);
     setChoosing(true);
-    setTimeout(() => {
-      if (focusUsers) {
-        summaryRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-        document.getElementById("extra-users")?.focus();
-      } else window.scrollTo({ top: 0 });
-    }, 80);
+    window.scrollTo({ top: 0 });
+  };
+  // Con plan vigente, agregar usuarios o activar la renovación va directo al checkout del mismo plan.
+  const checkoutCurrent = (auto: boolean) => {
+    if (current) goCheckout(current.plan.key, { period: current.period, users: current.extraUsers, auto });
   };
 
   return (
@@ -307,12 +258,9 @@ export function PlanPage() {
               history={history}
               balance={credits?.balance ?? null}
               canBuy={canBuy}
-              onChangePlan={() => openChooser(false)}
-              onAddUsers={() => openChooser(true)}
-              onEnableAutoRenew={() => {
-                setAutoRenew(true);
-                openChooser(false);
-              }}
+              onChangePlan={openChooser}
+              onAddUsers={() => checkoutCurrent(false)}
+              onEnableAutoRenew={() => checkoutCurrent(true)}
               onCancelAutoRenew={() => setConfirmCancelRenewal(true)}
             />
             <ConfirmModal
@@ -368,7 +316,6 @@ export function PlanPage() {
         <div className="mt-10 grid items-stretch gap-5 md:grid-cols-3">
           {catalog?.plans.map((p) => {
             const q = p.prices[period];
-            const selected = p.id === planId;
             const isCurrent = current?.planId === p.id;
             const pop = p.isPopular;
             const muted = pop ? "text-brand-200" : "text-muted-foreground";
@@ -381,7 +328,7 @@ export function PlanPage() {
                   pop
                     ? "bg-gradient-to-b from-brand-800 to-brand-900 text-white shadow-2xl shadow-brand-800/40 ring-2 ring-accent-400"
                     : "bg-card text-foreground border border-border hover:shadow-xl"
-                } ${selected ? "outline outline-[3px] outline-offset-4 outline-brand-500/70" : ""}`}
+                }`}
               >
                 {pop && (
                   <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-accent-400 px-4 py-1 text-xs font-extrabold text-brand-900 shadow-lg shadow-accent-500/40">
@@ -436,124 +383,19 @@ export function PlanPage() {
                 </ul>
                 <button
                   type="button"
-                  onClick={() => choose(p.id)}
+                  onClick={() => goCheckout(p.key, { users: isCurrent ? current?.extraUsers : 0 })}
                   className={`mt-8 w-full rounded-full px-6 py-3 text-sm font-bold transition duration-300 hover:-translate-y-0.5 ${
                     pop
                       ? "bg-accent-400 text-brand-900 shadow-lg shadow-accent-500/30 hover:bg-accent-300"
-                      : selected
-                        ? "bg-brand-700 text-white"
-                        : "border border-brand-700 text-brand-800 hover:bg-brand-50 dark:border-brand-400 dark:text-brand-100 dark:hover:bg-brand-700/30"
+                      : "border border-brand-700 text-brand-800 hover:bg-brand-50 dark:border-brand-400 dark:text-brand-100 dark:hover:bg-brand-700/30"
                   }`}
                 >
-                  {selected ? "✓ Seleccionado" : isCurrent ? "Renovar este plan" : `Elegir ${p.name}`}
+                  {isCurrent ? "Renovar este plan" : `Elegir ${p.name}`}
                 </button>
               </div>
             );
           })}
         </div>
-
-        {/* Resumen y pago */}
-        {plan && quote && (
-          <div ref={summaryRef} className="mx-auto mt-10 max-w-2xl rounded-3xl bg-card p-6 shadow-xl border border-border">
-            <h2 className="text-lg font-extrabold text-foreground">
-              {plan.name} · {PERIOD_LABELS[period]}
-            </h2>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="extra-users" className="block text-sm font-medium text-foreground mb-1.5">Usuarios adicionales</label>
-                <NumberField
-                  id="extra-users"
-                  decimals={0}
-                  min={0}
-                  max={100}
-                  value={extraUsers}
-                  onChange={setExtraUsers}
-                  className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-                />
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Total: {plan.maxUsers + (extraUsers ?? 0)} usuarios · {formatUsd(plan.extraUserPriceUsd)} al mes por cada adicional
-                </p>
-                {history && history.members > plan.maxUsers + (extraUsers ?? 0) && (
-                  <p className="mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs text-foreground">
-                    Tu cuenta tiene {history.members} usuarios. Con este plan los conservas a todos, pero no podrás invitar a nadie más hasta
-                    agregar usuarios adicionales ({history.members - plan.maxUsers - (extraUsers ?? 0)} para quedar al día).
-                  </p>
-                )}
-              </div>
-              <div className="rounded-xl bg-muted/60 p-4 text-sm">
-                <p className="flex justify-between">
-                  <span className="text-muted-foreground">Total en USD</span>
-                  <strong className="text-foreground">{formatUsd(quote.totalUsd)}</strong>
-                </p>
-                {quote.discountPercent > 0 && (
-                  <p className="mt-1 flex justify-between text-xs text-green-600">
-                    <span>Descuento {quote.discountPercent}%</span>
-                    <span>-{formatUsd(quote.savingsUsd)}</span>
-                  </p>
-                )}
-                <p className="mt-2 flex justify-between border-t border-border pt-2">
-                  <span className="text-muted-foreground">A pagar en pesos</span>
-                  <strong className="text-foreground">{cop ? formatCop(cop.amountCop) : <Loader2 className="inline h-4 w-4 animate-spin" />}</strong>
-                </p>
-                {cop && (
-                  <p className="mt-1 text-right text-[11px] text-muted-foreground">
-                    1 USD = {formatCop(cop.rate.copPerUsd)} ({cop.rate.source === "trm" ? "TRM oficial" : "tasa del mercado"})
-                  </p>
-                )}
-              </div>
-            </div>
-
-            {!canBuy ? (
-              <p className="mt-4 rounded-lg bg-muted/60 p-3 text-sm text-muted-foreground">Solo el propietario o un administrador de la cuenta puede comprar el plan.</p>
-            ) : state?.paymentsEnabled ? (
-              <>
-                {state.autoRenewEnabled && (
-                  <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-2xl border border-border bg-muted/40 p-4">
-                    <input
-                      type="checkbox"
-                      checked={autoRenew}
-                      onChange={(e) => setAutoRenew(e.target.checked)}
-                      className="mt-0.5 h-4 w-4 shrink-0 accent-brand-600"
-                    />
-                    <span>
-                      <span className="block text-sm font-semibold text-foreground">Renovar automáticamente con tarjeta</span>
-                      <span className="mt-0.5 block text-xs text-muted-foreground">
-                        Mercado Pago cobra a tu tarjeta {period === "monthly" ? "cada mes" : `cada ${PERIOD_MONTHS[period]} meses`} y tu plan sigue sin interrupciones. El precio queda en{" "}
-                        {formatUsd(quote.totalUsd)} y se cobra en pesos con la TRM del día. Puedes cancelarla cuando quieras. Si no la activas, pagas solo este período con
-                        tarjeta, PSE, Nequi o efectivo.
-                      </span>
-                    </span>
-                  </label>
-                )}
-                <button
-                  type="button"
-                  onClick={pay}
-                  disabled={paying || !cop}
-                  className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-[#009ee3] px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#009ee3]/30 transition hover:-translate-y-0.5 hover:bg-[#008ccb] disabled:opacity-60 disabled:hover:translate-y-0"
-                >
-                  {paying ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-                  {paying
-                    ? "Llevándote a Mercado Pago..."
-                    : autoRenew
-                      ? `Suscribirme con renovación automática · ${cop ? formatCop(cop.amountCop) : ""}`
-                      : `Pagar ${cop ? formatCop(cop.amountCop) : ""} con Mercado Pago`}
-                </button>
-                <p className="mt-2 text-center text-xs text-muted-foreground">
-                  {autoRenew ? "Autorizas tu tarjeta en Mercado Pago. El primer cobro se hace ahora y tu plan se activa apenas se confirme." : "El pago se procesa en Mercado Pago. Tu plan se activa apenas se confirme."}
-                </p>
-              </>
-            ) : (
-              <a
-                href={salesWhatsappUrl(`Hola, quiero el plan ${plan.name} ${PERIOD_LABELS[period].toLowerCase()} para la cuenta ${membership?.tenant.name ?? slug}.`)}
-                target="_blank"
-                rel="noopener"
-                className="mt-6 flex w-full items-center justify-center rounded-full bg-accent-400 px-6 py-3.5 text-sm font-bold text-brand-900 shadow-lg shadow-accent-500/30 transition hover:-translate-y-0.5 hover:bg-accent-300"
-              >
-                Escríbenos por WhatsApp para activarlo
-              </a>
-            )}
-          </div>
-        )}
 
         </>
         )}

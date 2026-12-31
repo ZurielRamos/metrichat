@@ -67,6 +67,7 @@ const AdminBilling = lazy(() => import("./pages/admin/AdminBilling").then((m) =>
 const AdminProviders = lazy(() => import("./pages/admin/AdminProviders").then((m) => ({ default: m.AdminProviders })));
 const AdminSettings = lazy(() => import("./pages/admin/AdminSettings").then((m) => ({ default: m.AdminSettings })));
 const PlanPage = lazy(() => import("./pages/PlanPage").then((m) => ({ default: m.PlanPage })));
+const PlanCheckout = lazy(() => import("./pages/PlanCheckout").then((m) => ({ default: m.PlanCheckout })));
 const PrivacyPolicy = lazy(() => import("./pages/legal/PrivacyPolicy").then((m) => ({ default: m.PrivacyPolicy })));
 const TermsOfService = lazy(() => import("./pages/legal/TermsOfService").then((m) => ({ default: m.TermsOfService })));
 const DataDeletion = lazy(() => import("./pages/legal/DataDeletion").then((m) => ({ default: m.DataDeletion })));
@@ -214,6 +215,7 @@ function App() {
             <Route element={<ProtectedAppLayout />}>
               <Route path="/:slug" element={<Dashboard />} />
               <Route path="/:slug/plan" element={<PlanPage />} />
+              <Route path="/:slug/plan/checkout" element={<PlanCheckout />} />
               <Route path="/:slug/clients/import" element={<Import />} />
               <Route path="/:slug/clients" element={<Clients />} />
               <Route path="/:slug/clients/schema" element={<ClientSchema />} />
