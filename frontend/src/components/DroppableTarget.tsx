@@ -128,7 +128,7 @@ export function DroppableTarget({
           </div>
         ) : (
           <span className="text-muted-foreground text-xs">
-            {isOver ? "Soltar aquí" : "Arrastra uno o más campos aquí"}
+            {isOver ? "Suelta aquí" : allowMultiple ? "Arrastra una o más columnas aquí" : "Arrastra una columna aquí"}
           </span>
         )}
       </div>

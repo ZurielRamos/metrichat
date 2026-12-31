@@ -306,7 +306,7 @@ export class EtlService {
     defaultStatus?: string;
     defaultCountryCode?: string;
     createdBy?: string;
-  }): Promise<ImportJob> {
+  }, options: { enqueue?: boolean } = {}): Promise<ImportJob> {
     const meta = this.fileStore.getMeta(params.fileId);
     if (!meta) throw new BadRequestException('Archivo no encontrado. Puede haber expirado.');
 
@@ -343,10 +343,14 @@ export class EtlService {
 
     const savedJob = await this.jobRepo.save(job);
 
-    await this.etlQueue.add('process-import', {
-      jobId: savedJob.id,
-      fileId: params.fileId,
-    }, { attempts: 1, removeOnComplete: true, removeOnFail: false });
+    // La importación síncrona ejecuta el job en la misma petición; si además se encolara,
+    // el worker lo correría otra vez y dejaría en 0 el contador de creados.
+    if (options.enqueue !== false) {
+      await this.etlQueue.add('process-import', {
+        jobId: savedJob.id,
+        fileId: params.fileId,
+      }, { attempts: 1, removeOnComplete: true, removeOnFail: false });
+    }
 
     return savedJob;
   }
@@ -565,7 +569,7 @@ export class EtlService {
     defaultStatus?: string;
     defaultCountryCode?: string;
   }): Promise<ImportJob> {
-    const job = await this.createImportJob(params);
+    const job = await this.createImportJob(params, { enqueue: false });
     await this.executeJob(job.id, params.fileId);
     return this.jobRepo.findOneByOrFail({ id: job.id });
   }

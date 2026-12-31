@@ -219,14 +219,14 @@ export function FieldMapper({
         <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
           <div>
             <h3 className="text-base font-extrabold text-foreground tracking-tight">
-              Mapeo de Campos
+              Asigna tus columnas
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Arrastra las columnas del archivo hacia los campos destino.
+              Arrastra cada columna de la izquierda y suéltala sobre el campo donde debe guardarse.
             </p>
           </div>
           <Badge variant={mappedTargetCount > 0 ? "default" : "secondary"}>
-            {mappedTargetCount} / {targetFields.length} mapeados
+            {mappedTargetCount} {mappedTargetCount === 1 ? "campo asignado" : "campos asignados"}
           </Badge>
         </div>
 
@@ -266,9 +266,9 @@ export function FieldMapper({
           {/* Panel izquierdo: Columnas del archivo (draggables) */}
           <Card className="lg:col-span-1 overflow-hidden flex flex-col">
             <CardHeader className="pb-2 pt-4 shrink-0">
-              <CardTitle className="text-sm">Columnas del Archivo</CardTitle>
+              <CardTitle className="text-sm">1. Columnas de tu archivo</CardTitle>
               <CardDescription className="text-xs">
-                Tipo detectado automáticamente
+                Arrástralas. Las ya asignadas aparecen marcadas.
               </CardDescription>
             </CardHeader>
             <CardContent className="flex-1 min-h-0 pb-4">
@@ -289,9 +289,9 @@ export function FieldMapper({
           {/* Panel derecho: Campos destino agrupados por categoría */}
           <Card className="lg:col-span-2 flex flex-col overflow-hidden">
             <CardHeader className="pb-2 pt-4 shrink-0">
-              <CardTitle className="text-sm">Campos Destino</CardTitle>
+              <CardTitle className="text-sm">2. Campos de Metri.chat</CardTitle>
               <CardDescription className="text-xs">
-                Organizados por categoría para segmentación
+                Dónde se guarda cada dato. <span className="text-red-500 font-bold">*</span> obligatorio · <Zap className="inline h-3 w-3 text-purple-500" /> transformar el valor antes de guardarlo
               </CardDescription>
             </CardHeader>
             <CardContent className="flex-1 min-h-0 pb-4">
@@ -321,7 +321,7 @@ export function FieldMapper({
                           <button
                               onClick={() => setTransformModalField(field.field)}
                               className={`mt-2 p-1.5 rounded-full transition-colors ${transforms[field.field]?.type && transforms[field.field].type !== 'none' ? 'bg-purple-50 text-purple-600' : 'text-muted-foreground hover:text-purple-500 hover:bg-purple-50'}`}
-                              title="Transformar valor"
+                              title="Transformar el valor (unir, separar, cambiar mayúsculas...)"
                             >
                               <Zap className="h-3.5 w-3.5" />
                             </button>
@@ -346,11 +346,11 @@ export function FieldMapper({
             {isLoading ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Guardando...
+                Revisando...
               </>
             ) : (
               <>
-                Guardar Mapeo
+                Continuar a validar
                 {mappedTargetCount > 0 && (
                   <span className="ml-2 text-xs opacity-75">
                     ({mappedTargetCount} campos)

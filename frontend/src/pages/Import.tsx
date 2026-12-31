@@ -24,6 +24,8 @@ import {
 } from "@/services/api";
 import { companiesImportApi } from "@/services/companies";
 import { TEMPLATE_CSV, suggestMapping } from "./empresas/importSupport";
+import { CONTACT_TEMPLATE_CSV, PHASE_LABELS, PHASE_ORDER, STRATEGIES, detectFileIssues, downloadCsv, errorHint, suggestContactMapping, unmappedHeaders } from "./importHelp";
+import { Callout, StepIntro } from "@/components/import/StepIntro";
 import type {
   TargetField,
   ParseResult,
@@ -49,6 +51,13 @@ import {
   XCircle,
   AlertTriangle,
   Clock,
+  Download,
+  FileSpreadsheet,
+  Info,
+  ListChecks,
+  Users,
+  Sparkles,
+  Star,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CONTACT_COUNTRY_CODES, DEFAULT_CONTACT_COUNTRY_CODE } from "@/lib/phoneCountries";
@@ -73,6 +82,9 @@ type Step = "upload" | "preview" | "map" | "validate" | "deduplicate" | "process
 export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
   const isCompanies = entity === "companies";
   const noun = isCompanies ? "empresas" : "contactos";
+  // Concordancia: «1 contacto nuevo», «3 empresas nuevas».
+  const countNoun = (n: number) => `${n.toLocaleString("es-CO")} ${n === 1 ? (isCompanies ? "empresa" : "contacto") : noun}`;
+  const nuevo = (n: number) => (isCompanies ? (n === 1 ? "nueva" : "nuevas") : n === 1 ? "nuevo" : "nuevos");
   const [step, setStep] = useState<Step>("upload");
   const [targetFields, setTargetFields] = useState<TargetField[]>([]);
   const [parseResult, setParseResult] = useState<ParseResult | null>(null);
@@ -88,6 +100,8 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [preloadedFields, setPreloadedFields] = useState(0);
+  // De dónde salió el mapeo inicial: un mapeo guardado con las mismas columnas o la sugerencia por nombre.
+  const [preloadSource, setPreloadSource] = useState<"template" | "suggested">("template");
   const [defaultStatus, setDefaultStatus] = useState<string>(DEFAULT_IMPORT_STATUS);
   const [defaultCountryCode, setDefaultCountryCode] = useState<string>(DEFAULT_CONTACT_COUNTRY_CODE);
   const [statusOptions, setStatusOptions] = useState<string[]>(FALLBACK_STATUSES);
@@ -277,9 +291,10 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
     if (parseResult && tenantId) {
       try {
         const template = await getTemplateByStructure(tenantId, parseResult.headers, entity);
-        if (!template && isCompanies) {
+        if (!template) {
           // Primera vez con estas columnas: se propone un mapeo por el nombre de cada una.
-          const suggested = suggestMapping(parseResult.headers, targetFields);
+          const suggested = isCompanies ? suggestMapping(parseResult.headers, targetFields) : suggestContactMapping(parseResult.headers, targetFields);
+          setPreloadSource("suggested");
           let loaded = 0;
           for (const [field, sources] of Object.entries(suggested)) {
             if (!initialMapping.hasOwnProperty(field)) continue;
@@ -300,6 +315,7 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
             }
           }
           setPreloadedFields(loaded);
+          setPreloadSource("template");
           if (template.transforms) setInitialTransforms(template.transforms);
         }
       } catch { /* silently fail */ }
@@ -423,10 +439,10 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
   const steps = [
     { key: "upload", label: "Subir archivo", icon: Upload },
     { key: "preview", label: "Revisar datos", icon: Eye },
-    { key: "map", label: "Mapear campos", icon: GitCompareArrows },
+    { key: "map", label: "Asignar campos", icon: GitCompareArrows },
     { key: "validate", label: "Validar", icon: ShieldCheck },
     { key: "deduplicate", label: "Duplicados", icon: Copy },
-    { key: "success", label: "Completado", icon: CheckCircle },
+    { key: "success", label: "Listo", icon: CheckCircle },
   ] as const;
 
   const stepKeys = steps.map((s) => s.key);
@@ -496,36 +512,101 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
 
           {/* Step: Upload */}
           {step === "upload" && (
-            <div className="flex-1 flex items-center justify-center">
-              <div className="w-full max-w-xl">
-                <FileUploader onFileSelected={handleFileSelected} isLoading={isLoading} />
-                {isCompanies && (
-                  <p className="mt-3 text-center text-xs text-muted-foreground">
-                    ¿No sabes cómo armar el archivo?{" "}
+            <div className="flex min-h-0 flex-1 flex-col overflow-auto">
+              <StepIntro step={1} total={6} icon={Upload} title="Sube tu archivo">
+                Usa un archivo de Excel (.xlsx, .xls) o CSV con {isCompanies ? "una empresa" : "un contacto"} por fila. Antes de guardar nada te mostraremos los datos para que los revises, así que puedes probar con tranquilidad.
+              </StepIntro>
+              <div className="grid flex-1 gap-6 p-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+                <div className="flex flex-col justify-center">
+                  <FileUploader onFileSelected={handleFileSelected} isLoading={isLoading} />
+                  <p className="mt-3 text-center text-xs text-muted-foreground">El archivo se guarda solo de forma temporal, para esta importación.</p>
+                </div>
+                <aside className="space-y-4">
+                  <div className="rounded-3xl border border-border bg-card p-5 shadow-sm">
+                    <h3 className="flex items-center gap-2 text-sm font-extrabold tracking-tight text-foreground">
+                      <ListChecks className="h-4 w-4 text-accent-600" /> Cómo preparar el archivo
+                    </h3>
+                    <ol className="mt-3 space-y-2.5 text-sm text-muted-foreground">
+                      {(isCompanies
+                        ? [
+                            <>La <strong className="text-foreground">primera fila</strong> lleva los títulos de las columnas (Nombre, NIT, Ciudad...).</>,
+                            <>Una <strong className="text-foreground">empresa por fila</strong>. Para sucursales, escribe el nombre de la empresa matriz en la columna «Matriz».</>,
+                            <>Incluye el <strong className="text-foreground">NIT o documento</strong> si lo tienes: es la forma más segura de no crear empresas repetidas.</>,
+                          ]
+                        : [
+                            <>La <strong className="text-foreground">primera fila</strong> lleva los títulos de las columnas: Nombre, Teléfono, Email...</>,
+                            <>Un <strong className="text-foreground">contacto por fila</strong>, y cada uno con al menos un <strong className="text-foreground">teléfono o un email</strong>.</>,
+                            <>Escribe los teléfonos con su <strong className="text-foreground">indicativo</strong> (+57 300 123 4567) o elígelo para todos en el paso 3.</>,
+                            <>Las <strong className="text-foreground">etiquetas</strong> van en una sola columna, separadas por punto y coma (vip;festival).</>,
+                          ]
+                      ).map((t, i) => (
+                        <li key={i} className="flex gap-2.5">
+                          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent-50 text-[11px] font-bold text-accent-700 dark:bg-accent-500/15 dark:text-accent-300">{i + 1}</span>
+                          <span>{t}</span>
+                        </li>
+                      ))}
+                    </ol>
                     <button
                       type="button"
-                      onClick={() => {
-                        const url = URL.createObjectURL(new Blob([TEMPLATE_CSV], { type: "text/csv;charset=utf-8" }));
-                        const a = document.createElement("a");
-                        a.href = url;
-                        a.download = "plantilla-empresas.csv";
-                        a.click();
-                        URL.revokeObjectURL(url);
-                      }}
-                      className="font-medium text-brand-700 hover:underline dark:text-brand-300"
+                      onClick={() => (isCompanies ? downloadCsv(TEMPLATE_CSV, "plantilla-empresas.csv") : downloadCsv(CONTACT_TEMPLATE_CSV, "plantilla-contactos.csv"))}
+                      className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full border border-border bg-card px-4 py-2.5 text-sm font-semibold text-foreground shadow-sm transition hover:border-brand-300 hover:bg-muted"
                     >
-                      Descarga la plantilla
+                      <Download className="h-4 w-4" /> Descargar plantilla de ejemplo
                     </button>
-                    . La columna "Matriz" permite crear sucursales de una cadena.
-                  </p>
-                )}
+                  </div>
+                  <div className="rounded-3xl border border-border bg-muted/30 p-5">
+                    <h3 className="flex items-center gap-2 text-sm font-extrabold tracking-tight text-foreground">
+                      <FileSpreadsheet className="h-4 w-4 text-accent-600" /> Así se ve un archivo listo
+                    </h3>
+                    <div className="mt-3 overflow-hidden rounded-xl border border-border bg-card text-[11px]">
+                      <table className="w-full">
+                        <thead className="bg-muted text-muted-foreground">
+                          <tr>{(isCompanies ? ["Nombre", "NIT", "Ciudad"] : ["Nombre", "Teléfono", "Email"]).map((h) => <th key={h} className="px-2.5 py-1.5 text-left font-bold">{h}</th>)}</tr>
+                        </thead>
+                        <tbody className="text-foreground">
+                          {(isCompanies
+                            ? [["La 14", "900123456", "Cali"], ["Éxito Norte", "890900608", "Medellín"]]
+                            : [["Laura", "+57 300 123 4567", "laura@gmail.com"], ["Carlos", "+52 55 1234 5678", ""]]
+                          ).map((r, i) => (
+                            <tr key={i} className="border-t border-border">{r.map((c, j) => <td key={j} className="px-2.5 py-1.5">{c || <span className="text-muted-foreground/50">vacío</span>}</td>)}</tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <p className="mt-3 text-xs text-muted-foreground">Las columnas pueden tener otros nombres y venir en cualquier orden: en el paso 3 eliges qué es cada una.</p>
+                  </div>
+                </aside>
               </div>
             </div>
           )}
 
           {/* Step: Preview */}
-          {step === "preview" && parseResult && (
+          {step === "preview" && parseResult && (() => {
+            const issues = detectFileIssues(parseResult.headers, parseResult.preview);
+            return (
             <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+              <StepIntro
+                step={2}
+                total={6}
+                icon={Eye}
+                title="Revisa que el archivo se leyó bien"
+                tips={[
+                  "¿Los títulos de la tabla son los de tus columnas? Si ves datos en lugar de títulos, a tu archivo le falta la primera fila de títulos.",
+                  "¿Las tildes y la ñ se ven bien? Si no, guarda el archivo como «CSV UTF-8» o súbelo en Excel (.xlsx).",
+                  `¿Coincide el número de filas? Tu archivo tiene ${parseResult.totalRows.toLocaleString("es-CO")} ${parseResult.totalRows === 1 ? "fila" : "filas"} de datos (sin contar los títulos).`,
+                ]}
+              >
+                Aquí ves las primeras filas tal como las leímos. Todavía no se ha guardado nada.
+              </StepIntro>
+              {issues.length > 0 && (
+                <div className="shrink-0 space-y-2 px-6 pt-4">
+                  {issues.map((it) => (
+                    <Callout key={it.kind} tone={it.kind === "empty-column" ? "info" : "warning"} icon={it.kind === "empty-column" ? Info : AlertTriangle} title={it.message}>
+                      {it.hint}
+                    </Callout>
+                  ))}
+                </div>
+              )}
               <div className="flex-1 min-h-0 overflow-auto">
                 <DataPreview headers={parseResult.headers} preview={parseResult.preview} totalRows={parseResult.totalRows} />
               </div>
@@ -534,59 +615,93 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
                   <Upload className="h-4 w-4" /> Subir otro archivo
                 </Button>
                 <Button onClick={handleGoToMapping} size="lg" className="gap-2 rounded-full bg-accent-400 px-6 font-bold text-brand-900 shadow-md shadow-accent-500/25 hover:bg-accent-300">
-                  Continuar al mapeo <ArrowRight className="h-4 w-4" />
+                  Se ve bien, continuar <ArrowRight className="h-4 w-4" />
                 </Button>
               </div>
             </div>
-          )}
+            );
+          })()}
 
           {/* Step: Map */}
-          {step === "map" && parseResult && (
-            <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-              {preloadedFields > 0 && (
-                <div className="mx-5 mt-5 mb-3 shrink-0 rounded-2xl border border-accent-200 bg-accent-50 p-3.5 text-sm text-accent-700 dark:border-accent-500/30 dark:bg-accent-500/10 dark:text-accent-300">
-                  Se precargaron <strong>{preloadedFields}</strong> campos del mapeo anterior.
+          {step === "map" && parseResult && (() => {
+            const unmapped = unmappedHeaders(parseResult.headers, mapping);
+            return (
+            <div className="flex-1 min-h-0 flex flex-col overflow-auto">
+              <StepIntro
+                step={3}
+                total={6}
+                icon={GitCompareArrows}
+                title="Indica qué contiene cada columna"
+                tips={[
+                  "Arrastra una columna de la izquierda y suéltala sobre el campo donde debe guardarse. Para quitarla, toca la ✕.",
+                  isCompanies
+                    ? "Los campos con * son obligatorios. El nombre de la empresa es imprescindible."
+                    : "Los campos con * son obligatorios. Cada contacto necesita al menos un teléfono o un email.",
+                  "El botón del rayo, junto a cada campo, transforma el valor antes de guardarlo: unir nombre y apellido, separar textos, cambiar mayúsculas...",
+                ]}
+              >
+                Tus columnas pueden llamarse como quieras. Aquí decides en qué campo de Metri.chat se guarda cada una. Las columnas que no asignes no se importan.
+              </StepIntro>
+              {(preloadedFields > 0 || unmapped.length > 0) && (
+                <div className="shrink-0 space-y-2 px-6 pt-4">
+                  {preloadedFields > 0 && (
+                    <Callout
+                      tone="success"
+                      icon={Sparkles}
+                      title={
+                        preloadSource === "template"
+                          ? `Usamos lo que asignaste la última vez con estas mismas columnas (${preloadedFields} ${preloadedFields === 1 ? "campo" : "campos"}).`
+                          : `Sugerimos ${preloadedFields} ${preloadedFields === 1 ? "campo" : "campos"} por el nombre de tus columnas.`
+                      }
+                    >
+                      Revísalos antes de seguir: puedes quitar cualquiera con la ✕ y arrastrar otra columna.
+                    </Callout>
+                  )}
+                  {unmapped.length > 0 && (
+                    <Callout tone="info" icon={Info} title={unmapped.length === 1 ? "1 columna no se importará" : `${unmapped.length} columnas no se importarán`}>
+                      {unmapped.map((h) => `«${h}»`).join(", ")}. Si alguna te sirve, arrástrala a un campo.
+                    </Callout>
+                  )}
                 </div>
               )}
               {!isCompanies && (
-              <div className="shrink-0 mx-4 mt-4 mb-3 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3">
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-foreground">Estado de los contactos nuevos</p>
-                  <p className="text-xs text-muted-foreground">
-                    Se asigna a los contactos creados que no tengan estado en el archivo.
-                    Si mapeas una columna al campo Estado, esa tiene prioridad.
-                  </p>
+                <div className="grid shrink-0 gap-3 px-6 pt-4 lg:grid-cols-2">
+                  <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-bold text-foreground">Estado de los contactos nuevos</p>
+                      <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                        La etapa en la que quedan los contactos que se creen, por ejemplo «lead» si todavía no te han comprado.
+                        Si asignas una columna al campo Estado, se usa la de tu archivo.
+                      </p>
+                    </div>
+                    <DropdownSelect
+                      className="w-48"
+                      value={defaultStatus}
+                      onChange={setDefaultStatus}
+                      options={statusOptions.map((s) => ({ value: s, label: s }))}
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-bold text-foreground">Indicativo para teléfonos que no lo traen</p>
+                      <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                        Si tus teléfonos vienen sin + (300 123 4567), les ponemos este indicativo. Los que ya empiezan con + quedan igual.
+                        Con «Ninguno», las filas con teléfono sin indicativo no se importan.
+                      </p>
+                    </div>
+                    <DropdownSelect
+                      className="w-60"
+                      value={defaultCountryCode}
+                      onChange={setDefaultCountryCode}
+                      options={[
+                        { value: "", label: "Ninguno (exigirlo en cada fila)" },
+                        ...CONTACT_COUNTRY_CODES.map((c) => ({ value: c.code, label: `${c.name} (${c.code})` })),
+                      ]}
+                    />
+                  </div>
                 </div>
-                <DropdownSelect
-                  className="w-52"
-                  value={defaultStatus}
-                  onChange={setDefaultStatus}
-                  options={statusOptions.map((s) => ({ value: s, label: s }))}
-                />
-              </div>
               )}
-              {!isCompanies && (
-              <div className="shrink-0 mx-4 mb-3 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3">
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-foreground">Indicativo de los teléfonos</p>
-                  <p className="text-xs text-muted-foreground">
-                    Se usa en los teléfonos del archivo que no traen indicativo. Si el número ya empieza con + o
-                    mapeas una columna al campo Código de país, esos tienen prioridad. Las filas con teléfono sin
-                    indicativo se rechazan.
-                  </p>
-                </div>
-                <DropdownSelect
-                  className="w-64"
-                  value={defaultCountryCode}
-                  onChange={setDefaultCountryCode}
-                  options={[
-                    { value: "", label: "Ninguno (exigirlo en cada fila)" },
-                    ...CONTACT_COUNTRY_CODES.map((c) => ({ value: c.code, label: `${c.name} (${c.code})` })),
-                  ]}
-                />
-              </div>
-              )}
-              <div className="flex-1 min-h-0">
+              <div className="flex min-h-[600px] flex-1 flex-col">
                 <FieldMapper
                   targetFields={targetFields}
                   sourceHeaders={parseResult.headers}
@@ -599,421 +714,509 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
                 />
               </div>
             </div>
-          )}
+            );
+          })()}
 
           {/* Step: Validate */}
-          {step === "validate" && validationResult && (
+          {step === "validate" && validationResult && (() => {
+            const sample = validationResult.sampleSize || Math.min(100, validationResult.totalRows);
+            const isSample = sample < validationResult.totalRows;
+            const warnings = validationResult.warnings ?? [];
+            const fieldLabel = (key: string) => targetFields.find((f) => f.field === key)?.label ?? key;
+            const recommendedMatch = isCompanies ? ["documentNumber"] : ["email", "phone", "documentNumber", "whatsappId"];
+            const matchOptions = targetFields.filter(
+              (f) => (mapping[f.field]?.length ?? 0) > 0 && (!isCompanies || COMPANY_MATCH_FIELDS.includes(f.field)),
+            );
+            const chip = (active: boolean) =>
+              cn(
+                "inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-semibold transition-colors",
+                active
+                  ? "border-brand-500 bg-brand-600 text-white shadow-md shadow-brand-600/20"
+                  : "border-border bg-card text-foreground hover:border-brand-300 hover:bg-muted",
+              );
+            return (
             <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-              <div className="flex-1 min-h-0 overflow-auto p-6">
-                {/* Summary cards */}
-                <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-                  <div className="rounded-3xl border border-border bg-card p-5 text-center shadow-sm">
-                    <p className="text-3xl font-extrabold tracking-tight text-foreground">{validationResult.totalRows.toLocaleString("es-CO")}</p>
-                    <p className="text-xs text-muted-foreground mt-1">Filas totales</p>
-                  </div>
-                  <div className="rounded-3xl border border-green-200 bg-green-50 p-5 text-center dark:border-green-500/25 dark:bg-green-500/10">
-                    <p className="text-3xl font-extrabold tracking-tight text-green-600 dark:text-green-400">{validationResult.valid}</p>
-                    <p className="text-xs text-green-700 dark:text-green-300 mt-1">Válidas (muestra de {validationResult.sampleSize || 100})</p>
-                  </div>
-                  <div className="rounded-3xl border border-red-200 bg-red-50 p-5 text-center dark:border-red-500/25 dark:bg-red-500/10">
-                    <p className="text-3xl font-extrabold tracking-tight text-red-600 dark:text-red-400">{validationResult.invalid}</p>
-                    <p className="text-xs text-red-700 dark:text-red-300 mt-1">Con errores</p>
-                  </div>
-                  <div className="rounded-3xl border border-amber-200 bg-amber-50 p-5 text-center dark:border-amber-500/25 dark:bg-amber-500/10">
-                    <p className="text-3xl font-extrabold tracking-tight text-amber-600 dark:text-amber-400">{Array.isArray(validationResult.warnings) ? (validationResult.warnings as unknown[]).length : validationResult.warnings}</p>
-                    <p className="text-xs text-amber-700 dark:text-amber-300 mt-1">Advertencias</p>
-                  </div>
-                </div>
-
-                {validationResult.invalid === 0 && validationResult.warnings === 0 && (
-                  <div className="flex items-center gap-3 p-4 rounded-2xl bg-green-50 border border-green-200 mb-6">
-                    <CheckCircle className="h-5 w-5 text-green-500" />
-                    <p className="text-sm text-green-700 font-medium">Todos los registros pasaron la validación correctamente.</p>
-                  </div>
-                )}
-
-                {/* Error table */}
-                {validationResult.errors.length > 0 && (
-                  <div className="mb-4">
-                    <h3 className="text-base font-extrabold text-foreground mb-2 flex items-center gap-2 tracking-tight">
-                      <XCircle className="h-4 w-4 text-red-500" /> Errores ({validationResult.errors.length})
-                    </h3>
-                    <div className="overflow-hidden rounded-2xl border border-red-100 dark:border-red-500/25">
-                      <table className="w-full text-xs">
-                        <thead className="bg-red-50">
-                          <tr>
-                            <th className="px-3 py-2 text-left text-muted-foreground font-medium">Fila</th>
-                            <th className="px-3 py-2 text-left text-muted-foreground font-medium">Campo</th>
-                            <th className="px-3 py-2 text-left text-muted-foreground font-medium">Error</th>
-                            <th className="px-3 py-2 text-left text-muted-foreground font-medium">Valor</th>
-                            <th className="px-3 py-2 text-left text-muted-foreground font-medium">Sugerencia</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {validationResult.errors.slice(0, 20).map((err, idx) => (
-                            <tr key={idx} className="border-t border-red-50">
-                              <td className="px-3 py-2 font-mono text-muted-foreground">#{err.rowNumber}</td>
-                              <td className="px-3 py-2 font-medium text-foreground">{err.field}</td>
-                              <td className="px-3 py-2 text-red-600">{err.message}</td>
-                              <td className="px-3 py-2 text-muted-foreground font-mono">{err.originalValue || "—"}</td>
-                              <td className="px-3 py-2 text-green-600 font-mono">{err.suggestedValue || "—"}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                      {validationResult.errors.length > 20 && (
-                        <div className="px-3 py-2 bg-red-50 text-xs text-red-500 text-center">
-                          ...y {validationResult.errors.length - 20} errores más
-                        </div>
-                      )}
+              <div className="flex-1 min-h-0 overflow-auto">
+                <StepIntro step={4} total={6} icon={ShieldCheck} title="Revisamos tus datos antes de guardarlos">
+                  {isSample
+                    ? <>Probamos las primeras <strong className="text-foreground">{sample}</strong> filas con lo que asignaste para encontrar problemas a tiempo. El archivo completo se revisa al importar. Todavía no se ha guardado nada.</>
+                    : <>Probamos {validationResult.totalRows === 1 ? "la fila" : `las ${validationResult.totalRows} filas`} de tu archivo con lo que asignaste. Todavía no se ha guardado nada.</>}
+                </StepIntro>
+                <div className="space-y-6 p-6">
+                  <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                    <div className="rounded-3xl border border-border bg-card p-5 text-center shadow-sm">
+                      <p className="text-3xl font-extrabold tracking-tight text-foreground">{validationResult.totalRows.toLocaleString("es-CO")}</p>
+                      <p className="mt-1 text-xs font-semibold text-foreground">Filas en tu archivo</p>
+                      <p className="text-[11px] text-muted-foreground">{isSample ? `Revisamos ${sample}` : "Revisamos todas"}</p>
+                    </div>
+                    <div className="rounded-3xl border border-green-200 bg-green-50 p-5 text-center dark:border-green-500/25 dark:bg-green-500/10">
+                      <p className="text-3xl font-extrabold tracking-tight text-green-600 dark:text-green-400">{validationResult.valid}</p>
+                      <p className="mt-1 text-xs font-semibold text-green-800 dark:text-green-300">Correctas</p>
+                      <p className="text-[11px] text-green-700/80 dark:text-green-300/80">Listas para importar</p>
+                    </div>
+                    <div className="rounded-3xl border border-red-200 bg-red-50 p-5 text-center dark:border-red-500/25 dark:bg-red-500/10">
+                      <p className="text-3xl font-extrabold tracking-tight text-red-600 dark:text-red-400">{validationResult.invalid}</p>
+                      <p className="mt-1 text-xs font-semibold text-red-800 dark:text-red-300">Con errores</p>
+                      <p className="text-[11px] text-red-700/80 dark:text-red-300/80">No se importarán</p>
+                    </div>
+                    <div className="rounded-3xl border border-amber-200 bg-amber-50 p-5 text-center dark:border-amber-500/25 dark:bg-amber-500/10">
+                      <p className="text-3xl font-extrabold tracking-tight text-amber-600 dark:text-amber-400">{warnings.length}</p>
+                      <p className="mt-1 text-xs font-semibold text-amber-800 dark:text-amber-300">Advertencias</p>
+                      <p className="text-[11px] text-amber-700/80 dark:text-amber-300/80">Se importan igual</p>
                     </div>
                   </div>
-                )}
 
-                {/* Warnings table */}
-                {validationResult.warnings.length > 0 && (
-                  <div>
-                    <h3 className="text-base font-extrabold text-foreground mb-2 flex items-center gap-2 tracking-tight">
-                      <AlertTriangle className="h-4 w-4 text-amber-500" /> Advertencias ({validationResult.warnings.length})
-                    </h3>
-                    <div className="overflow-hidden rounded-2xl border border-amber-100 dark:border-amber-500/25">
-                      <table className="w-full text-xs">
-                        <thead className="bg-amber-50">
-                          <tr>
-                            <th className="px-3 py-2 text-left text-muted-foreground font-medium">Fila</th>
-                            <th className="px-3 py-2 text-left text-muted-foreground font-medium">Campo</th>
-                            <th className="px-3 py-2 text-left text-muted-foreground font-medium">Advertencia</th>
-                            <th className="px-3 py-2 text-left text-muted-foreground font-medium">Valor</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {validationResult.warnings.slice(0, 10).map((w, idx) => (
-                            <tr key={idx} className="border-t border-amber-50">
-                              <td className="px-3 py-2 font-mono text-muted-foreground">#{w.rowNumber}</td>
-                              <td className="px-3 py-2 font-medium text-foreground">{w.field}</td>
-                              <td className="px-3 py-2 text-amber-600">{w.message}</td>
-                              <td className="px-3 py-2 text-muted-foreground font-mono">{w.originalValue || "—"}</td>
+                  {validationResult.invalid === 0 && warnings.length === 0 ? (
+                    <Callout tone="success" icon={CheckCircle} title={isSample ? `Las ${sample} filas que revisamos están bien.` : "Todas las filas están bien."}>
+                      {isSample ? "Si en el resto del archivo aparece alguna fila con errores, se saltará y te lo contaremos al final." : "Puedes seguir con tranquilidad."}
+                    </Callout>
+                  ) : validationResult.invalid > 0 ? (
+                    <Callout tone="warning" icon={AlertTriangle} title={validationResult.invalid === 1 ? `1 de ${sample} filas revisadas tiene errores y se saltará al importar.` : `${validationResult.invalid} de ${sample} filas revisadas tienen errores y se saltarán al importar.`}>
+                      Las demás se importan normal. Si prefieres no perder esas filas, corrígelas en tu archivo con las indicaciones de abajo y vuelve a subirlo.
+                    </Callout>
+                  ) : null}
+
+                  {validationResult.errors.length > 0 && (
+                    <section>
+                      <h3 className="flex items-center gap-2 text-base font-extrabold tracking-tight text-foreground">
+                        <XCircle className="h-4 w-4 text-red-500" /> Qué hay que corregir
+                      </h3>
+                      <p className="mt-0.5 text-xs text-muted-foreground">La fila 1 es la primera debajo de los títulos (en Excel, la fila 2).</p>
+                      <div className="mt-3 overflow-x-auto rounded-2xl border border-red-100 dark:border-red-500/25">
+                        <table className="w-full text-xs">
+                          <thead className="bg-red-50 dark:bg-red-500/10">
+                            <tr>
+                              {["Fila", "Campo", "Problema", "Valor en tu archivo", "Cómo corregirlo"].map((h) => (
+                                <th key={h} className="px-3 py-2 text-left font-bold text-muted-foreground">{h}</th>
+                              ))}
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                )}
-
-                {/* Dedup field selector - always show */}
-                <div className="mt-6 p-4 rounded-2xl bg-blue-50 border border-blue-200">
-                  <p className="text-sm font-medium text-blue-800 mb-1">Detección de duplicados</p>
-                  <p className="text-xs text-blue-600 mb-3">{`Selecciona un campo para detectar ${noun} que ya existen en la base de datos.`}</p>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setMatchFields([])}
-                      className={cn(
-                        "px-4 py-2 rounded-full border text-sm font-medium transition-colors",
-                        matchFields.length === 0 ? "border-blue-400 bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300" : "border-blue-100 dark:border-blue-500/25 bg-muted text-muted-foreground hover:bg-card"
-                      )}
-                    >
-                      No verificar
-                    </button>
-                    {targetFields.filter((f) => Object.keys(mapping).includes(f.field) && (mapping[f.field]?.length > 0) && (!isCompanies || COMPANY_MATCH_FIELDS.includes(f.field))).map((f) => (
-                      <button
-                        key={f.field}
-                        type="button"
-                        onClick={() => setMatchFields([f.field])}
-                        className={cn(
-                          "px-4 py-2 rounded-full border text-sm font-medium transition-colors",
-                          matchFields[0] === f.field ? "border-blue-400 bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300" : "border-blue-100 dark:border-blue-500/25 bg-muted text-muted-foreground hover:bg-card"
+                          </thead>
+                          <tbody>
+                            {validationResult.errors.slice(0, 20).map((err, idx) => (
+                              <tr key={idx} className="border-t border-red-50 align-top dark:border-red-500/15">
+                                <td className="px-3 py-2 font-mono text-muted-foreground">{err.rowNumber}</td>
+                                <td className="px-3 py-2 font-semibold text-foreground">{fieldLabel(err.field)}</td>
+                                <td className="px-3 py-2 text-red-600 dark:text-red-400">{err.message}</td>
+                                <td className="px-3 py-2 font-mono text-muted-foreground">{err.originalValue || <span className="italic">vacío</span>}</td>
+                                <td className="max-w-sm px-3 py-2 text-foreground">
+                                  {errorHint(err.field, err.message)}
+                                  {err.suggestedValue && <span className="mt-1 block text-green-700 dark:text-green-400">Sugerido: <span className="font-mono">{err.suggestedValue}</span></span>}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                        {validationResult.errors.length > 20 && (
+                          <div className="bg-red-50 px-3 py-2 text-center text-xs text-red-600 dark:bg-red-500/10 dark:text-red-300">
+                            ...y {validationResult.errors.length - 20} errores más en la muestra
+                          </div>
                         )}
-                      >
-                        {f.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                      </div>
+                    </section>
+                  )}
 
-                {/* Strategy selector */}
-                {matchFields.length > 0 && (
-                  <div className="mt-4 rounded-3xl border border-brand-200 bg-brand-50 p-5 dark:border-brand-500/30 dark:bg-brand-700/20">
-                    <p className="text-sm font-medium text-brand-800 mb-2">Estrategia para duplicados</p>
-                    <p className="text-xs text-brand-600 mb-3">{`Si se detectan ${noun} duplicad${isCompanies ? "as" : "os"}, ¿qué hacer?`}</p>
-                    <div className="grid grid-cols-2 gap-2">
-                      {([
-                        { value: 'merge_non_empty', label: 'Completar vacíos', desc: 'Solo llenar campos que estén vacíos' },
-                        { value: 'overwrite', label: 'Sobrescribir todo', desc: 'Reemplazar todos los campos con datos nuevos' },
-                        { value: 'overwrite_selected', label: 'Sobrescribir campos', desc: 'Elegir qué campos actualizar' },
-                        { value: 'keep_existing', label: 'Mantener existente', desc: 'No modificar duplicados' },
-                        { value: 'append_tags', label: 'Fusionar tags', desc: 'Combinar etiquetas y completar vacíos' },
-                      ] as const).map((opt) => (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          onClick={() => setDeduplicateStrategy(opt.value)}
-                          className={cn(
-                            "text-left p-3.5 rounded-2xl border transition-colors",
-                            deduplicateStrategy === opt.value ? "border-brand-400 bg-card" : "border-brand-100 hover:bg-card"
-                          )}
-                        >
-                          <p className={cn("text-xs font-medium", deduplicateStrategy === opt.value ? "text-brand-700" : "text-foreground")}>{opt.label}</p>
-                          <p className="text-[10px] text-muted-foreground mt-0.5">{opt.desc}</p>
+                  {warnings.length > 0 && (
+                    <section>
+                      <h3 className="flex items-center gap-2 text-base font-extrabold tracking-tight text-foreground">
+                        <AlertTriangle className="h-4 w-4 text-amber-500" /> Para revisar (se importan igual)
+                      </h3>
+                      <div className="mt-3 overflow-x-auto rounded-2xl border border-amber-100 dark:border-amber-500/25">
+                        <table className="w-full text-xs">
+                          <thead className="bg-amber-50 dark:bg-amber-500/10">
+                            <tr>
+                              {["Fila", "Campo", "Advertencia", "Valor en tu archivo"].map((h) => (
+                                <th key={h} className="px-3 py-2 text-left font-bold text-muted-foreground">{h}</th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {warnings.slice(0, 10).map((w, idx) => (
+                              <tr key={idx} className="border-t border-amber-50 dark:border-amber-500/15">
+                                <td className="px-3 py-2 font-mono text-muted-foreground">{w.rowNumber}</td>
+                                <td className="px-3 py-2 font-semibold text-foreground">{fieldLabel(w.field)}</td>
+                                <td className="px-3 py-2 text-amber-700 dark:text-amber-400">{w.message}</td>
+                                <td className="px-3 py-2 font-mono text-muted-foreground">{w.originalValue || "—"}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </section>
+                  )}
+
+                  {/* Cómo reconocer registros que ya existen */}
+                  <section className="rounded-3xl border border-border bg-card p-5 shadow-sm">
+                    <h3 className="flex items-center gap-2 text-base font-extrabold tracking-tight text-foreground">
+                      <Users className="h-4 w-4 text-accent-600" /> {isCompanies ? "¿Cómo reconocemos las empresas que ya tienes?" : "¿Cómo reconocemos los contactos que ya tienes?"}
+                    </h3>
+                    <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">
+                      {isCompanies
+                        ? "Si una fila tiene el mismo valor que una empresa que ya existe en el campo que elijas, no se crea otra igual. Te recomendamos el NIT o documento: es único para cada empresa."
+                        : "Si una fila tiene el mismo valor que un contacto que ya existe en el campo que elijas, no se crea otro igual. Te recomendamos el email, el teléfono o el documento: son únicos para cada persona. Evita el nombre, porque dos personas pueden llamarse igual."}
+                    </p>
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      <button type="button" onClick={() => setMatchFields([])} className={chip(matchFields.length === 0)}>
+                        No revisar duplicados
+                      </button>
+                      {matchOptions.map((f) => (
+                        <button key={f.field} type="button" onClick={() => setMatchFields([f.field])} className={chip(matchFields[0] === f.field)}>
+                          {f.label}
+                          {recommendedMatch.includes(f.field) && <Star className={cn("h-3.5 w-3.5", matchFields[0] === f.field ? "fill-white" : "fill-accent-400 text-accent-500")} />}
                         </button>
                       ))}
                     </div>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      {matchFields.length === 0
+                        ? `Con «No revisar duplicados» todas las filas se crean como ${noun} ${nuevo(2)}, aunque ya existan.`
+                        : <>Solo aparecen los campos que asignaste. <Star className="inline h-3 w-3 fill-accent-400 text-accent-500" /> recomendado.</>}
+                    </p>
 
-                    {/* Field selector for overwrite_selected */}
-                    {deduplicateStrategy === 'overwrite_selected' && (
-                      <div className="mt-3 p-3 rounded-2xl bg-card border border-brand-200">
-                        <p className="text-xs font-medium text-foreground mb-2">Campos a sobrescribir:</p>
-                        <div className="flex flex-wrap gap-2">
-                          {targetFields
-                            .filter((f) => mapping[f.field]?.length > 0 && !matchFields.includes(f.field))
-                            .map((f) => {
-                              const isSelected = overwriteFields.includes(f.field);
-                              return (
-                                <button
-                                  key={f.field}
-                                  type="button"
-                                  onClick={() => {
-                                    if (isSelected) {
-                                      setOverwriteFields(overwriteFields.filter((x) => x !== f.field));
-                                    } else {
-                                      setOverwriteFields([...overwriteFields, f.field]);
-                                    }
-                                  }}
-                                  className={cn(
-                                    "px-4 py-2 rounded-full text-sm font-medium border transition-colors",
-                                    isSelected
-                                      ? "bg-brand-100 border-brand-400 text-brand-700"
-                                      : "bg-muted border-border text-muted-foreground hover:border-brand-300 hover:text-brand-600"
+                    {matchFields.length > 0 && (
+                      <div className="mt-5 border-t border-border pt-5">
+                        <p className="text-sm font-bold text-foreground">{isCompanies ? "Si una empresa ya existe, ¿qué hacemos?" : "Si un contacto ya existe, ¿qué hacemos?"}</p>
+                        <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                          {STRATEGIES.map((opt) => {
+                            const active = deduplicateStrategy === opt.value;
+                            return (
+                              <button
+                                key={opt.value}
+                                type="button"
+                                onClick={() => setDeduplicateStrategy(opt.value)}
+                                className={cn(
+                                  "rounded-2xl border p-4 text-left transition-colors",
+                                  active ? "border-brand-500 bg-brand-50 ring-1 ring-brand-500 dark:bg-brand-700/20" : "border-border bg-card hover:border-brand-300 hover:bg-muted/50",
+                                )}
+                              >
+                                <span className="flex items-center justify-between gap-2">
+                                  <span className={cn("text-sm font-bold", active ? "text-brand-700 dark:text-brand-200" : "text-foreground")}>{opt.label}</span>
+                                  {"recommended" in opt && opt.recommended && (
+                                    <span className="shrink-0 rounded-full bg-accent-50 px-2 py-0.5 text-[10px] font-bold text-accent-700 dark:bg-accent-500/15 dark:text-accent-300">Recomendado</span>
                                   )}
-                                >
-                                  {isSelected && <span className="mr-1">✓</span>}
-                                  {f.label}
-                                </button>
-                              );
-                            })}
+                                </span>
+                                <span className="mt-1 block text-xs text-muted-foreground">{opt.desc}</span>
+                                <span className="mt-2 block rounded-xl bg-muted/60 px-2.5 py-1.5 text-[11px] leading-relaxed text-muted-foreground">Ejemplo: {opt.example}</span>
+                              </button>
+                            );
+                          })}
                         </div>
-                        {overwriteFields.length === 0 && (
-                          <p className="text-[10px] text-amber-600 mt-2">Selecciona al menos un campo para sobrescribir</p>
+
+                        {deduplicateStrategy === "overwrite_selected" && (
+                          <div className="mt-4 rounded-2xl border border-border bg-muted/30 p-4">
+                            <p className="text-sm font-bold text-foreground">¿Qué campos quieres reemplazar?</p>
+                            <p className="text-xs text-muted-foreground">Los demás campos de los registros que ya existen no se tocan.</p>
+                            <div className="mt-3 flex flex-wrap gap-2">
+                              {targetFields
+                                .filter((f) => mapping[f.field]?.length > 0 && !matchFields.includes(f.field))
+                                .map((f) => {
+                                  const isSelected = overwriteFields.includes(f.field);
+                                  return (
+                                    <button
+                                      key={f.field}
+                                      type="button"
+                                      onClick={() =>
+                                        setOverwriteFields(isSelected ? overwriteFields.filter((x) => x !== f.field) : [...overwriteFields, f.field])
+                                      }
+                                      className={chip(isSelected)}
+                                    >
+                                      {isSelected && <Check className="h-3.5 w-3.5" />}
+                                      {f.label}
+                                    </button>
+                                  );
+                                })}
+                            </div>
+                            {overwriteFields.length === 0 && (
+                              <p className="mt-2 text-xs font-medium text-amber-600 dark:text-amber-400">Elige al menos un campo para reemplazar.</p>
+                            )}
+                          </div>
                         )}
                       </div>
                     )}
-                  </div>
-                )}
+                  </section>
+                </div>
               </div>
 
               {/* Actions */}
-              <div className="flex items-center justify-between px-6 py-3 shrink-0 border-t border-border">
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-border px-6 py-3">
                 <Button variant="ghost" onClick={() => setStep("map")} className="gap-2 rounded-full text-muted-foreground">
-                  <ArrowLeft className="h-4 w-4" /> Volver al mapeo
+                  <ArrowLeft className="h-4 w-4" /> Volver a asignar campos
                 </Button>
                 <div className="flex items-center gap-3">
-                  {validationResult.invalid > 0 && (
-                    <p className="text-xs text-amber-600">
-                      Los {validationResult.invalid} registros con errores se omitirán
-                    </p>
-                  )}
-                  <Button onClick={handleGoToDeduplicate} size="lg" className="gap-2 rounded-full bg-accent-400 px-6 font-bold text-brand-900 shadow-md shadow-accent-500/25 hover:bg-accent-300">
-                    {matchFields.length > 0 ? "Verificar duplicados" : "Importar ahora"}
+                  <p className="hidden text-xs text-muted-foreground sm:block">
+                    {matchFields.length > 0 ? "Primero verás cuántos ya existen; todavía no se guarda nada." : "Se importará ahora, sin revisar duplicados."}
+                  </p>
+                  <Button
+                    onClick={handleGoToDeduplicate}
+                    disabled={isLoading || (matchFields.length > 0 && deduplicateStrategy === "overwrite_selected" && overwriteFields.length === 0)}
+                    size="lg"
+                    className="gap-2 rounded-full bg-accent-400 px-6 font-bold text-brand-900 shadow-md shadow-accent-500/25 hover:bg-accent-300"
+                  >
+                    {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+                    {matchFields.length > 0 ? "Buscar duplicados" : "Importar ahora"}
                     <ArrowRight className="h-4 w-4" />
                   </Button>
                 </div>
               </div>
             </div>
-          )}
+            );
+          })()}
 
           {/* Step: Deduplicate */}
-          {step === "deduplicate" && deduplicateResult && (
+          {step === "deduplicate" && deduplicateResult && (() => {
+            const fieldLabel = (key: string) => targetFields.find((f) => f.field === key)?.label ?? key;
+            const approx = deduplicateResult.isEstimate ? "unos " : "";
+            const dupNoun = deduplicateResult.duplicatesCount === 1 ? "ya existe" : "ya existen";
+            const effect = {
+              merge_non_empty: "les completaremos los campos que tengan vacíos, sin cambiar lo que ya tienen",
+              overwrite: "reemplazaremos sus datos con los de tu archivo",
+              overwrite_selected: `actualizaremos solo ${overwriteFields.map(fieldLabel).join(", ") || "los campos elegidos"}`,
+              keep_existing: "los dejaremos como están (esas filas se omiten)",
+              append_tags: "les sumaremos las etiquetas del archivo y completaremos lo que tengan vacío",
+            }[deduplicateStrategy];
+            const strategyLabel = STRATEGIES.find((s) => s.value === deduplicateStrategy)?.label;
+            // Esta cuenta incluye las filas con errores, que al importar se saltan.
+            const upTo = (validationResult?.invalid ?? 0) > 0;
+            return (
             <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-              <div className="flex-1 min-h-0 overflow-auto p-6">
-                {/* Summary */}
-                <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                  <div className="rounded-3xl border border-border bg-card p-5 text-center shadow-sm">
-                    <p className="text-3xl font-extrabold tracking-tight text-foreground">{deduplicateResult.totalRows.toLocaleString()}</p>
-                    <p className="text-xs text-muted-foreground mt-1">Filas en archivo</p>
-                    {deduplicateResult.isEstimate && (
-                      <p className="text-[10px] text-muted-foreground mt-0.5">Muestra: {deduplicateResult.totalSample} filas</p>
-                    )}
-                  </div>
-                  <div className="rounded-3xl border border-green-200 bg-green-50 p-5 text-center dark:border-green-500/25 dark:bg-green-500/10">
-                    <p className="text-3xl font-extrabold tracking-tight text-green-600 dark:text-green-400">~{deduplicateResult.new.toLocaleString()}</p>
-                    <p className="text-xs text-green-600 mt-1">Nuevos registros</p>
-                  </div>
-                  <div className="rounded-3xl border border-amber-200 bg-amber-50 p-5 text-center dark:border-amber-500/25 dark:bg-amber-500/10">
-                    <p className="text-3xl font-extrabold tracking-tight text-amber-600 dark:text-amber-400">~{deduplicateResult.duplicatesCount.toLocaleString()}</p>
-                    <p className="text-xs text-amber-600 mt-1">Duplicados{deduplicateResult.isEstimate ? " (estimado)" : ""}</p>
-                    {deduplicateResult.isEstimate && (
-                      <p className="text-[10px] text-amber-500 mt-0.5">{deduplicateResult.sampleDupRate}% tasa de duplicación</p>
-                    )}
-                  </div>
-                </div>
-
-                {deduplicateResult.duplicates.length === 0 && (
-                  <div className="flex items-center gap-3 p-4 rounded-2xl bg-green-50 border border-green-200 mb-6">
-                    <CheckCircle className="h-5 w-5 text-green-500" />
-                    <p className="text-sm text-green-700 font-medium">No se detectaron duplicados en la muestra analizada.</p>
-                  </div>
-                )}
-
-                {/* Duplicates detail */}
-                {deduplicateResult.duplicates.length > 0 && (
-                  <div>
-                    <h3 className="text-base font-extrabold text-foreground mb-2 flex items-center gap-2 tracking-tight">
-                      <Copy className="h-4 w-4 text-amber-500" /> Muestra de duplicados detectados
-                    </h3>
-                    <div className="space-y-2">
-                      {deduplicateResult.duplicates.map((dup, idx) => (
-                        <div key={idx} className="rounded-2xl border border-amber-100 p-3 bg-amber-50/50">
-                          <div className="flex items-center justify-between mb-1">
-                            <span className="text-xs font-mono text-muted-foreground">Fila #{dup.rowNumber}</span>
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-medium">
-                              Match: {dup.matchedOn.join(", ")} ({Math.round(dup.confidence * 100)}%)
-                            </span>
-                          </div>
-                          <div className="grid grid-cols-2 gap-3 text-xs">
-                            <div>
-                              <p className="text-xs text-muted-foreground mb-1">Entrante</p>
-                              {isCompanies ? (
-                                <>
-                                  <p className="text-foreground">{String(dup.incoming.name || "—")}</p>
-                                  <p className="text-muted-foreground font-mono">{String(dup.incoming.documentNumber || dup.incoming.phone || dup.incoming.email || "—")}</p>
-                                </>
-                              ) : (
-                                <>
-                                  <p className="text-foreground">{String(dup.incoming.firstName || "")} {String(dup.incoming.lastName || "")}</p>
-                                  <p className="text-muted-foreground font-mono">{String((dup.incoming.phone ? `${dup.incoming.countryCode || ""} ${dup.incoming.phone}`.trim() : "") || dup.incoming.email || "—")}</p>
-                                </>
-                              )}
-                            </div>
-                            <div>
-                              <p className="text-xs text-muted-foreground mb-1">Existente en BD</p>
-                              {isCompanies ? (
-                                <>
-                                  <p className="text-foreground">{dup.existing.name}{dup.existing.city ? ` · ${dup.existing.city}` : ""}</p>
-                                  <p className="text-muted-foreground font-mono">{dup.existing.documentNumber || dup.existing.phone || dup.existing.email || "—"}</p>
-                                </>
-                              ) : (
-                                <>
-                                  <p className="text-foreground">{dup.existing.firstName} {dup.existing.lastName}</p>
-                                  <p className="text-muted-foreground font-mono">{(dup.existing.phone ? `${dup.existing.countryCode || ""} ${dup.existing.phone}`.trim() : "") || dup.existing.email || "—"}</p>
-                                </>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      ))}
+              <div className="flex-1 min-h-0 overflow-auto">
+                <StepIntro step={5} total={6} icon={Copy} title="Esto es lo que va a pasar">
+                  {deduplicateResult.isEstimate
+                    ? <>Comparamos {deduplicateResult.totalSample} filas de tu archivo (del inicio, la mitad y el final) con tus {noun} por <strong className="text-foreground">{matchFields.map(fieldLabel).join(", ")}</strong>. Por eso los números son aproximados: la revisión exacta se hace al importar.</>
+                    : <>Comparamos tu archivo con tus {noun} por <strong className="text-foreground">{matchFields.map(fieldLabel).join(", ")}</strong>. Todavía no se ha guardado nada.</>}
+                </StepIntro>
+                <div className="space-y-6 p-6">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div className="rounded-3xl border border-border bg-card p-5 text-center shadow-sm">
+                      <p className="text-3xl font-extrabold tracking-tight text-foreground">{deduplicateResult.totalRows.toLocaleString("es-CO")}</p>
+                      <p className="mt-1 text-xs font-semibold text-foreground">Filas en tu archivo</p>
                     </div>
-                    {deduplicateResult.duplicatesCount > deduplicateResult.duplicates.length && (
-                      <p className="text-xs text-muted-foreground mt-3 text-center italic">
-                        Se muestran {deduplicateResult.duplicates.length} ejemplos de ~{deduplicateResult.duplicatesCount.toLocaleString()} duplicados estimados.
-                        La deduplicación completa se ejecutará al importar.
-                      </p>
-                    )}
+                    <div className="rounded-3xl border border-green-200 bg-green-50 p-5 text-center dark:border-green-500/25 dark:bg-green-500/10">
+                      <p className="text-3xl font-extrabold tracking-tight text-green-600 dark:text-green-400">{deduplicateResult.isEstimate ? "~" : ""}{deduplicateResult.new.toLocaleString("es-CO")}</p>
+                      <p className="mt-1 text-xs font-semibold text-green-800 dark:text-green-300">{isCompanies ? "Empresas nuevas" : "Contactos nuevos"}</p>
+                      <p className="text-[11px] text-green-700/80 dark:text-green-300/80">{upTo ? "Como máximo: las filas con errores no se crean" : "Se crearán"}</p>
+                    </div>
+                    <div className="rounded-3xl border border-amber-200 bg-amber-50 p-5 text-center dark:border-amber-500/25 dark:bg-amber-500/10">
+                      <p className="text-3xl font-extrabold tracking-tight text-amber-600 dark:text-amber-400">{deduplicateResult.isEstimate ? "~" : ""}{deduplicateResult.duplicatesCount.toLocaleString("es-CO")}</p>
+                      <p className="mt-1 text-xs font-semibold text-amber-800 dark:text-amber-300">Ya existen</p>
+                      <p className="text-[11px] text-amber-700/80 dark:text-amber-300/80">{strategyLabel}</p>
+                    </div>
                   </div>
-                )}
 
-                {/* Strategy reminder */}
-                <div className="mt-4 p-3 rounded-2xl bg-blue-50 border border-blue-100">
-                  <p className="text-xs text-blue-700">
-                    <strong>Estrategia seleccionada:</strong>{" "}
-                    {deduplicateStrategy === "merge_non_empty" && "Completar campos vacíos"}
-                    {deduplicateStrategy === "overwrite" && "Sobrescribir con datos nuevos"}
-                    {deduplicateStrategy === "keep_existing" && "Mantener registros existentes sin cambios"}
-                    {deduplicateStrategy === "append_tags" && "Fusionar tags y completar vacíos"}
-                    {deduplicateStrategy === "overwrite_selected" && `Sobrescribir: ${overwriteFields.join(", ") || "ninguno"}`}
-                  </p>
+                  <Callout tone="info" icon={ListChecks} title="En resumen">
+                    {deduplicateResult.new > 0
+                      ? <>Se {deduplicateResult.new === 1 && !approx && !upTo ? "creará" : "crearán"} {upTo ? "hasta " : approx}{countNoun(deduplicateResult.new)} {nuevo(deduplicateResult.new)}.</>
+                      : <>No se creará {isCompanies ? "ninguna empresa nueva" : "ningún contacto nuevo"}.</>}{" "}
+                    {deduplicateResult.duplicatesCount === 0
+                      ? <>No encontramos {isCompanies ? "ninguna" : "ninguno"} que ya tengas{deduplicateResult.isEstimate ? " en las filas que revisamos" : ""}.</>
+                      : <>{approx ? "Unos " : ""}{deduplicateResult.duplicatesCount.toLocaleString("es-CO")} {dupNoun}: {effect}.</>}
+                    {" "}Las filas con errores se saltan.
+                  </Callout>
+
+                  {deduplicateResult.duplicates.length > 0 && (
+                    <section>
+                      <h3 className="flex items-center gap-2 text-base font-extrabold tracking-tight text-foreground">
+                        <Copy className="h-4 w-4 text-amber-500" /> Algunos ejemplos de coincidencias
+                      </h3>
+                      <p className="mt-0.5 text-xs text-muted-foreground">A la izquierda, la fila de tu archivo; a la derecha, lo que ya tienes en Metri.chat.</p>
+                      <div className="mt-3 space-y-2">
+                        {deduplicateResult.duplicates.map((dup, idx) => (
+                          <div key={idx} className="rounded-2xl border border-amber-100 bg-amber-50/50 p-3 dark:border-amber-500/20 dark:bg-amber-500/5">
+                            <div className="mb-2 flex items-center justify-between">
+                              <span className="text-xs font-mono text-muted-foreground">Fila {dup.rowNumber}</span>
+                              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
+                                Mismo {dup.matchedOn.map(fieldLabel).join(", ").toLowerCase()}
+                              </span>
+                            </div>
+                            <div className="grid grid-cols-2 gap-3 text-xs">
+                              <div>
+                                <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">En tu archivo</p>
+                                {isCompanies ? (
+                                  <>
+                                    <p className="text-foreground">{String(dup.incoming.name || "—")}</p>
+                                    <p className="font-mono text-muted-foreground">{String(dup.incoming.documentNumber || dup.incoming.phone || dup.incoming.email || "—")}</p>
+                                  </>
+                                ) : (
+                                  <>
+                                    <p className="text-foreground">{String(dup.incoming.firstName || "")} {String(dup.incoming.lastName || "")}</p>
+                                    <p className="font-mono text-muted-foreground">{String((dup.incoming.phone ? `${dup.incoming.countryCode || ""} ${dup.incoming.phone}`.trim() : "") || dup.incoming.email || "—")}</p>
+                                  </>
+                                )}
+                              </div>
+                              <div>
+                                <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Ya en Metri.chat</p>
+                                {isCompanies ? (
+                                  <>
+                                    <p className="text-foreground">{dup.existing.name}{dup.existing.city ? ` · ${dup.existing.city}` : ""}</p>
+                                    <p className="font-mono text-muted-foreground">{dup.existing.documentNumber || dup.existing.phone || dup.existing.email || "—"}</p>
+                                  </>
+                                ) : (
+                                  <>
+                                    <p className="text-foreground">{dup.existing.firstName} {dup.existing.lastName}</p>
+                                    <p className="font-mono text-muted-foreground">{(dup.existing.phone ? `${dup.existing.countryCode || ""} ${dup.existing.phone}`.trim() : "") || dup.existing.email || "—"}</p>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      {deduplicateResult.duplicatesCount > deduplicateResult.duplicates.length && (
+                        <p className="mt-3 text-center text-xs text-muted-foreground">
+                          Mostramos {deduplicateResult.duplicates.length} de {approx}{deduplicateResult.duplicatesCount.toLocaleString("es-CO")} coincidencias.
+                        </p>
+                      )}
+                    </section>
+                  )}
                 </div>
               </div>
 
               {/* Actions */}
-              <div className="flex items-center justify-between px-6 py-3 shrink-0 border-t border-border">
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-border px-6 py-3">
                 <Button variant="ghost" onClick={() => setStep("validate")} className="gap-2 rounded-full text-muted-foreground">
-                  <ArrowLeft className="h-4 w-4" /> Volver
+                  <ArrowLeft className="h-4 w-4" /> Cambiar qué hacer con los duplicados
                 </Button>
-                <Button onClick={handleExecuteImport} size="lg" className="gap-2 rounded-full bg-accent-400 px-6 font-bold text-brand-900 shadow-md shadow-accent-500/25 hover:bg-accent-300">
-                  Ejecutar importación <ArrowRight className="h-4 w-4" />
+                <Button onClick={handleExecuteImport} disabled={isLoading} size="lg" className="gap-2 rounded-full bg-accent-400 px-6 font-bold text-brand-900 shadow-md shadow-accent-500/25 hover:bg-accent-300">
+                  Importar {noun} <ArrowRight className="h-4 w-4" />
                 </Button>
               </div>
             </div>
-          )}
+            );
+          })()}
 
           {/* Step: Processing */}
-          {step === "processing" && (
-            <div className="flex-1 flex items-center justify-center">
-              <div className="text-center max-w-md">
-                <Loader2 className="h-12 w-12 text-brand-600 animate-spin mx-auto mb-4" />
-                <h2 className="text-xl font-bold text-foreground mb-2">Procesando importación...</h2>
-                {importJob && (
-                  <div className="space-y-3">
-                    <p className="text-sm text-muted-foreground">
-                      Fase: <span className="font-medium text-foreground">{importJob.currentPhase || "iniciando"}</span>
-                    </p>
-                    <div className="w-full bg-gray-200 rounded-full h-2">
-                      <div
-                        className="bg-brand-600 h-2 rounded-full transition-all duration-500"
-                        style={{ width: `${importJob.progress}%` }}
-                      />
-                    </div>
-                    <p className="text-xs text-muted-foreground">{importJob.progress}% completado</p>
-                  </div>
+          {step === "processing" && (() => {
+            const isParsing = importJob?.status === "parsing";
+            const phaseIdx = importJob?.currentPhase ? PHASE_ORDER.indexOf(importJob.currentPhase) : -1;
+            const progress = Math.max(0, Math.min(100, importJob?.progress ?? 0));
+            return (
+            <div className="flex flex-1 items-center justify-center overflow-auto p-6">
+              <div className="w-full max-w-md text-center">
+                <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400">
+                  <Loader2 className="h-7 w-7 animate-spin" />
+                </span>
+                <h2 className="mt-4 text-xl font-extrabold tracking-tight text-foreground">
+                  {isParsing ? "Estamos leyendo tu archivo" : `Estamos importando tus ${noun}`}
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {isParsing
+                    ? "Como el archivo es grande, lo leemos en segundo plano. Al terminar verás sus primeras filas."
+                    : "Esto puede tardar unos minutos si el archivo es grande."}
+                </p>
+                {!isParsing && (
+                  <ol className="mt-6 space-y-2 text-left">
+                    {PHASE_ORDER.filter((p) => p !== "parsing").map((p) => {
+                      const idx = PHASE_ORDER.indexOf(p);
+                      const done = phaseIdx > idx;
+                      const current = phaseIdx === idx;
+                      return (
+                        <li key={p} className={cn("flex items-center gap-3 rounded-2xl px-4 py-2.5 text-sm", current ? "bg-accent-50 font-bold text-foreground dark:bg-accent-500/10" : done ? "text-foreground" : "text-muted-foreground")}>
+                          <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full", done ? "bg-accent-400 text-brand-900" : current ? "bg-accent-500/20 text-accent-600 dark:text-accent-300" : "bg-muted")}>
+                            {done ? <Check className="h-3.5 w-3.5" /> : current ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                          </span>
+                          {PHASE_LABELS[p]}
+                        </li>
+                      );
+                    })}
+                  </ol>
                 )}
+                <div className="mt-5 h-2 w-full overflow-hidden rounded-full bg-muted">
+                  <div className="h-2 rounded-full bg-accent-400 transition-all duration-500" style={{ width: `${progress}%` }} />
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">{progress}% completado</p>
+                <p className="mt-6 rounded-2xl bg-muted/50 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+                  <Info className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />
+                  Puedes salir de esta página: el proceso sigue en segundo plano. Si vuelves a Importar {noun}, verás cómo va.
+                </p>
               </div>
             </div>
-          )}
+            );
+          })()}
 
           {/* Step: Success */}
-          {step === "success" && importJob && (
-            <div className="flex-1 flex items-center justify-center">
-              <div className="text-center py-10 px-8 rounded-xl max-w-lg w-full">
-                {importJob.status === "failed" ? (
+          {step === "success" && importJob && (() => {
+            const created = importJob.createdRecords ?? 0;
+            const updated = importJob.updatedRecords ?? 0;
+            const skipped = (importJob.skippedRecords ?? 0) + (importJob.errorRows ?? 0);
+            const failed = importJob.status === "failed" || importJob.status === "cancelled";
+            const parts = [
+              created > 0 && `se ${created === 1 ? "creó" : "crearon"} ${countNoun(created)} ${nuevo(created)}`,
+              updated > 0 && `se ${updated === 1 ? "actualizó" : "actualizaron"} ${countNoun(updated)} que ya ${updated === 1 ? "existía" : "existían"}`,
+            ].filter(Boolean) as string[];
+            return (
+            <div className="flex flex-1 items-center justify-center overflow-auto p-6">
+              <div className="w-full max-w-xl text-center">
+                {failed ? (
                   <>
-                    <XCircle className="h-14 w-14 text-red-500 mx-auto mb-4" />
-                    <h2 className="text-2xl font-bold text-red-600">Importación fallida</h2>
-                    <p className="text-sm text-muted-foreground mt-2">{importJob.errorMessage || "Error desconocido"}</p>
+                    <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400">
+                      <XCircle className="h-7 w-7" />
+                    </span>
+                    <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-foreground">
+                      {importJob.status === "cancelled" ? "La importación se canceló" : "La importación no se pudo completar"}
+                    </h2>
+                    <p className="mt-2 text-sm text-muted-foreground">{importJob.errorMessage || "Ocurrió un error inesperado."}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">Revisa el archivo y vuelve a intentarlo.</p>
                   </>
                 ) : (
                   <>
-                    <CheckCircle className="h-14 w-14 text-accent-500 mx-auto mb-4" />
-                    <h2 className="text-2xl font-bold text-accent-600">
-                      {importJob.status === "completed_with_errors" ? "Importación con advertencias" : "Importación Exitosa"}
+                    <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400">
+                      <CheckCircle className="h-7 w-7" />
+                    </span>
+                    <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-foreground">
+                      {created + updated > 0 ? `¡Listo! Tus ${noun} ya están en Metri.chat` : "Terminamos, pero no se guardó ningún registro"}
                     </h2>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      {parts.length > 0 ? `En total ${parts.join(" y ")}.` : "Ninguna fila se pudo crear ni actualizar."}
+                      {skipped > 0 && ` ${skipped.toLocaleString("es-CO")} ${skipped === 1 ? "fila quedó" : "filas quedaron"} sin importar.`}
+                    </p>
+
+                    <div className="mt-6 grid grid-cols-3 gap-3">
+                      <div className="rounded-2xl border border-green-200 bg-green-50 p-3 dark:border-green-500/25 dark:bg-green-500/10">
+                        <p className="text-2xl font-extrabold text-green-600 dark:text-green-400">{created.toLocaleString("es-CO")}</p>
+                        <p className="mt-1 text-xs font-semibold text-green-800 dark:text-green-300">Creados</p>
+                      </div>
+                      <div className="rounded-2xl border border-sky-200 bg-sky-50 p-3 dark:border-sky-500/25 dark:bg-sky-500/10">
+                        <p className="text-2xl font-extrabold text-sky-600 dark:text-sky-400">{updated.toLocaleString("es-CO")}</p>
+                        <p className="mt-1 text-xs font-semibold text-sky-800 dark:text-sky-300">Actualizados</p>
+                      </div>
+                      <div className="rounded-2xl border border-border bg-muted p-3">
+                        <p className="text-2xl font-extrabold text-muted-foreground">{skipped.toLocaleString("es-CO")}</p>
+                        <p className="mt-1 text-xs font-semibold text-muted-foreground">Sin importar</p>
+                      </div>
+                    </div>
+                    {skipped > 0 && (
+                      <p className="mt-3 text-left text-xs leading-relaxed text-muted-foreground">
+                        <strong className="text-foreground">Sin importar</strong> son filas que no se guardaron:
+                        {(importJob.errorRows ?? 0) > 0 && ` ${importJob.errorRows} con errores (por ejemplo, sin teléfono ni email o con un dato mal escrito)`}
+                        {(importJob.errorRows ?? 0) > 0 && (importJob.skippedRecords ?? 0) > 0 && " y"}
+                        {(importJob.skippedRecords ?? 0) > 0 && ` ${importJob.skippedRecords} que se omitieron, como los duplicados que elegiste no tocar`}
+                        . Si las necesitas, corrígelas en tu archivo y vuelve a importarlo: {isCompanies ? "las empresas" : "los contactos"} que ya entraron no se duplicarán si revisas duplicados.
+                      </p>
+                    )}
                   </>
                 )}
 
-                {/* Metrics */}
-                {importJob.status !== "failed" && (
-                  <div className="grid grid-cols-3 gap-3 mt-6">
-                    <div className="rounded-2xl bg-green-50 border border-green-200 p-3">
-                      <p className="text-xl font-bold text-green-600">{importJob.createdRecords}</p>
-                      <p className="text-xs text-green-600 mt-1">Creados</p>
-                    </div>
-                    <div className="rounded-2xl bg-blue-50 border border-blue-200 p-3">
-                      <p className="text-xl font-bold text-blue-600">{importJob.updatedRecords}</p>
-                      <p className="text-xs text-blue-600 mt-1">Actualizados</p>
-                    </div>
-                    <div className="rounded-2xl bg-muted border border-border p-3">
-                      <p className="text-xl font-bold text-muted-foreground">{importJob.skippedRecords + importJob.errorRows}</p>
-                      <p className="text-xs text-muted-foreground mt-1">Omitidos</p>
-                    </div>
-                  </div>
-                )}
-
-                {importJob.durationMs && (
-                  <p className="text-xs text-muted-foreground mt-4 flex items-center justify-center gap-1">
-                    <Clock className="h-3 w-3" />
-                    Completado en {(importJob.durationMs / 1000).toFixed(1)}s
+                {importJob.durationMs != null && importJob.durationMs > 0 && !failed && (
+                  <p className="mt-4 flex items-center justify-center gap-1 text-xs text-muted-foreground">
+                    <Clock className="h-3 w-3" /> {importJob.durationMs < 1000 ? "Tardó menos de un segundo" : `Tardó ${(importJob.durationMs / 1000).toLocaleString("es-CO", { maximumFractionDigits: 1 })} s`}
                   </p>
                 )}
 
-                <div className="flex gap-3 justify-center mt-6">
-                  <Button onClick={handleReset} variant="outline" size="lg" className="rounded-full px-6 font-semibold">Subir otro archivo</Button>
-                  <Button onClick={() => navigate(backPath)} size="lg" className="rounded-full bg-accent-400 px-6 font-bold text-brand-900 shadow-md shadow-accent-500/25 hover:bg-accent-300">
-                    {isCompanies ? "Ver empresas" : "Ver contactos"}
+                <div className="mt-6 flex flex-wrap justify-center gap-3">
+                  <Button onClick={handleReset} variant="outline" size="lg" className="gap-2 rounded-full px-6 font-semibold">
+                    <Upload className="h-4 w-4" /> {failed ? "Intentar de nuevo" : "Importar otro archivo"}
+                  </Button>
+                  {!failed && !isCompanies && (
+                    <Button onClick={() => navigate(`/${slug}/comunicaciones/campanas`)} variant="outline" size="lg" className="rounded-full px-6 font-semibold">
+                      Enviarles una campaña
+                    </Button>
+                  )}
+                  <Button onClick={() => navigate(backPath)} size="lg" className="gap-2 rounded-full bg-accent-400 px-6 font-bold text-brand-900 shadow-md shadow-accent-500/25 hover:bg-accent-300">
+                    {isCompanies ? "Ver empresas" : "Ver contactos"} <ArrowRight className="h-4 w-4" />
                   </Button>
                 </div>
               </div>
             </div>
-          )}
+            );
+          })()}
         </div>
       </motion.div>
     </div>

@@ -131,21 +131,24 @@ export interface ImportError {
   createdAt: string;
 }
 
+export interface ValidationPreviewIssue {
+  rowNumber: number;
+  field: string;
+  message: string;
+  originalValue: string | null;
+  suggestedValue: string | null;
+  severity: 'error' | 'warning';
+}
+
 export interface ValidationPreviewResult {
   totalRows: number;
   sampleSize: number;
   totalProcessed: number;
   valid: number;
   invalid: number;
-  warnings: number;
-  errors: {
-    rowNumber: number;
-    field: string;
-    message: string;
-    originalValue: string | null;
-    suggestedValue: string | null;
-    severity: 'error' | 'warning';
-  }[];
+  /** Advertencias de la muestra (se importan igual). */
+  warnings: ValidationPreviewIssue[];
+  errors: ValidationPreviewIssue[];
   validationRules: ValidationRule[];
 }
 
