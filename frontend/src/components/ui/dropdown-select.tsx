@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils";
 interface Option {
   value: string;
   label: string;
+  /** Si se indica, las opciones se agrupan bajo este título (en el orden en que llegan). */
+  group?: string;
 }
 
 interface DropdownSelectProps {
@@ -13,9 +15,16 @@ interface DropdownSelectProps {
   onChange: (value: string) => void;
   options: Option[];
   className?: string;
+  /** Para asociarlo a un <label htmlFor>. */
+  id?: string;
+  "aria-label"?: string;
+  /** Texto cuando el valor no coincide con ninguna opción. */
+  placeholder?: string;
+  /** Misma altura que los campos de formulario (inputBase). */
+  tall?: boolean;
 }
 
-export function DropdownSelect({ value, onChange, options, className }: DropdownSelectProps) {
+export function DropdownSelect({ value, onChange, options, className, id, "aria-label": ariaLabel, placeholder, tall }: DropdownSelectProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -77,13 +86,18 @@ export function DropdownSelect({ value, onChange, options, className }: Dropdown
     <div ref={containerRef} className={cn("relative", className)}>
       <button
         type="button"
+        id={id}
+        aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
         onClick={toggle}
         className={cn(
-          "flex items-center justify-between gap-2 w-full px-3.5 py-2 text-sm border rounded-xl bg-card whitespace-nowrap shadow-sm transition-colors",
+          "flex items-center justify-between gap-2 w-full px-3.5 text-sm border rounded-xl bg-card whitespace-nowrap shadow-sm transition-colors",
+          tall ? "py-2.5" : "py-2",
           open ? "border-brand-500 ring-4 ring-brand-500/15" : "border-border hover:border-brand-300"
         )}
       >
-        <span className="font-medium text-foreground truncate">{selected?.label || value}</span>
+        <span className={cn("truncate", selected ? "font-medium text-foreground" : "text-muted-foreground")}>{selected?.label || placeholder || value}</span>
         <ChevronDown className={cn("h-3.5 w-3.5 text-muted-foreground transition-transform shrink-0", open && "rotate-180")} />
       </button>
 
@@ -97,13 +111,16 @@ export function DropdownSelect({ value, onChange, options, className }: Dropdown
               bottom: openUp ? window.innerHeight - pos.top : undefined,
               left: pos.left,
               minWidth: pos.width,
-              maxWidth: Math.max(pos.width, 280),
+              maxWidth: Math.max(pos.width, 380),
             }}
             className="z-[9999] max-h-[280px] overflow-y-auto rounded-2xl border border-border bg-popover p-1.5 text-popover-foreground shadow-xl"
           >
-            {options.map((option) => (
+            {options.map((option, i) => (
+              <div key={option.value}>
+              {option.group && option.group !== options[i - 1]?.group && (
+                <p className="px-3 pb-1 pt-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{option.group}</p>
+              )}
               <button
-                key={option.value}
                 type="button"
                 onClick={() => {
                   onChange(option.value);
@@ -119,6 +136,7 @@ export function DropdownSelect({ value, onChange, options, className }: Dropdown
                 <Check className={cn("h-3.5 w-3.5 shrink-0", option.value === value ? "opacity-100" : "opacity-0")} />
                 <span className="truncate">{option.label}</span>
               </button>
+              </div>
             ))}
           </div>,
           document.body,

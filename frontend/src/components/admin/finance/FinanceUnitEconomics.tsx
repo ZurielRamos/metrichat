@@ -91,7 +91,7 @@ export function FinanceUnitEconomics() {
       </div>
 
       {t && (t.unpricedCalls > 0 || t.estimatedCalls > 0 || data?.fx.fallbackRate == null) && (
-        <p className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
+        <p className="flex items-start gap-2 rounded-2xl bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>
             {t.estimatedCalls > 0 && `${t.estimatedCalls} llamada(s) tienen el costo estimado con la tarifa del modelo. `}

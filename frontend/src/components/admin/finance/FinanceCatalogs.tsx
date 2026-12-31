@@ -1,3 +1,4 @@
+import { DropdownSelect } from "@/components/ui/dropdown-select";
 import { useEffect, useState } from "react";
 import { Building, FolderTree, Loader2, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -70,17 +71,21 @@ export function FinanceCatalogs({ categories, vendors, canWrite, onChanged }: Pr
                   </button>
                 )}
               </div>
-              <ul className="divide-y divide-border rounded-xl border border-border">
+              <ul className="divide-y divide-border rounded-2xl border border-border">
                 {categories
                   .filter((c) => c.parentId === g.id)
                   .map((c) => (
                     <li key={c.id} className={`flex items-center justify-between px-3 py-2 ${c.isActive ? "" : "opacity-50"}`}>
-                      <span className="text-sm text-foreground">
-                        {c.name} {c.isSystem && <Pill className="ml-1">Sistema</Pill>} {!c.isActive && <Pill className="ml-1">Inactiva</Pill>}
-                        <span className={`ml-2 font-mono text-xs ${c.accountCode ? "text-muted-foreground" : "text-amber-600"}`}>{c.accountCode ?? "sin cuenta"}</span>
+                      <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm text-foreground">
+                        {c.name} {c.isSystem && <Pill>Sistema</Pill>} {!c.isActive && <Pill>Inactiva</Pill>}
+                        {c.accountCode ? (
+                          <span className="font-mono text-xs text-muted-foreground" title="Cuenta contable">{c.accountCode}</span>
+                        ) : (
+                          <Pill tone="warning" className="whitespace-nowrap">Sin cuenta contable</Pill>
+                        )}
                       </span>
                       {canWrite && (
-                        <button type="button" aria-label={`Editar ${c.name}`} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted" onClick={() => setCatForm({ id: c.id, parentId: c.parentId ?? "", kind: c.kind, name: c.name, isActive: c.isActive, accountCode: c.accountCode ?? "" })}>
+                        <button type="button" aria-label={`Editar ${c.name}`} className="rounded-full p-1.5 text-muted-foreground hover:bg-muted" onClick={() => setCatForm({ id: c.id, parentId: c.parentId ?? "", kind: c.kind, name: c.name, isActive: c.isActive, accountCode: c.accountCode ?? "" })}>
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
                       )}
@@ -119,7 +124,7 @@ export function FinanceCatalogs({ categories, vendors, canWrite, onChanged }: Pr
                   </p>
                 </div>
                 {canWrite && (
-                  <button type="button" aria-label={`Editar ${v.name}`} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted" onClick={() => setVendorForm({ ...v })}>
+                  <button type="button" aria-label={`Editar ${v.name}`} className="rounded-full p-1.5 text-muted-foreground hover:bg-muted" onClick={() => setVendorForm({ ...v })}>
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
                 )}
@@ -197,11 +202,7 @@ function VendorFields({ value, onChange }: { value: Partial<FinanceVendor> & { n
       </div>
       <div>
         <label className={labelClass} htmlFor="v-kind">Tipo</label>
-        <select id="v-kind" className={fieldClass} value={v.kind ?? "supplier"} onChange={(e) => set({ kind: e.target.value as FinanceVendor["kind"] })}>
-          {Object.entries(VENDOR_KIND_LABELS).map(([k, l]) => (
-            <option key={k} value={k}>{l}</option>
-          ))}
-        </select>
+        <DropdownSelect id="v-kind" tall className="w-full" value={v.kind ?? "supplier"} onChange={(val) => set({ kind: val as FinanceVendor["kind"] })} options={[...Object.entries(VENDOR_KIND_LABELS).map(([value, label]) => ({ value, label }))]} />
       </div>
       <div>
         <label className={labelClass} htmlFor="v-country">País (código)</label>
@@ -209,13 +210,7 @@ function VendorFields({ value, onChange }: { value: Partial<FinanceVendor> & { n
       </div>
       <div>
         <label className={labelClass} htmlFor="v-taxtype">Tipo de documento</label>
-        <select id="v-taxtype" className={fieldClass} value={v.taxIdType ?? ""} onChange={(e) => set({ taxIdType: e.target.value || null })}>
-          <option value="">Sin documento</option>
-          <option value="NIT">NIT</option>
-          <option value="CC">Cédula de ciudadanía</option>
-          <option value="CE">Cédula de extranjería</option>
-          <option value="TAX_ID">Identificación tributaria extranjera</option>
-        </select>
+        <DropdownSelect id="v-taxtype" tall className="w-full" value={v.taxIdType ?? ""} onChange={(val) => set({ taxIdType: val || null })} options={[{ value: "", label: "Sin documento" }, { value: "NIT", label: "NIT" }, { value: "CC", label: "Cédula de ciudadanía" }, { value: "CE", label: "Cédula de extranjería" }, { value: "TAX_ID", label: "Identificación tributaria extranjera" }]} />
       </div>
       <div>
         <label className={labelClass} htmlFor="v-taxid">Número de documento</label>

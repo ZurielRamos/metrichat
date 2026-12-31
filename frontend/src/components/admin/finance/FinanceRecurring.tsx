@@ -1,3 +1,4 @@
+import { DropdownSelect } from "@/components/ui/dropdown-select";
 import { useEffect, useMemo, useState } from "react";
 import { Loader2, Pencil, Play, Plus, Repeat } from "lucide-react";
 import { toast } from "sonner";
@@ -95,7 +96,7 @@ export function FinanceRecurring({ categories, vendors, canWrite }: Props) {
                 <td className={`py-2.5 text-right ${r.kind === "income" ? "text-green-700 dark:text-green-400" : "text-foreground"}`}>{formatMoney(r.amountMinor, r.currency)}</td>
                 <td className="py-2.5 text-right">
                   {canWrite && (
-                    <button type="button" onClick={() => setEditing(r)} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted" aria-label={`Editar ${r.name}`}>
+                    <button type="button" onClick={() => setEditing(r)} className="rounded-full p-1.5 text-muted-foreground hover:bg-muted" aria-label={`Editar ${r.name}`}>
                       <Pencil className="h-4 w-4" />
                     </button>
                   )}
@@ -195,10 +196,7 @@ function RuleForm({ rule, categories, vendors, onClose, onSaved }: { rule: Recur
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className={labelClass} htmlFor="r-kind">Tipo</label>
-          <select id="r-kind" className={fieldClass} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as FinanceKind, categoryId: "" })}>
-            <option value="expense">Egreso</option>
-            <option value="income">Ingreso</option>
-          </select>
+          <DropdownSelect id="r-kind" tall className="w-full" value={f.kind} onChange={(val) => setF({ ...f, kind: val as FinanceKind, categoryId: "" })} options={[{ value: "expense", label: "Egreso" }, { value: "income", label: "Ingreso" }]} />
         </div>
         <div>
           <label className={labelClass} htmlFor="r-cat">Categoría</label>
@@ -206,28 +204,15 @@ function RuleForm({ rule, categories, vendors, onClose, onSaved }: { rule: Recur
         </div>
         <div>
           <label className={labelClass} htmlFor="r-vendor">Proveedor</label>
-          <select id="r-vendor" className={fieldClass} value={f.vendorId} onChange={(e) => set("vendorId", e.target.value)}>
-            <option value="">Sin asignar</option>
-            {vendors.filter((v) => v.isActive || v.id === f.vendorId).map((v) => (
-              <option key={v.id} value={v.id}>{v.name}</option>
-            ))}
-          </select>
+          <DropdownSelect id="r-vendor" tall className="w-full" value={f.vendorId} onChange={(val) => set("vendorId", val)} options={[{ value: "", label: "Sin asignar" }, ...vendors.filter((v) => v.isActive || v.id === f.vendorId).map((v) => ({ value: v.id, label: v.name }))]} />
         </div>
         <div>
           <label className={labelClass} htmlFor="r-freq">Frecuencia</label>
-          <select id="r-freq" className={fieldClass} value={f.frequency} onChange={(e) => set("frequency", e.target.value as RecurringRule["frequency"])}>
-            {Object.entries(FREQUENCY_LABELS).map(([v, l]) => (
-              <option key={v} value={v}>{l}</option>
-            ))}
-          </select>
+          <DropdownSelect id="r-freq" tall className="w-full" value={f.frequency} onChange={(val) => set("frequency", val as RecurringRule["frequency"])} options={[...Object.entries(FREQUENCY_LABELS).map(([value, label]) => ({ value, label }))]} />
         </div>
         <div>
           <label className={labelClass} htmlFor="r-cur">Moneda</label>
-          <select id="r-cur" className={fieldClass} value={f.currency} onChange={(e) => set("currency", e.target.value)}>
-            {CURRENCIES.map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
+          <DropdownSelect id="r-cur" tall className="w-full" value={f.currency} onChange={(val) => set("currency", val)} options={CURRENCIES.map((c) => ({ value: c, label: c }))} />
         </div>
         <div>
           <label className={labelClass} htmlFor="r-amount">Monto</label>

@@ -63,7 +63,7 @@ export function FinanceGateways({ canWrite }: { canWrite: boolean }) {
         description="Revisa que cada venta pagada tenga su ingreso en el libro. Se ejecuta sola cada día a las 5:00 a. m.; también registra los pagos anteriores al módulo."
         action={
           canWrite && (
-            <button type="button" className={btnPrimary} disabled={running || !status?.missing} onClick={() => setConfirm(true)}>
+            <button type="button" className={`${btnPrimary} shrink-0 whitespace-nowrap`} disabled={running || !status?.missing} onClick={() => setConfirm(true)}>
               {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} Registrar pendientes
             </button>
           )

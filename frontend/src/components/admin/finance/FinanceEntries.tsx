@@ -1,3 +1,4 @@
+import { DropdownSelect } from "@/components/ui/dropdown-select";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Ban, CheckCircle2, Download, FileText, Loader2, Paperclip, Plus, RotateCcw, XCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -107,20 +108,11 @@ export function FinanceEntries({ categories, vendors, canWrite }: Props) {
         </div>
         <div>
           <label className={labelClass} htmlFor="f-kind">Tipo</label>
-          <select id="f-kind" className={`${fieldClass} w-36`} value={filters.kind ?? ""} onChange={(e) => setFilter("kind", e.target.value)}>
-            <option value="">Todos</option>
-            <option value="income">Ingresos</option>
-            <option value="expense">Egresos</option>
-          </select>
+          <DropdownSelect id="f-kind" tall className="w-36" value={filters.kind ?? ""} onChange={(val) => setFilter("kind", val)} options={[{ value: "", label: "Todos" }, { value: "income", label: "Ingresos" }, { value: "expense", label: "Egresos" }]} />
         </div>
         <div>
           <label className={labelClass} htmlFor="f-status">Estado</label>
-          <select id="f-status" className={`${fieldClass} w-36`} value={filters.status ?? ""} onChange={(e) => setFilter("status", e.target.value)}>
-            <option value="">Todos</option>
-            {Object.entries(ENTRY_STATUS_LABELS).map(([v, l]) => (
-              <option key={v} value={v}>{l}</option>
-            ))}
-          </select>
+          <DropdownSelect id="f-status" tall className="w-36" value={filters.status ?? ""} onChange={(val) => setFilter("status", val)} options={[{ value: "", label: "Todos" }, ...Object.entries(ENTRY_STATUS_LABELS).map(([value, label]) => ({ value, label }))]} />
         </div>
         <div className="w-56">
           <label className={labelClass} htmlFor="f-cat">Categoría</label>
@@ -128,12 +120,7 @@ export function FinanceEntries({ categories, vendors, canWrite }: Props) {
         </div>
         <div className="w-48">
           <label className={labelClass} htmlFor="f-vendor">Proveedor</label>
-          <select id="f-vendor" className={fieldClass} value={filters.vendorId ?? ""} onChange={(e) => setFilter("vendorId", e.target.value)}>
-            <option value="">Todos</option>
-            {vendors.map((v) => (
-              <option key={v.id} value={v.id}>{v.name}</option>
-            ))}
-          </select>
+          <DropdownSelect id="f-vendor" tall className="w-full" value={filters.vendorId ?? ""} onChange={(val) => setFilter("vendorId", val)} options={[{ value: "", label: "Todos" }, ...vendors.map((v) => ({ value: v.id, label: v.name }))]} />
         </div>
         <div className="min-w-48 flex-1">
           <SearchInput value={search} onChange={setSearch} placeholder="Buscar número, descripción o documento" />
@@ -148,7 +135,7 @@ export function FinanceEntries({ categories, vendors, canWrite }: Props) {
         )}
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-border bg-card">
+      <div className="overflow-x-auto rounded-3xl border border-border bg-card shadow-sm">
         <table className="w-full min-w-[900px] text-sm">
           <thead>
             <tr className="border-b border-border bg-muted/40 text-left text-xs text-muted-foreground">
@@ -280,7 +267,7 @@ export function FinanceEntries({ categories, vendors, canWrite }: Props) {
 
 function IconAction({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" title={label} aria-label={label} onClick={onClick} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+    <button type="button" title={label} aria-label={label} onClick={onClick} className="rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
       {children}
     </button>
   );
@@ -424,7 +411,7 @@ function EntryForm({ open, categories, vendors, onClose, onSaved }: { open: bool
             key={k}
             type="button"
             onClick={() => setF((s) => ({ ...s, kind: k, categoryId: "" }))}
-            className={`rounded-xl border px-4 py-3 text-sm font-semibold ${f.kind === k ? (k === "income" ? "border-green-500 bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-300" : "border-red-500 bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300") : "border-border text-muted-foreground"}`}
+            className={`rounded-2xl border px-4 py-3 text-sm font-semibold ${f.kind === k ? (k === "income" ? "border-green-500 bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-300" : "border-red-500 bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300") : "border-border text-muted-foreground"}`}
           >
             {k === "income" ? "Ingreso" : "Egreso"}
           </button>
@@ -438,20 +425,11 @@ function EntryForm({ open, categories, vendors, onClose, onSaved }: { open: bool
         </div>
         <div>
           <label className={labelClass} htmlFor="e-vendor">{f.kind === "income" ? "Cliente / pagador" : "Proveedor"}</label>
-          <select id="e-vendor" className={fieldClass} value={f.vendorId} onChange={(e) => set("vendorId", e.target.value)}>
-            <option value="">Sin asignar</option>
-            {vendors.filter((v) => v.isActive).map((v) => (
-              <option key={v.id} value={v.id}>{v.name}</option>
-            ))}
-          </select>
+          <DropdownSelect id="e-vendor" tall className="w-full" value={f.vendorId} onChange={(val) => set("vendorId", val)} options={[{ value: "", label: "Sin asignar" }, ...vendors.filter((v) => v.isActive).map((v) => ({ value: v.id, label: v.name }))]} />
         </div>
         <div>
           <label className={labelClass} htmlFor="e-currency">Moneda</label>
-          <select id="e-currency" className={fieldClass} value={f.currency} onChange={(e) => set("currency", e.target.value)}>
-            {CURRENCIES.map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
+          <DropdownSelect id="e-currency" tall className="w-full" value={f.currency} onChange={(val) => set("currency", val)} options={CURRENCIES.map((c) => ({ value: c, label: c }))} />
         </div>
         <div>
           <label className={labelClass} htmlFor="e-amount">Monto total</label>
@@ -468,7 +446,7 @@ function EntryForm({ open, categories, vendors, onClose, onSaved }: { open: bool
       </div>
 
       {f.currency !== "COP" && (
-        <div className="rounded-xl border border-border bg-muted/40 p-3">
+        <div className="rounded-2xl border border-border bg-muted/40 p-3">
           <label className="flex items-center gap-2 text-sm text-foreground">
             <input type="checkbox" checked={f.manualRate} onChange={(e) => set("manualRate", e.target.checked)} />
             Ingresar la tasa de cambio manualmente
@@ -487,10 +465,7 @@ function EntryForm({ open, categories, vendors, onClose, onSaved }: { open: bool
       <div className="grid gap-4 sm:grid-cols-3">
         <div>
           <label className={labelClass} htmlFor="e-status">Estado</label>
-          <select id="e-status" className={fieldClass} value={f.status} onChange={(e) => set("status", e.target.value as "posted" | "pending")}>
-            <option value="posted">{f.kind === "income" ? "Cobrado" : "Pagado"}</option>
-            <option value="pending">{f.kind === "income" ? "Por cobrar" : "Por pagar"}</option>
-          </select>
+          <DropdownSelect id="e-status" tall className="w-full" value={f.status} onChange={(val) => set("status", val as "posted" | "pending")} options={[{ value: "posted", label: f.kind === "income" ? "Cobrado" : "Pagado" }, { value: "pending", label: f.kind === "income" ? "Por cobrar" : "Por pagar" }]} />
         </div>
         <div>
           <label className={labelClass} htmlFor="e-date">Fecha del movimiento</label>
@@ -507,12 +482,7 @@ function EntryForm({ open, categories, vendors, onClose, onSaved }: { open: bool
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className={labelClass} htmlFor="e-doctype">Documento</label>
-          <select id="e-doctype" className={fieldClass} value={f.documentType} onChange={(e) => set("documentType", e.target.value)}>
-            <option value="">Sin documento</option>
-            {Object.entries(DOCUMENT_TYPE_LABELS).map(([v, l]) => (
-              <option key={v} value={v}>{l}</option>
-            ))}
-          </select>
+          <DropdownSelect id="e-doctype" tall className="w-full" value={f.documentType} onChange={(val) => set("documentType", val)} options={[{ value: "", label: "Sin documento" }, ...Object.entries(DOCUMENT_TYPE_LABELS).map(([value, label]) => ({ value, label }))]} />
         </div>
         <div>
           <label className={labelClass} htmlFor="e-docnum">Número de documento</label>
