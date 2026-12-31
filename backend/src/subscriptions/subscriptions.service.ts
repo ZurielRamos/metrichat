@@ -344,12 +344,8 @@ export class SubscriptionsService implements OnModuleInit {
     const tenant = await this.tenants.findOne({ where: { id: tenantId } });
     if (!tenant) throw new NotFoundException('Cuenta no encontrada');
     const q = await this.quote(input);
-    const members = await this.countMembers(tenantId);
-    if (members > q.plan.maxUsers + q.purchase.extraUsers) {
-      throw new BadRequestException(
-        `Tu cuenta tiene ${members} usuarios y este plan con ${q.purchase.extraUsers} adicionales permite ${q.plan.maxUsers + q.purchase.extraUsers}. Agrega usuarios adicionales o elige otro plan.`,
-      );
-    }
+    // Si la cuenta ya tiene más usuarios que los del plan, igual puede comprarlo: conserva a todos
+    // sus miembros y solo no puede invitar más hasta agregar usuarios adicionales.
     const base = String(this.config.get('FRONTEND_URL', 'http://localhost:5173')).replace(/\/+$/, '');
     const apiBase = String(this.config.get('PUBLIC_API_URL', `${base}/api`)).replace(/\/+$/, '');
     return { tenant, q, base, notificationUrl: apiBase.startsWith('https://') ? `${apiBase}/payments/mercadopago/webhook` : null };

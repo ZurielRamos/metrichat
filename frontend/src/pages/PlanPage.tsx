@@ -473,6 +473,12 @@ export function PlanPage() {
                 <p className="mt-1 text-xs text-muted-foreground">
                   Total: {plan.maxUsers + (extraUsers ?? 0)} usuarios · {formatUsd(plan.extraUserPriceUsd)} al mes por cada adicional
                 </p>
+                {history && history.members > plan.maxUsers + (extraUsers ?? 0) && (
+                  <p className="mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs text-foreground">
+                    Tu cuenta tiene {history.members} usuarios. Con este plan los conservas a todos, pero no podrás invitar a nadie más hasta
+                    agregar usuarios adicionales ({history.members - plan.maxUsers - (extraUsers ?? 0)} para quedar al día).
+                  </p>
+                )}
               </div>
               <div className="rounded-xl bg-muted/60 p-4 text-sm">
                 <p className="flex justify-between">

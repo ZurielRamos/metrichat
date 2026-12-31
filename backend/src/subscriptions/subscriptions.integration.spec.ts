@@ -162,11 +162,15 @@ suite('Planes pagados (PostgreSQL real)', () => {
     await expect(svc.processPayment('2', other.id)).rejects.toThrow(/no encontrado/);
   });
 
-  it('no deja comprar un plan con menos usuarios de los que ya tiene la cuenta', async () => {
-    const t = await trialAccount(3);
+  it('una cuenta con más usuarios que los del plan puede comprarlo y conserva a todos sus miembros', async () => {
+    const t = await trialAccount(4);
     const basico = await plan('basico'); // 2 usuarios
-    await expect(svc.startCheckout(t.id, { planId: basico.id, period: 'monthly', extraUsers: 0 }, { id: UID })).rejects.toThrow(/tiene 3 usuarios/);
-    await expect(svc.startCheckout(t.id, { planId: basico.id, period: 'monthly', extraUsers: 1 }, { id: UID })).resolves.toBeTruthy();
+    const out = await svc.startCheckout(t.id, { planId: basico.id, period: 'monthly', extraUsers: 0 }, { id: UID });
+    expect(out.checkoutUrl).toBeTruthy();
+    mp.getPayment.mockResolvedValue({ id: '555', status: 'approved', statusDetail: '', externalReference: out.subscriptionId, amount: out.amountCop, currency: 'COP' });
+    expect(await svc.processPayment('555')).toMatchObject({ status: 'active' });
+    expect((await tenantRow(t.id)).maxAgents).toBe(2);
+    expect(await ds.getRepository(UserTenant).count({ where: { tenantId: t.id, status: 'active' } })).toBe(4);
   });
 
   it('renovar el mismo plan suma el período al final; cambiar de plan empieza ya', async () => {
