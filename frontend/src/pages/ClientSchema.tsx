@@ -3,7 +3,8 @@ import { NumberField } from "@/components/ui/number-field";
 import { useParams, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Plus, Trash2, X, Lock, ChevronDown, Settings2, Zap, ArrowLeft, Loader2 } from "lucide-react";
-import { HEADER_BG } from "@/lib/backgrounds";
+import { ConfirmModal } from "@/components/ConfirmModal";
+import { groupIcon, groupLabel, sortGroupKeys } from "@/lib/field-groups";
 import { useAuth } from "@/context/AuthContext";
 import {
   getCustomFields,
@@ -74,7 +75,7 @@ function GlassModal({ open, onClose, children, wide }: { open: boolean; onClose:
 // === Toggle Component ===
 function Toggle({ value, onChange, label }: { value: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
-    <div className="flex items-center justify-between">
+    <div className="flex items-center justify-between gap-3">
       <span className="text-sm text-foreground">{label}</span>
       <button
         type="button"
@@ -794,6 +795,7 @@ export function ClientSchema() {
     } catch {} finally { setSaving(false); }
   };
 
+  const [fieldToDelete, setFieldToDelete] = useState<CustomField | null>(null);
   const handleDelete = async (id: string) => {
     try { await deleteCustomField(id); setAllFields((prev) => prev.filter((f) => f.id !== id)); } catch {}
   };
@@ -802,137 +804,159 @@ export function ClientSchema() {
   const renderFieldCard = (field: CustomField, isSystem: boolean) => (
     <div
       key={field.id}
-      className={`flex flex-col p-4 rounded-xl border hover:shadow-sm transition-all group cursor-pointer ${isSystem ? "bg-muted/60 border-border hover:bg-muted" : "bg-emerald-50/30 dark:bg-emerald-500/5 border-emerald-100/60 dark:border-emerald-500/20 hover:border-emerald-200"}`}
+      className={`group flex cursor-pointer flex-col rounded-2xl border p-4 transition-all hover:-translate-y-0.5 hover:shadow-lg ${
+        isSystem
+          ? "border-border bg-card hover:border-brand-300"
+          : "border-accent-200 bg-accent-50/50 hover:border-accent-400 dark:border-accent-500/25 dark:bg-accent-500/5"
+      }`}
       onClick={() => openEditModal(field)}
     >
-      <div className="flex items-center justify-between">
-        <span className="text-sm font-semibold text-foreground">{field.fieldLabel}</span>
-        <div className="flex items-center gap-1">
+      <div className="flex items-start justify-between gap-2">
+        <span className="min-w-0 break-words text-sm font-bold text-foreground">{field.fieldLabel}</span>
+        <div className="flex shrink-0 items-center gap-0.5">
           {!isSystem && (
-            <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 font-medium">Custom</span>
+            <span className="rounded-full bg-accent-400 px-2 py-0.5 text-[10px] font-extrabold text-brand-900">Personalizado</span>
           )}
-          <button className="opacity-0 group-hover:opacity-100 p-1 rounded-md hover:bg-card text-muted-foreground hover:text-brand-600 transition-all">
+          <button
+            type="button"
+            title="Configurar campo"
+            className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground opacity-0 transition-all hover:bg-muted hover:text-brand-600 group-hover:opacity-100"
+          >
             <Settings2 className="h-3.5 w-3.5" />
           </button>
           {!isSystem && (
             <button
-              onClick={(e) => { e.stopPropagation(); handleDelete(field.id); }}
-              className="opacity-0 group-hover:opacity-100 p-1 rounded-md hover:bg-red-50 dark:hover:bg-red-500/10 text-muted-foreground hover:text-red-500 transition-all"
+              type="button"
+              title="Eliminar campo"
+              onClick={(e) => { e.stopPropagation(); setFieldToDelete(field); }}
+              className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground opacity-0 transition-all hover:bg-red-50 hover:text-red-500 group-hover:opacity-100 dark:hover:bg-red-500/10"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
           )}
         </div>
       </div>
-      <span className="text-xs text-muted-foreground mt-1 font-mono">{field.fieldKey}</span>
-      <div className="flex items-center gap-2 mt-2 flex-wrap">
-        <span className="text-[11px] px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium">
+      <span className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground" title={field.fieldKey}>{field.fieldKey}</span>
+      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-semibold text-brand-700 dark:bg-brand-700/40 dark:text-brand-100">
           {FIELD_TYPES.find((t) => t.value === field.fieldType)?.label || field.fieldType}
         </span>
         {field.isRequired && (
-          <span className="text-[11px] px-2 py-0.5 rounded-full bg-red-50 text-red-600 font-medium">Requerido</span>
+          <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-[11px] font-semibold text-red-600 dark:bg-red-500/15 dark:text-red-300">Requerido</span>
         )}
         {field.isUnique && (
-          <span className="text-[11px] px-2 py-0.5 rounded-full bg-purple-50 text-purple-600 font-medium">Único</span>
+          <span className="rounded-full bg-purple-50 px-2.5 py-0.5 text-[11px] font-semibold text-purple-600 dark:bg-purple-500/15 dark:text-purple-300">Único</span>
         )}
       </div>
       {field.fieldType === "select" && field.options && field.options.length > 0 && (
-        <div className="mt-2 flex items-center gap-1 flex-wrap">
+        <div className="mt-2 flex flex-wrap items-center gap-1">
           {field.options.slice(0, 4).map((opt) => (
-            <span key={opt} className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{opt}</span>
+            <span key={opt} className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">{opt}</span>
           ))}
-          {field.options.length > 4 && (
-            <span className="text-[10px] text-muted-foreground">+{field.options.length - 4}</span>
-          )}
+          {field.options.length > 4 && <span className="text-[10px] text-muted-foreground">+{field.options.length - 4}</span>}
         </div>
       )}
       {field.defaultValue && (
-        <span className="text-[11px] text-muted-foreground mt-1.5">Default: {field.defaultValue}</span>
+        <span className="mt-2 text-[11px] text-muted-foreground">
+          Por defecto: <strong className="font-semibold text-foreground">{field.defaultValue}</strong>
+        </span>
       )}
     </div>
   );
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      {/* Hero */}
-      <div className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl" style={{ backgroundImage: HEADER_BG, backgroundSize: "cover", backgroundPosition: "center" }}>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => navigate(`/${slug}/clients`)}
-              className="h-8 w-8 rounded-lg flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 transition-colors"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </button>
-            <div>
-              <h1 className="text-xl font-bold text-white">Esquema de Contactos</h1>
-              <p className="text-brand-300 mt-0.5 text-sm">Gestiona los campos de información de tus contactos</p>
-            </div>
+      {/* Encabezado */}
+      <div className="shrink-0 px-1 pt-4 pb-5">
+        <button
+          type="button"
+          onClick={() => navigate(`/${slug}/clients`)}
+          className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" /> Volver a contactos
+        </button>
+        <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-extrabold tracking-tight text-foreground">Esquema de contactos</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {loading ? "Cargando campos..." : `${allFields.length} campos en ${new Set(allFields.map((f) => f.fieldGroup || "general")).size} grupos. Haz clic en un campo para configurarlo.`}
+            </p>
           </div>
-          <button
-            onClick={() => setShowCreateModal(true)}
-            className="relative flex items-center gap-1.5 px-4 py-2 rounded-lg text-white text-sm font-medium transition-all overflow-hidden bg-white/15 hover:bg-white/25 border border-white/20"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Agregar campo</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="flex items-center gap-3 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full border border-border bg-card" /> Del sistema</span>
+              <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-accent-400" /> Personalizado</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowCreateModal(true)}
+              className="inline-flex items-center gap-2 rounded-full bg-accent-400 px-5 py-2.5 text-sm font-bold text-brand-900 shadow-lg shadow-accent-500/30 transition hover:-translate-y-0.5 hover:bg-accent-300"
+            >
+              <Plus className="h-4 w-4" /> Agregar campo
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Content - All fields unified in one card */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.1, ease: "easeOut" }} className="flex-1 min-h-0 overflow-auto py-6">
-        <div className="bg-card rounded-xl border border-border p-5">
-          <div className="flex items-center gap-2 mb-5">
-            <h2 className="text-base font-semibold text-foreground">Campos del esquema</h2>
-            <span className="text-xs text-muted-foreground">{allFields.length} campos · Click para editar</span>
+      {/* Grupos de campos */}
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.1, ease: "easeOut" }} className="min-h-0 flex-1 space-y-6 overflow-auto px-1 pb-10">
+        {loading ? (
+          <div className="flex h-48 items-center justify-center">
+            <Loader2 className="h-6 w-6 animate-spin text-brand-500" />
           </div>
-          {loading ? (
-            <p className="text-sm text-muted-foreground">Cargando...</p>
-          ) : (() => {
-            // Merge all fields, group by fieldGroup
-            const allUniqueFields = [...systemFields, ...customFields];
-            const grouped: Record<string, CustomField[]> = {};
-            for (const f of allUniqueFields) {
-              const g = (f as any).fieldGroup || "general";
-              if (!grouped[g]) grouped[g] = [];
-              grouped[g].push(f);
-            }
-            // Sort groups: known ones first, then alphabetical
-            const KNOWN_ORDER = ["identificacion", "contacto", "demografia", "ubicacion", "segmentacion", "consentimiento", "actividad"];
-            const groupKeys = Object.keys(grouped).sort((a, b) => {
-              const ia = KNOWN_ORDER.indexOf(a);
-              const ib = KNOWN_ORDER.indexOf(b);
-              if (ia !== -1 && ib !== -1) return ia - ib;
-              if (ia !== -1) return -1;
-              if (ib !== -1) return 1;
-              if (a === "general") return 1;
-              if (b === "general") return -1;
-              return a.localeCompare(b);
-            });
-
-            return groupKeys.map((g) => (
-              <div key={g} className="mb-5 last:mb-0">
-                <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2.5 px-1">{g}</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        ) : (() => {
+          const grouped: Record<string, CustomField[]> = {};
+          for (const f of [...systemFields, ...customFields]) {
+            const g = f.fieldGroup || "general";
+            (grouped[g] ??= []).push(f);
+          }
+          return sortGroupKeys(Object.keys(grouped)).map((g) => {
+            const Icon = groupIcon(g);
+            const custom = grouped[g].filter((f) => !(f.isSystem || SYSTEM_FIELD_KEYS.includes(f.fieldKey))).length;
+            return (
+              <section key={g} className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+                <div className="mb-5 flex flex-wrap items-center gap-2.5">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400">
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  <h2 className="text-base font-extrabold text-foreground">{groupLabel(g)}</h2>
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold text-muted-foreground">{grouped[g].length}</span>
+                  {custom > 0 && <span className="text-xs text-muted-foreground">· {custom} personalizado{custom === 1 ? "" : "s"}</span>}
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
                   {grouped[g].map((f) => renderFieldCard(f, f.isSystem || SYSTEM_FIELD_KEYS.includes(f.fieldKey)))}
                 </div>
-              </div>
-            ));
-          })()}
-        </div>
+              </section>
+            );
+          });
+        })()}
       </motion.div>
+
+      <ConfirmModal
+        open={fieldToDelete !== null}
+        onClose={() => setFieldToDelete(null)}
+        onConfirm={async () => {
+          if (!fieldToDelete) return;
+          await handleDelete(fieldToDelete.id);
+          setFieldToDelete(null);
+        }}
+        title="Eliminar campo"
+        description={`Se eliminará el campo "${fieldToDelete?.fieldLabel ?? ""}" del esquema. Esta acción no se puede deshacer.`}
+        confirmLabel="Eliminar campo"
+        variant="danger"
+      />
 
       {/* === EDIT FIELD MODAL (unified) === */}
       <GlassModal wide={editField?.fieldType === "computed"} open={!!editField} onClose={() => setEditField(null)}>
         <div className="p-6 max-h-[80vh] overflow-y-auto">
           <div className="flex items-center justify-between mb-5">
             <div>
-              <h3 className="text-lg font-semibold text-foreground">Configurar campo</h3>
+              <h3 className="text-lg font-extrabold text-foreground tracking-tight">Configurar campo</h3>
               <p className="text-xs text-muted-foreground mt-0.5">
                 Modifica las propiedades de <span className="font-mono text-muted-foreground">{editField?.fieldKey}</span>
               </p>
             </div>
-            <button onClick={() => setEditField(null)} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground"><X className="h-5 w-5" /></button>
+            <button onClick={() => setEditField(null)} className="p-1.5 rounded-full hover:bg-muted text-muted-foreground"><X className="h-5 w-5" /></button>
           </div>
 
           <div className="space-y-4">
@@ -944,7 +968,7 @@ export function ClientSchema() {
                 type="text"
                 value={editForm.fieldLabel}
                 onChange={(e) => setEditForm((f) => ({ ...f, fieldLabel: e.target.value }))}
-                className="w-full px-4 py-2.5 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
               />
               <p className="text-xs text-muted-foreground mt-1">API: <span className="font-mono text-muted-foreground">{editField?.fieldKey}</span> · Tipo: <span className="text-brand-600 dark:text-brand-300">{FIELD_TYPES.find((t) => t.value === editField?.fieldType)?.label}</span></p>
             </div>
@@ -985,7 +1009,7 @@ export function ClientSchema() {
                   value={editForm.defaultValue}
                   onChange={(e) => setEditForm((f) => ({ ...f, defaultValue: e.target.value }))}
                   placeholder="Dejar vacío si no aplica"
-                  className="w-full px-4 py-2.5 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                  className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                 />
               )}
             </div>
@@ -997,7 +1021,7 @@ export function ClientSchema() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Longitud máxima</label>
-                    <NumberField decimals={0} min={0} value={editForm.validations.maxLength || null} onChange={(v) => setEditForm((f) => ({ ...f, validations: { ...f.validations, maxLength: v ?? undefined } }))} placeholder="Sin límite" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
+                    <NumberField decimals={0} min={0} value={editForm.validations.maxLength || null} onChange={(v) => setEditForm((f) => ({ ...f, validations: { ...f.validations, maxLength: v ?? undefined } }))} placeholder="Sin límite" className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
                   </div>
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Patrón (regex)</label>
@@ -1006,7 +1030,7 @@ export function ClientSchema() {
                       value={editForm.validations.pattern || ""}
                       onChange={(e) => setEditForm((f) => ({ ...f, validations: { ...f.validations, pattern: e.target.value || undefined } }))}
                       placeholder="Ej: ^[A-Z].*"
-                      className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent font-mono"
+                      className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent font-mono"
                     />
                   </div>
                 </div>
@@ -1017,7 +1041,7 @@ export function ClientSchema() {
                     value={editForm.validations.placeholder || ""}
                     onChange={(e) => setEditForm((f) => ({ ...f, validations: { ...f.validations, placeholder: e.target.value || undefined } }))}
                     placeholder="Texto de ayuda en el campo"
-                    className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                    className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                   />
                 </div>
               </div>
@@ -1029,15 +1053,15 @@ export function ClientSchema() {
                 <div className="grid grid-cols-3 gap-3">
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Mínimo</label>
-                    <NumberField decimals={4} value={editForm.validations.min ?? null} onChange={(v) => setEditForm((f) => ({ ...f, validations: { ...f.validations, min: v ?? undefined } }))} placeholder="—" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
+                    <NumberField decimals={4} value={editForm.validations.min ?? null} onChange={(v) => setEditForm((f) => ({ ...f, validations: { ...f.validations, min: v ?? undefined } }))} placeholder="—" className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
                   </div>
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Máximo</label>
-                    <NumberField decimals={4} value={editForm.validations.max ?? null} onChange={(v) => setEditForm((f) => ({ ...f, validations: { ...f.validations, max: v ?? undefined } }))} placeholder="—" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
+                    <NumberField decimals={4} value={editForm.validations.max ?? null} onChange={(v) => setEditForm((f) => ({ ...f, validations: { ...f.validations, max: v ?? undefined } }))} placeholder="—" className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
                   </div>
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Decimales</label>
-                    <NumberField decimals={0} min={0} value={editForm.validations.decimals ?? null} onChange={(v) => setEditForm((f) => ({ ...f, validations: { ...f.validations, decimals: v ?? undefined } }))} placeholder="0" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
+                    <NumberField decimals={0} min={0} value={editForm.validations.decimals ?? null} onChange={(v) => setEditForm((f) => ({ ...f, validations: { ...f.validations, decimals: v ?? undefined } }))} placeholder="0" className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
                   </div>
                 </div>
               </div>
@@ -1053,7 +1077,7 @@ export function ClientSchema() {
                       type="date"
                       value={editForm.validations.minDate || ""}
                       onChange={(e) => setEditForm((f) => ({ ...f, validations: { ...f.validations, minDate: e.target.value || undefined } }))}
-                      className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                      className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                     />
                   </div>
                   <div>
@@ -1062,7 +1086,7 @@ export function ClientSchema() {
                       type="date"
                       value={editForm.validations.maxDate || ""}
                       onChange={(e) => setEditForm((f) => ({ ...f, validations: { ...f.validations, maxDate: e.target.value || undefined } }))}
-                      className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                      className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                     />
                   </div>
                 </div>
@@ -1091,7 +1115,7 @@ export function ClientSchema() {
                       value={editForm.validations.trueLabel || ""}
                       onChange={(e) => setEditForm((f) => ({ ...f, validations: { ...f.validations, trueLabel: e.target.value || undefined } }))}
                       placeholder="Sí"
-                      className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                      className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                     />
                   </div>
                   <div>
@@ -1101,7 +1125,7 @@ export function ClientSchema() {
                       value={editForm.validations.falseLabel || ""}
                       onChange={(e) => setEditForm((f) => ({ ...f, validations: { ...f.validations, falseLabel: e.target.value || undefined } }))}
                       placeholder="No"
-                      className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                      className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                     />
                   </div>
                 </div>
@@ -1125,7 +1149,7 @@ export function ClientSchema() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Máximo de elementos</label>
-                    <NumberField decimals={0} min={1} value={editForm.validations.maxItems || null} onChange={(v) => setEditForm((f) => ({ ...f, validations: { ...f.validations, maxItems: v ?? undefined } }))} placeholder="Sin límite" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
+                    <NumberField decimals={0} min={1} value={editForm.validations.maxItems || null} onChange={(v) => setEditForm((f) => ({ ...f, validations: { ...f.validations, maxItems: v ?? undefined } }))} placeholder="Sin límite" className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
                   </div>
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Separador</label>
@@ -1134,7 +1158,7 @@ export function ClientSchema() {
                       value={editForm.validations.separator || ""}
                       onChange={(e) => setEditForm((f) => ({ ...f, validations: { ...f.validations, separator: e.target.value || undefined } }))}
                       placeholder=","
-                      className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                      className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                     />
                   </div>
                 </div>
@@ -1164,7 +1188,7 @@ export function ClientSchema() {
                   type="button"
                   onClick={() => setShowGenerateConfirm(true)}
                   disabled={generating}
-                  className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-purple-700 rounded-lg hover:bg-purple-50 transition-colors border border-purple-200 disabled:opacity-50"
+                  className="flex items-center gap-1.5 px-5 py-2.5 text-sm font-semibold text-purple-700 rounded-full hover:bg-purple-50 transition-colors border border-purple-200 disabled:opacity-50"
                 >
                   {generating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Zap className="h-3.5 w-3.5" />}
                   {generating ? "Generando..." : "Generar valores"}
@@ -1177,13 +1201,13 @@ export function ClientSchema() {
               )}
             </div>
             <div className="flex gap-3">
-              <button onClick={() => setEditField(null)} className="px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition-colors">Cancelar</button>
+              <button onClick={() => setEditField(null)} className="px-5 py-2.5 text-sm font-semibold text-muted-foreground hover:text-foreground rounded-full hover:bg-muted transition-colors">Cancelar</button>
               <button
                 onClick={handleSaveEdit}
                 disabled={saving || !editForm.fieldLabel.trim()}
-                className="relative px-5 py-2.5 rounded-lg text-white font-medium text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden bg-brand-800 hover:bg-brand-700 shadow-lg border border-white/10"
+                className="relative px-5 py-2.5 rounded-full text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden shadow-lg border border-white/10 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-accent-500/30"
               >
-                <span className="absolute inset-0 rounded-lg bg-gradient-to-br from-white/20 via-white/5 to-transparent pointer-events-none" />
+                <span className="absolute inset-0 rounded-full bg-gradient-to-br from-white/20 via-white/5 to-transparent pointer-events-none" />
                 <span className="relative">{saving ? "Guardando..." : "Guardar cambios"}</span>
               </button>
             </div>
@@ -1196,10 +1220,10 @@ export function ClientSchema() {
         <div className="p-6">
           <div className="flex items-center justify-between mb-5">
             <div>
-              <h3 className="text-lg font-semibold text-foreground">Nuevo campo</h3>
+              <h3 className="text-lg font-extrabold text-foreground tracking-tight">Nuevo campo</h3>
               <p className="text-xs text-muted-foreground mt-0.5">Agrega un campo personalizado al esquema de contactos</p>
             </div>
-            <button onClick={() => { setShowCreateModal(false); setFieldTypeOpen(false); }} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground"><X className="h-5 w-5" /></button>
+            <button onClick={() => { setShowCreateModal(false); setFieldTypeOpen(false); }} className="p-1.5 rounded-full hover:bg-muted text-muted-foreground"><X className="h-5 w-5" /></button>
           </div>
 
           <div className="space-y-4">
@@ -1213,7 +1237,7 @@ export function ClientSchema() {
                   value={createForm.fieldLabel}
                   onChange={(e) => setCreateForm((f) => ({ ...f, fieldLabel: e.target.value }))}
                   placeholder="Ej: Empresa, Cargo..."
-                  className="w-full px-4 py-2.5 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                  className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                 />
                 {createForm.fieldLabel && (
                   <p className="text-xs text-muted-foreground mt-1">Key: <span className="font-mono text-muted-foreground">{slugify(createForm.fieldLabel)}</span></p>
@@ -1266,7 +1290,7 @@ export function ClientSchema() {
                   onChange={(v) => setCreateForm((f) => ({ ...f, defaultValue: v }))}
                 />
               ) : (
-                <input type="text" value={createForm.defaultValue} onChange={(e) => setCreateForm((f) => ({ ...f, defaultValue: e.target.value }))} placeholder="Opcional" className="w-full px-4 py-2.5 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
+                <input type="text" value={createForm.defaultValue} onChange={(e) => setCreateForm((f) => ({ ...f, defaultValue: e.target.value }))} placeholder="Opcional" className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
               )}
             </div>
 
@@ -1277,11 +1301,11 @@ export function ClientSchema() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Longitud máxima</label>
-                    <NumberField decimals={0} min={0} value={createForm.validations.maxLength || null} onChange={(v) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, maxLength: v ?? undefined } }))} placeholder="Sin límite" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
+                    <NumberField decimals={0} min={0} value={createForm.validations.maxLength || null} onChange={(v) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, maxLength: v ?? undefined } }))} placeholder="Sin límite" className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
                   </div>
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Placeholder</label>
-                    <input type="text" value={createForm.validations.placeholder || ""} onChange={(e) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, placeholder: e.target.value || undefined } }))} placeholder="Texto de ayuda" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
+                    <input type="text" value={createForm.validations.placeholder || ""} onChange={(e) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, placeholder: e.target.value || undefined } }))} placeholder="Texto de ayuda" className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
                   </div>
                 </div>
               </div>
@@ -1293,15 +1317,15 @@ export function ClientSchema() {
                 <div className="grid grid-cols-3 gap-3">
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Mínimo</label>
-                    <NumberField decimals={4} value={createForm.validations.min ?? null} onChange={(v) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, min: v ?? undefined } }))} placeholder="—" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
+                    <NumberField decimals={4} value={createForm.validations.min ?? null} onChange={(v) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, min: v ?? undefined } }))} placeholder="—" className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
                   </div>
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Máximo</label>
-                    <NumberField decimals={4} value={createForm.validations.max ?? null} onChange={(v) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, max: v ?? undefined } }))} placeholder="—" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
+                    <NumberField decimals={4} value={createForm.validations.max ?? null} onChange={(v) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, max: v ?? undefined } }))} placeholder="—" className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
                   </div>
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Decimales</label>
-                    <NumberField decimals={0} min={0} value={createForm.validations.decimals ?? null} onChange={(v) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, decimals: v ?? undefined } }))} placeholder="0" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
+                    <NumberField decimals={0} min={0} value={createForm.validations.decimals ?? null} onChange={(v) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, decimals: v ?? undefined } }))} placeholder="0" className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
                   </div>
                 </div>
               </div>
@@ -1313,11 +1337,11 @@ export function ClientSchema() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Fecha mínima</label>
-                    <input type="date" value={createForm.validations.minDate || ""} onChange={(e) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, minDate: e.target.value || undefined } }))} className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
+                    <input type="date" value={createForm.validations.minDate || ""} onChange={(e) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, minDate: e.target.value || undefined } }))} className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
                   </div>
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Fecha máxima</label>
-                    <input type="date" value={createForm.validations.maxDate || ""} onChange={(e) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, maxDate: e.target.value || undefined } }))} className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
+                    <input type="date" value={createForm.validations.maxDate || ""} onChange={(e) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, maxDate: e.target.value || undefined } }))} className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
                   </div>
                 </div>
               </div>
@@ -1336,11 +1360,11 @@ export function ClientSchema() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Etiqueta para Sí</label>
-                    <input type="text" value={createForm.validations.trueLabel || ""} onChange={(e) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, trueLabel: e.target.value || undefined } }))} placeholder="Sí" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
+                    <input type="text" value={createForm.validations.trueLabel || ""} onChange={(e) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, trueLabel: e.target.value || undefined } }))} placeholder="Sí" className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
                   </div>
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Etiqueta para No</label>
-                    <input type="text" value={createForm.validations.falseLabel || ""} onChange={(e) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, falseLabel: e.target.value || undefined } }))} placeholder="No" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
+                    <input type="text" value={createForm.validations.falseLabel || ""} onChange={(e) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, falseLabel: e.target.value || undefined } }))} placeholder="No" className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
                   </div>
                 </div>
               </div>
@@ -1359,11 +1383,11 @@ export function ClientSchema() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Máximo de elementos</label>
-                    <NumberField decimals={0} min={1} value={createForm.validations.maxItems || null} onChange={(v) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, maxItems: v ?? undefined } }))} placeholder="Sin límite" className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
+                    <NumberField decimals={0} min={1} value={createForm.validations.maxItems || null} onChange={(v) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, maxItems: v ?? undefined } }))} placeholder="Sin límite" className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
                   </div>
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Separador</label>
-                    <input type="text" value={createForm.validations.separator || ""} onChange={(e) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, separator: e.target.value || undefined } }))} placeholder="," className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
+                    <input type="text" value={createForm.validations.separator || ""} onChange={(e) => setCreateForm((f) => ({ ...f, validations: { ...f.validations, separator: e.target.value || undefined } }))} placeholder="," className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" />
                   </div>
                 </div>
               </div>
@@ -1386,12 +1410,12 @@ export function ClientSchema() {
 
           {/* Actions */}
           <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-border">
-            <button onClick={() => { setShowCreateModal(false); setFieldTypeOpen(false); }} className="px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition-colors">Cancelar</button>
+            <button onClick={() => { setShowCreateModal(false); setFieldTypeOpen(false); }} className="px-5 py-2.5 text-sm font-semibold text-muted-foreground hover:text-foreground rounded-full hover:bg-muted transition-colors">Cancelar</button>
             {createForm.fieldType === "computed" && (
               <button
                 onClick={() => handleCreate(true)}
                 disabled={!createForm.fieldLabel.trim() || saving}
-                className="flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium text-purple-700 rounded-lg hover:bg-purple-50 transition-colors border border-purple-200 disabled:opacity-50"
+                className="flex items-center gap-1.5 px-5 py-2.5 text-sm font-semibold text-purple-700 rounded-full hover:bg-purple-50 transition-colors border border-purple-200 disabled:opacity-50"
               >
                 <Zap className="h-3.5 w-3.5" />
                 Crear y generar
@@ -1400,9 +1424,9 @@ export function ClientSchema() {
             <button
               onClick={() => handleCreate(false)}
               disabled={!createForm.fieldLabel.trim() || saving}
-              className="relative px-5 py-2.5 rounded-lg text-white font-medium text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden bg-brand-800 hover:bg-brand-700 shadow-lg border border-white/10"
+              className="relative px-5 py-2.5 rounded-full text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden shadow-lg border border-white/10 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-accent-500/30"
             >
-              <span className="absolute inset-0 rounded-lg bg-gradient-to-br from-white/20 via-white/5 to-transparent pointer-events-none" />
+              <span className="absolute inset-0 rounded-full bg-gradient-to-br from-white/20 via-white/5 to-transparent pointer-events-none" />
               <span className="relative">{saving ? "Creando..." : "Crear campo"}</span>
             </button>
           </div>
@@ -1417,7 +1441,7 @@ export function ClientSchema() {
               <Zap className="h-5 w-5 text-purple-600" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-foreground">Generar valores</h3>
+              <h3 className="text-lg font-extrabold text-foreground tracking-tight">Generar valores</h3>
               <p className="text-xs text-muted-foreground mt-0.5">Esta acción recalculará el campo para todos los contactos existentes</p>
             </div>
           </div>
@@ -1427,7 +1451,7 @@ export function ClientSchema() {
           <div className="flex justify-end gap-3">
             <button
               onClick={() => setShowGenerateConfirm(false)}
-              className="px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition-colors"
+              className="px-5 py-2.5 text-sm font-semibold text-muted-foreground hover:text-foreground rounded-full hover:bg-muted transition-colors"
             >
               Cancelar
             </button>
@@ -1446,7 +1470,7 @@ export function ClientSchema() {
                   setGenerating(false);
                 }
               }}
-              className="flex items-center gap-1.5 px-5 py-2 text-sm font-medium text-white rounded-lg bg-purple-600 hover:bg-purple-700 transition-colors"
+              className="flex items-center gap-1.5 px-5 py-2.5 text-sm font-semibold text-white rounded-full bg-purple-600 hover:bg-purple-700 transition-colors"
             >
               <Zap className="h-3.5 w-3.5" />
               Generar ahora
