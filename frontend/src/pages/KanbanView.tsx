@@ -548,7 +548,7 @@ function KanbanColumn({
         setHandleActive(false);
         onColumnDragEnd();
       }}
-      className={`relative flex flex-col w-[290px] shrink-0 rounded-3xl border transition-all ${isColumnDragging ? "opacity-40" : ""} ${isColumnDragOver ? "border-accent-400 ring-2 ring-accent-400/40" : isDragOver ? "border-accent-300 bg-accent-50/60 dark:bg-accent-500/10" : "border-border bg-muted/40"}`}
+      className={`relative flex flex-col w-[290px] shrink-0 rounded-3xl border transition-all ${isColumnDragging ? "opacity-40" : ""} ${isColumnDragOver ? "border-accent-400 ring-2 ring-accent-400/40" : isDragOver ? "border-accent-300 bg-accent-50/60 dark:bg-accent-500/10" : "border-brand-100 bg-brand-50/80 shadow-sm dark:border-white/10 dark:bg-white/[0.04]"}`}
       onDragOver={onAreaDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}

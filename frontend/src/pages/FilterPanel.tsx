@@ -1,6 +1,6 @@
 import { NumberTextField } from "@/components/ui/number-field";
 import { useState, useEffect, useRef } from "react";
-import { X, Plus, Trash2, Filter } from "lucide-react";
+import { X, Plus, Trash2, Filter, ChevronDown } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import type { CustomField } from "@/services/api";
 
@@ -89,31 +89,42 @@ export function FilterPanel({ open, onClose, filters, onChange, fields }: Filter
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -8 }}
         transition={{ duration: 0.2 }}
-        className="border-b border-border bg-card"
+        className="mb-4 shrink-0 rounded-3xl border border-border bg-card shadow-sm"
       >
-        <div className="px-4 py-3">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <Filter className="h-3.5 w-3.5 text-muted-foreground" />
-              <span className="text-xs font-semibold text-foreground">Filtros avanzados</span>
+        <div className="p-5">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400">
+                <Filter className="h-4 w-4" />
+              </span>
+              <span className="text-base font-extrabold text-foreground">Filtros avanzados</span>
               {filters.length > 0 && (
-                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium">{filters.length}</span>
+                <span className="rounded-full bg-brand-600 px-2 py-0.5 text-[11px] font-bold text-white">{filters.length}</span>
               )}
             </div>
             <div className="flex items-center gap-2">
               {filters.length > 0 && (
-                <button onClick={clearAll} className="text-xs text-red-500 hover:text-red-600 font-medium">
+                <button
+                  type="button"
+                  onClick={clearAll}
+                  className="rounded-full border border-red-200 px-3 py-1 text-xs font-bold text-red-600 transition-colors hover:bg-red-50 dark:border-red-500/30 dark:text-red-400 dark:hover:bg-red-500/10"
+                >
                   Limpiar todo
                 </button>
               )}
-              <button onClick={onClose} className="h-6 w-6 rounded flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted">
-                <X className="h-3.5 w-3.5" />
+              <button
+                type="button"
+                onClick={onClose}
+                title="Cerrar filtros"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <X className="h-4 w-4" />
               </button>
             </div>
           </div>
 
           {/* Filter rows */}
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {filters.map((filter, idx) => (
               <FilterRow
                 key={filter.id}
@@ -132,9 +143,10 @@ export function FilterPanel({ open, onClose, filters, onChange, fields }: Filter
           {/* Add filter button */}
           <button
             onClick={addFilter}
-            className="flex items-center gap-1.5 mt-2 px-2.5 py-1.5 rounded-md text-xs text-brand-600 hover:bg-brand-50 font-medium transition-colors"
+            type="button"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-dashed border-brand-300 px-4 py-2 text-xs font-bold text-brand-700 transition-colors hover:border-brand-500 hover:bg-brand-50 dark:border-brand-500/50 dark:text-brand-200 dark:hover:bg-brand-700/30"
           >
-            <Plus className="h-3 w-3" />
+            <Plus className="h-3.5 w-3.5" />
             Agregar condición
           </button>
         </div>
@@ -174,9 +186,9 @@ function FilterRow({ filter, fields, operators, fieldOptions, fieldType, onUpdat
   const currentField = fields.find((f) => f.fieldKey === filter.field);
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-muted/50 p-2">
       {/* AND label */}
-      <span className="text-[10px] text-muted-foreground font-medium w-6 text-center shrink-0">
+      <span className="w-8 shrink-0 rounded-full bg-card py-1 text-center text-[11px] font-bold text-brand-700 shadow-sm dark:text-brand-200">
         {isFirst ? "Si" : "Y"}
       </span>
 
@@ -184,12 +196,13 @@ function FilterRow({ filter, fields, operators, fieldOptions, fieldType, onUpdat
       <div className="relative" ref={fieldRef}>
         <button
           onClick={() => setFieldOpen((v) => !v)}
-          className={`px-2.5 py-1.5 rounded-md border text-xs text-left min-w-[120px] transition-all ${fieldOpen ? "border-brand-500 ring-1 ring-brand-500" : "border-border hover:border-gray-300"}`}
+          className={`flex items-center justify-between gap-2 rounded-full border bg-card px-3.5 py-1.5 text-sm text-left min-w-[120px] transition-all ${fieldOpen ? "border-brand-500 ring-2 ring-brand-500/20" : "border-border hover:border-brand-300"}`}
         >
-          <span className="text-foreground">{currentField?.fieldLabel || filter.field}</span>
+          <span className="font-semibold text-foreground">{currentField?.fieldLabel || filter.field}</span>
+          <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
         </button>
         {fieldOpen && (
-          <div className="absolute left-0 top-full mt-1 w-48 bg-popover text-popover-foreground rounded-lg shadow-lg border border-border py-1 z-50 max-h-48 overflow-auto">
+          <div className="absolute left-0 top-full mt-1 w-48 bg-popover text-popover-foreground rounded-xl shadow-xl border border-border py-1.5 z-50 max-h-48 overflow-auto">
             {fields.map((f) => (
               <button
                 key={f.fieldKey}
@@ -197,7 +210,7 @@ function FilterRow({ filter, fields, operators, fieldOptions, fieldType, onUpdat
                   onUpdate({ field: f.fieldKey, operator: "equals", value: "" });
                   setFieldOpen(false);
                 }}
-                className={`w-full px-3 py-1.5 text-xs text-left transition-colors ${filter.field === f.fieldKey ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium" : "text-foreground hover:bg-muted"}`}
+                className={`w-full px-3 py-2 text-sm text-left transition-colors ${filter.field === f.fieldKey ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium" : "text-foreground hover:bg-muted"}`}
               >
                 {f.fieldLabel}
               </button>
@@ -210,17 +223,18 @@ function FilterRow({ filter, fields, operators, fieldOptions, fieldType, onUpdat
       <div className="relative" ref={operatorRef}>
         <button
           onClick={() => setOperatorOpen((v) => !v)}
-          className={`px-2.5 py-1.5 rounded-md border text-xs text-left min-w-[110px] transition-all ${operatorOpen ? "border-brand-500 ring-1 ring-brand-500" : "border-border hover:border-gray-300"}`}
+          className={`flex items-center justify-between gap-2 rounded-full border bg-card px-3.5 py-1.5 text-sm text-left min-w-[110px] transition-all ${operatorOpen ? "border-brand-500 ring-2 ring-brand-500/20" : "border-border hover:border-brand-300"}`}
         >
           <span className="text-muted-foreground">{operators.find((o) => o.value === filter.operator)?.label || OPERATORS.find((o) => o.value === filter.operator)?.label || filter.operator}</span>
+          <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
         </button>
         {operatorOpen && (
-          <div className="absolute left-0 top-full mt-1 w-44 bg-popover text-popover-foreground rounded-lg shadow-lg border border-border py-1 z-50">
+          <div className="absolute left-0 top-full mt-1 w-44 bg-popover text-popover-foreground rounded-xl shadow-xl border border-border py-1.5 z-50">
             {operators.map((op) => (
               <button
                 key={`${op.value}-${op.label}`}
                 onClick={() => { onUpdate({ operator: op.value }); setOperatorOpen(false); }}
-                className={`w-full px-3 py-1.5 text-xs text-left transition-colors ${filter.operator === op.value ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium" : "text-foreground hover:bg-muted"}`}
+                className={`w-full px-3 py-2 text-sm text-left transition-colors ${filter.operator === op.value ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium" : "text-foreground hover:bg-muted"}`}
               >
                 {op.label}
               </button>
@@ -236,17 +250,18 @@ function FilterRow({ filter, fields, operators, fieldOptions, fieldType, onUpdat
             <div className="relative" ref={valueRef}>
               <button
                 onClick={() => setValueOpen((v) => !v)}
-                className={`px-2.5 py-1.5 rounded-md border text-xs text-left min-w-[120px] transition-all ${valueOpen ? "border-brand-500 ring-1 ring-brand-500" : "border-border hover:border-gray-300"}`}
+                className={`flex items-center justify-between gap-2 rounded-full border bg-card px-3.5 py-1.5 text-sm text-left min-w-[120px] transition-all ${valueOpen ? "border-brand-500 ring-2 ring-brand-500/20" : "border-border hover:border-brand-300"}`}
               >
                 <span className={filter.value ? "text-foreground capitalize" : "text-muted-foreground"}>{optionLabel(filter.value, fieldType) || "Seleccionar..."}</span>
+                <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
               </button>
               {valueOpen && (
-                <div className="absolute left-0 top-full mt-1 w-44 bg-popover text-popover-foreground rounded-lg shadow-lg border border-border py-1 z-50 max-h-48 overflow-auto">
+                <div className="absolute left-0 top-full mt-1 w-44 bg-popover text-popover-foreground rounded-xl shadow-xl border border-border py-1.5 z-50 max-h-48 overflow-auto">
                   {fieldOptions.map((opt) => (
                     <button
                       key={opt}
                       onClick={() => { onUpdate({ value: opt }); setValueOpen(false); }}
-                      className={`w-full px-3 py-1.5 text-xs text-left capitalize transition-colors ${filter.value === opt ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium" : "text-foreground hover:bg-muted"}`}
+                      className={`w-full px-3 py-2 text-sm text-left capitalize transition-colors ${filter.value === opt ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium" : "text-foreground hover:bg-muted"}`}
                     >
                       {optionLabel(opt, fieldType)}
                     </button>
@@ -261,7 +276,7 @@ function FilterRow({ filter, fields, operators, fieldOptions, fieldType, onUpdat
                   value={filter.value}
                   onChange={(v) => onUpdate({ value: v })}
                   placeholder="Valor..."
-                  className="px-2.5 py-1.5 rounded-md border border-border bg-background text-foreground placeholder:text-muted-foreground text-xs min-w-[120px] focus:outline-none focus:ring-1 focus:ring-brand-500 focus:border-brand-500 transition-all"
+                  className="rounded-full border border-border bg-card px-3.5 py-1.5 text-sm text-foreground placeholder:text-muted-foreground min-w-[140px] focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
                 />
               ) : (
                 <input
@@ -269,7 +284,7 @@ function FilterRow({ filter, fields, operators, fieldOptions, fieldType, onUpdat
                   value={filter.value}
                   onChange={(e) => onUpdate({ value: e.target.value })}
                   placeholder="Valor..."
-                  className="px-2.5 py-1.5 rounded-md border border-border bg-background text-foreground placeholder:text-muted-foreground text-xs min-w-[120px] focus:outline-none focus:ring-1 focus:ring-brand-500 focus:border-brand-500 transition-all"
+                  className="rounded-full border border-border bg-card px-3.5 py-1.5 text-sm text-foreground placeholder:text-muted-foreground min-w-[140px] focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
                 />
               )}
             </>
@@ -278,8 +293,13 @@ function FilterRow({ filter, fields, operators, fieldOptions, fieldType, onUpdat
       )}
 
       {/* Remove */}
-      <button onClick={onRemove} className="h-6 w-6 rounded flex items-center justify-center text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors shrink-0">
-        <Trash2 className="h-3 w-3" />
+      <button
+        type="button"
+        onClick={onRemove}
+        title="Quitar condición"
+        className="ml-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/10"
+      >
+        <Trash2 className="h-3.5 w-3.5" />
       </button>
     </div>
   );
