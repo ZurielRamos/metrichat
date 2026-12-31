@@ -811,15 +811,15 @@ function EventFormModal({
   ] as const;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50" onClick={onClose}>
-      <div className="w-full max-w-md bg-card rounded-2xl shadow-xl border border-border overflow-hidden" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/60 backdrop-blur-sm" onClick={onClose}>
+      <div className="w-full max-w-md bg-card rounded-3xl shadow-2xl border border-border overflow-hidden" onClick={(e) => e.stopPropagation()}>
         <div className="px-6 py-5 border-b border-border bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-500/10 dark:to-orange-500/10">
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 rounded-full bg-amber-100 dark:bg-amber-500/10 flex items-center justify-center">
               <Zap className="h-5 w-5 text-amber-600" />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-foreground">Registrar evento de conversión</h2>
+              <h2 className="text-lg font-extrabold text-foreground tracking-tight">Registrar evento de conversión</h2>
               <p className="text-xs text-muted-foreground mt-0.5">Este evento queda en el historial del contacto y puede notificarse a plataformas de ads</p>
             </div>
           </div>
@@ -862,7 +862,7 @@ function EventFormModal({
         </div>
         <div className="px-6 py-4 border-t border-border bg-muted flex items-center justify-end gap-3">
           <button onClick={onClose} className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground font-medium transition-colors">Cancelar</button>
-          <button onClick={onSubmit} disabled={!eventForm.name} className="px-5 py-2 text-sm font-medium text-white bg-amber-600 hover:bg-amber-700 rounded-xl transition-colors disabled:opacity-50 shadow-sm">Registrar evento</button>
+          <button onClick={onSubmit} disabled={!eventForm.name} className="px-5 py-2.5 text-sm font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-full transition-colors disabled:opacity-50 shadow-sm">Registrar evento</button>
         </div>
       </div>
     </div>

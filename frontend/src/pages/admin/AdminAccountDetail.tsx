@@ -630,7 +630,7 @@ export function AdminAccountDetail() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/60 p-4 backdrop-blur-sm"
             onClick={() => setShowConfigModal(false)}
           >
             <motion.div
@@ -646,7 +646,7 @@ export function AdminAccountDetail() {
             >
               <div className="flex items-center justify-between p-6 border-b border-border">
                 <div>
-                  <h2 className="text-lg font-semibold text-foreground">Configurar cuenta</h2>
+                  <h2 className="text-lg font-extrabold text-foreground tracking-tight">Configurar cuenta</h2>
                   <p className="text-xs text-muted-foreground mt-0.5">Editar configuración de la cuenta</p>
                 </div>
                 <button onClick={() => setShowConfigModal(false)} className="text-muted-foreground hover:text-muted-foreground">
@@ -662,7 +662,7 @@ export function AdminAccountDetail() {
                     type="text"
                     value={configForm.name}
                     onChange={(e) => setConfigForm({ ...configForm, name: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                    className="w-full px-3 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                   />
                 </div>
 
@@ -674,7 +674,7 @@ export function AdminAccountDetail() {
                     min={1}
                     value={configForm.maxAgents}
                     onChange={(v) => v != null && setConfigForm({ ...configForm, maxAgents: Math.max(1, v) })}
-                    className="w-full px-3 py-2.5 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                    className="w-full px-3 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                   />
                   <p className="text-xs text-muted-foreground mt-1">Número máximo de usuarios permitidos</p>
                 </div>
@@ -711,7 +711,7 @@ export function AdminAccountDetail() {
                         min={0}
                         value={configForm.monthlyCredits}
                         onChange={(v) => setConfigForm({ ...configForm, monthlyCredits: v ?? 0 })}
-                        className="w-full px-3 py-2.5 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                        className="w-full px-3 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                       />
                       <p className="text-xs text-muted-foreground mt-1">Créditos otorgados al inicio de cada mes</p>
                     </div>
@@ -743,16 +743,16 @@ export function AdminAccountDetail() {
                 <div className="flex justify-end gap-3 pt-4 border-t border-border">
                   <button
                     onClick={() => setShowConfigModal(false)}
-                    className="px-4 py-2.5 rounded-lg border border-border text-sm font-medium text-foreground hover:bg-muted transition-colors"
+                    className="px-5 py-2.5 rounded-full border border-border text-sm font-semibold text-foreground hover:bg-muted transition-colors"
                   >
                     Cancelar
                   </button>
                   <button
                     onClick={handleSaveConfig}
                     disabled={configLoading || !configForm.name.trim()}
-                    className="relative px-6 py-2.5 rounded-lg text-white font-medium text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden bg-brand-800 hover:bg-brand-700 shadow-lg border border-white/10"
+                    className="relative px-6 py-2.5 rounded-full text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden shadow-lg border border-white/10 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-accent-500/30"
                   >
-                    <span className="absolute inset-0 rounded-lg bg-gradient-to-br from-white/20 via-white/5 to-transparent pointer-events-none" />
+                    <span className="absolute inset-0 rounded-full bg-gradient-to-br from-white/20 via-white/5 to-transparent pointer-events-none" />
                     <span className="relative">{configLoading ? "Guardando..." : "Guardar"}</span>
                   </button>
                 </div>
@@ -769,7 +769,7 @@ export function AdminAccountDetail() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/60 p-4 backdrop-blur-sm"
             onClick={() => setShowCostModal(false)}
           >
             <motion.div
@@ -778,17 +778,17 @@ export function AdminAccountDetail() {
               exit={{ opacity: 0, scale: 0.97, y: 6, transition: { duration: 0.15, ease: "easeIn" } }}
               transition={{ duration: 0.2 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-lg rounded-2xl shadow-xl border border-border bg-popover p-6 max-h-[90vh] overflow-y-auto"
+              className="w-full max-w-lg rounded-3xl shadow-2xl border border-border bg-popover p-6 max-h-[90vh] overflow-y-auto"
             >
               {/* Header */}
               <div className="flex items-center justify-between mb-6">
                 <div>
-                  <h3 className="text-lg font-semibold text-foreground">Configurar consumos</h3>
+                  <h3 className="text-lg font-extrabold text-foreground tracking-tight">Configurar consumos</h3>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     Override por cuenta · Vacío = usa valor global
                   </p>
                 </div>
-                <button onClick={() => setShowCostModal(false)} className="p-1 rounded-lg hover:bg-muted text-muted-foreground">
+                <button onClick={() => setShowCostModal(false)} className="p-1 rounded-full hover:bg-muted text-muted-foreground">
                   <X className="h-4 w-4" />
                 </button>
               </div>
@@ -818,7 +818,7 @@ export function AdminAccountDetail() {
                             [action]: v == null ? "" : v,
                           }))
                         }
-                        className="w-20 px-3 py-1.5 rounded-lg border border-border text-sm text-center font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                        className="w-20 px-3 py-2 rounded-xl border border-border text-sm text-center font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                       />
                       <span className="text-xs text-muted-foreground">créditos</span>
                     </div>
@@ -839,16 +839,16 @@ export function AdminAccountDetail() {
                 <button
                   type="button"
                   onClick={() => setShowCostModal(false)}
-                  className="px-4 py-2.5 rounded-lg border border-border text-sm font-medium text-foreground hover:bg-muted transition-colors"
+                  className="px-5 py-2.5 rounded-full border border-border text-sm font-semibold text-foreground hover:bg-muted transition-colors"
                 >
                   Cancelar
                 </button>
                 <button
                   onClick={handleSaveCosts}
                   disabled={savingCosts}
-                  className="relative px-6 py-2.5 rounded-lg text-white font-medium text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden bg-brand-800 hover:bg-brand-700 shadow-lg border border-white/10"
+                  className="relative px-6 py-2.5 rounded-full text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden shadow-lg border border-white/10 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-accent-500/30"
                 >
-                  <span className="absolute inset-0 rounded-lg bg-gradient-to-br from-white/20 via-white/5 to-transparent pointer-events-none" />
+                  <span className="absolute inset-0 rounded-full bg-gradient-to-br from-white/20 via-white/5 to-transparent pointer-events-none" />
                   <span className="relative flex items-center gap-2">
                     {savingCosts ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                     Guardar

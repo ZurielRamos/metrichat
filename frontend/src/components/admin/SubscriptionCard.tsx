@@ -115,7 +115,7 @@ export function SubscriptionCard({ tenantId, onChanged }: { tenantId: string; on
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/60 p-4 backdrop-blur-sm"
             onClick={() => !busy && setOpen(false)}
           >
             <motion.form
@@ -127,10 +127,10 @@ export function SubscriptionCard({ tenantId, onChanged }: { tenantId: string; on
                 e.preventDefault();
                 void assign();
               }}
-              className="w-full max-w-md rounded-2xl bg-card shadow-xl"
+              className="w-full max-w-md rounded-3xl bg-card shadow-2xl border border-border"
             >
               <div className="flex items-center justify-between border-b border-border px-6 py-4">
-                <h3 className="text-base font-semibold text-foreground">Asignar plan</h3>
+                <h3 className="text-lg font-extrabold text-foreground tracking-tight">Asignar plan</h3>
                 <button type="button" onClick={() => setOpen(false)} className="text-muted-foreground" aria-label="Cerrar">
                   <X className="h-5 w-5" />
                 </button>
@@ -155,7 +155,7 @@ export function SubscriptionCard({ tenantId, onChanged }: { tenantId: string; on
                         type="button"
                         aria-pressed={period === p}
                         onClick={() => setPeriod(p)}
-                        className={`rounded-lg border px-3 py-2 text-sm font-medium ${period === p ? "border-brand-600 bg-brand-50 text-brand-700 dark:bg-brand-700/30 dark:text-brand-100" : "border-border text-foreground hover:bg-muted"}`}
+                        className={`rounded-full border px-4 py-2.5 text-sm font-medium ${period === p ? "border-brand-600 bg-brand-50 text-brand-700 dark:bg-brand-700/30 dark:text-brand-100" : "border-border text-foreground hover:bg-muted"}`}
                       >
                         {PERIOD_LABELS[p]}
                       </button>
@@ -181,10 +181,10 @@ export function SubscriptionCard({ tenantId, onChanged }: { tenantId: string; on
                 )}
               </div>
               <div className="flex justify-end gap-2 border-t border-border px-6 py-4">
-                <button type="button" onClick={() => setOpen(false)} className="rounded-lg px-4 py-2 text-sm text-muted-foreground hover:bg-muted">
+                <button type="button" onClick={() => setOpen(false)} className="rounded-full px-5 py-2.5 text-sm text-muted-foreground hover:bg-muted">
                   Cancelar
                 </button>
-                <button type="submit" disabled={!plan || busy} className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
+                <button type="submit" disabled={!plan || busy} className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm disabled:opacity-50 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-lg shadow-accent-500/30">
                   {busy && <Loader2 className="h-4 w-4 animate-spin" />} Asignar plan
                 </button>
               </div>

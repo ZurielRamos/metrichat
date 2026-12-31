@@ -813,9 +813,9 @@ export function CampaignDetail() {
       {/* Schedule Editor Modal */}
       {showScheduleModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-brand-900/50" onClick={() => setShowScheduleModal(false)} />
-          <div className="relative bg-card rounded-xl shadow-xl p-6 w-full max-w-md">
-            <h3 className="text-lg font-semibold text-foreground mb-5">Editar Programación</h3>
+          <div className="absolute inset-0 bg-brand-900/60 backdrop-blur-sm" onClick={() => setShowScheduleModal(false)} />
+          <div className="relative bg-card rounded-3xl shadow-2xl p-6 w-full max-w-md border border-border">
+            <h3 className="text-lg font-extrabold text-foreground mb-5 tracking-tight">Editar Programación</h3>
 
             <div className="space-y-5">
               {/* Max sends */}
@@ -827,7 +827,7 @@ export function CampaignDetail() {
                   value={editMaxSends === "" ? null : editMaxSends}
                   onChange={(v) => setEditMaxSends(v ?? "")}
                   placeholder="Sin límite"
-                  className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
+                  className="w-full px-3 py-2.5 border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
                 />
               </div>
 
@@ -857,7 +857,7 @@ export function CampaignDetail() {
                     type="date"
                     value={editSendDate}
                     onChange={(e) => setEditSendDate(e.target.value)}
-                    className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
+                    className="w-full px-3 py-2.5 border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
                   />
                 </div>
               )}
@@ -888,7 +888,7 @@ export function CampaignDetail() {
                             )
                           }
                           className={cn(
-                            "px-3 py-1.5 rounded-md text-sm font-medium transition-colors",
+                            "px-4 py-2 rounded-full text-sm font-medium transition-colors",
                             isSelected
                               ? "bg-brand-600 text-white"
                               : "bg-muted text-muted-foreground hover:bg-muted"
@@ -923,8 +923,8 @@ export function CampaignDetail() {
       {/* Send Progress Modal */}
       {showSendModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-brand-900/50" />
-          <div className="relative bg-card rounded-xl shadow-xl p-8 w-full max-w-md">
+          <div className="absolute inset-0 bg-brand-900/60 backdrop-blur-sm" />
+          <div className="relative bg-card rounded-3xl shadow-2xl p-8 w-full max-w-md border border-border">
             {activeSend ? (
               <div>
                 {/* Status icon */}
@@ -952,7 +952,7 @@ export function CampaignDetail() {
                 </div>
 
                 {/* Title */}
-                <h3 className="text-lg font-semibold text-center text-foreground mb-1">
+                <h3 className="text-lg font-extrabold text-center text-foreground mb-1 tracking-tight">
                   {activeSend.status === 'sending' && 'Enviando campaña...'}
                   {activeSend.status === 'completed' && 'Envío completado'}
                   {activeSend.status === 'failed' && 'Error en el envío'}
@@ -1023,12 +1023,12 @@ export function CampaignDetail() {
       {showSegmentEditor && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div
-            className="absolute inset-0 bg-brand-900/50"
+            className="absolute inset-0 bg-brand-900/60 backdrop-blur-sm"
             onClick={() => setShowSegmentEditor(false)}
           />
-          <div className="relative bg-card rounded-xl shadow-xl w-full max-w-4xl max-h-[80vh] flex flex-col overflow-hidden">
+          <div className="relative bg-card rounded-3xl shadow-2xl w-full max-w-4xl max-h-[80vh] flex flex-col overflow-hidden border border-border">
             <div className="flex items-center justify-between p-5 border-b border-border shrink-0">
-              <h3 className="text-lg font-semibold text-foreground">Editar Segmentación</h3>
+              <h3 className="text-lg font-extrabold text-foreground tracking-tight">Editar Segmentación</h3>
               <div className="flex items-center gap-2">
                 <Button
                   variant="outline"
@@ -1064,11 +1064,11 @@ export function CampaignDetail() {
       {showRenameModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div
-            className="absolute inset-0 bg-brand-900/50"
+            className="absolute inset-0 bg-brand-900/60 backdrop-blur-sm"
             onClick={() => setShowRenameModal(false)}
           />
-          <div className="relative bg-card rounded-xl shadow-xl p-6 w-full max-w-md">
-            <h3 className="text-lg font-semibold text-foreground mb-4">
+          <div className="relative bg-card rounded-3xl shadow-2xl p-6 w-full max-w-md border border-border">
+            <h3 className="text-lg font-extrabold text-foreground mb-4 tracking-tight">
               Renombrar campaña
             </h3>
             <input
@@ -1077,7 +1077,7 @@ export function CampaignDetail() {
               onChange={(e) => setNewName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleRename()}
               placeholder="Nombre de la campaña"
-              className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
+              className="w-full px-3 py-2.5 border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
               autoFocus
             />
             <div className="flex justify-end gap-2 mt-4">

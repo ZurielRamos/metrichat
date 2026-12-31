@@ -423,7 +423,7 @@ export function Profile() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-brand-900/50 z-50"
+              className="fixed inset-0 bg-brand-900/60 z-50 backdrop-blur-sm"
               onClick={closeEdit}
             />
             <motion.div
@@ -434,12 +434,12 @@ export function Profile() {
               className="fixed inset-0 z-50 flex items-center justify-center p-4"
             >
               <div
-                className="bg-card rounded-2xl shadow-xl w-full max-w-md overflow-hidden"
+                className="bg-card rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-border"
                 onClick={(e) => e.stopPropagation()}
               >
                 {/* Header */}
                 <div className="px-6 pt-6 pb-4 border-b border-border flex items-center justify-between">
-                  <h3 className="text-lg font-semibold text-foreground">
+                  <h3 className="text-lg font-extrabold text-foreground tracking-tight">
                     {editField === "name" && "Editar nombre"}
                     {editField === "avatar" && "Cambiar avatar"}
                     {editField === "password" && "Cambiar contraseña"}
@@ -466,7 +466,7 @@ export function Profile() {
                         type="text"
                         value={editName}
                         onChange={(e) => setEditName(e.target.value)}
-                        className="w-full px-4 py-2.5 border border-border rounded-lg text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none"
+                        className="w-full px-4 py-2.5 border border-border rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none"
                         placeholder="Tu nombre"
                       />
                     </div>
@@ -514,7 +514,7 @@ export function Profile() {
                             type={showCurrentPwd ? "text" : "password"}
                             value={currentPassword}
                             onChange={(e) => setCurrentPassword(e.target.value)}
-                            className="w-full px-4 py-2.5 border border-border rounded-lg text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none pr-10"
+                            className="w-full px-4 py-2.5 border border-border rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none pr-10"
                             placeholder="••••••••"
                           />
                           <button
@@ -535,7 +535,7 @@ export function Profile() {
                             type={showNewPwd ? "text" : "password"}
                             value={newPassword}
                             onChange={(e) => setNewPassword(e.target.value)}
-                            className="w-full px-4 py-2.5 border border-border rounded-lg text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none pr-10"
+                            className="w-full px-4 py-2.5 border border-border rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none pr-10"
                             placeholder="Mínimo 6 caracteres"
                           />
                           <button
@@ -555,7 +555,7 @@ export function Profile() {
                           type="password"
                           value={confirmPassword}
                           onChange={(e) => setConfirmPassword(e.target.value)}
-                          className="w-full px-4 py-2.5 border border-border rounded-lg text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none"
+                          className="w-full px-4 py-2.5 border border-border rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none"
                           placeholder="Repite la nueva contraseña"
                         />
                         {confirmPassword && newPassword !== confirmPassword && (
@@ -613,7 +613,7 @@ export function Profile() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-brand-900/50 z-50"
+              className="fixed inset-0 bg-brand-900/60 z-50 backdrop-blur-sm"
               onClick={() => setShowRegenerateModal(false)}
             />
             <motion.div
@@ -624,7 +624,7 @@ export function Profile() {
               className="fixed inset-0 z-50 flex items-center justify-center p-4"
             >
               <div
-                className="bg-card rounded-2xl shadow-xl w-full max-w-md overflow-hidden"
+                className="bg-card rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-border"
                 onClick={(e) => e.stopPropagation()}
               >
                 {/* Icon + Title */}
@@ -633,7 +633,7 @@ export function Profile() {
                     <div className="h-10 w-10 rounded-full bg-amber-100 flex items-center justify-center">
                       <AlertTriangle className="h-5 w-5 text-amber-600" />
                     </div>
-                    <h3 className="text-lg font-semibold text-foreground">
+                    <h3 className="text-lg font-extrabold text-foreground tracking-tight">
                       Regenerar token de API
                     </h3>
                   </div>

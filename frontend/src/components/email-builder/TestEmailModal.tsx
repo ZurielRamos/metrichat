@@ -87,17 +87,17 @@ export function TestEmailModal({ open, onClose, subject, html }: Props) {
 
   return (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center">
-      <div className="absolute inset-0 bg-brand-900/50" onClick={onClose} />
-      <div className="relative bg-card rounded-2xl shadow-xl border border-border w-[440px] max-h-[80vh] overflow-hidden flex flex-col" style={{ animation: "slideIn 0.2s cubic-bezier(0.16, 1, 0.3, 1)" }}>
+      <div className="absolute inset-0 bg-brand-900/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative bg-card rounded-3xl shadow-2xl border border-border w-[440px] max-h-[80vh] overflow-hidden flex flex-col" style={{ animation: "slideIn 0.2s cubic-bezier(0.16, 1, 0.3, 1)" }}>
         <style>{`@keyframes slideIn { from { opacity: 0; transform: scale(0.95) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }`}</style>
 
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">
           <div>
-            <h3 className="text-sm font-semibold text-foreground">Enviar prueba</h3>
+            <h3 className="text-lg font-extrabold text-foreground tracking-tight">Enviar prueba</h3>
             <p className="text-[11px] text-muted-foreground mt-0.5">Envia un email de prueba con esta plantilla</p>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg text-muted-foreground hover:bg-muted hover:text-muted-foreground transition-colors">
+          <button onClick={onClose} className="p-1.5 rounded-full text-muted-foreground hover:bg-muted hover:text-muted-foreground transition-colors">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -135,7 +135,7 @@ export function TestEmailModal({ open, onClose, subject, html }: Props) {
               value={to}
               onChange={(e) => setTo(e.target.value)}
               placeholder="ejemplo@correo.com"
-              className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="w-full px-3 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
               autoFocus
             />
           </div>
@@ -148,7 +148,7 @@ export function TestEmailModal({ open, onClose, subject, html }: Props) {
               value={fromName}
               onChange={(e) => setFromName(e.target.value)}
               placeholder="Nombre que vera el destinatario (opcional)"
-              className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="w-full px-3 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
 
@@ -165,7 +165,7 @@ export function TestEmailModal({ open, onClose, subject, html }: Props) {
                       value={variableValues[v.field] || ""}
                       onChange={(e) => setVariableValues({ ...variableValues, [v.field]: e.target.value })}
                       placeholder={`Valor de ${v.label}...`}
-                      className="flex-1 px-2.5 py-1.5 rounded-md border border-border text-xs focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      className="flex-1 px-2.5 py-2 rounded-xl border border-border text-xs focus:outline-none focus:ring-2 focus:ring-brand-500"
                     />
                   </div>
                 ))}
@@ -186,13 +186,13 @@ export function TestEmailModal({ open, onClose, subject, html }: Props) {
 
         {/* Footer */}
         <div className="px-5 py-3 border-t border-border flex justify-end gap-2">
-          <button onClick={onClose} className="px-4 py-2 rounded-lg border border-border text-sm font-medium text-muted-foreground hover:bg-muted transition-colors">
+          <button onClick={onClose} className="px-5 py-2.5 rounded-full border border-border text-sm font-semibold text-muted-foreground hover:bg-muted transition-colors">
             Cerrar
           </button>
           <button
             onClick={handleSend}
             disabled={!to.trim() || !inboxId || sending}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-brand-700 hover:bg-brand-600 text-white text-sm font-medium disabled:opacity-50 transition-colors"
+            className="flex items-center gap-2 px-5 py-2.5 rounded-full text-sm disabled:opacity-50 transition-colors bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-lg shadow-accent-500/30"
           >
             {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             {sending ? "Enviando..." : "Enviar prueba"}

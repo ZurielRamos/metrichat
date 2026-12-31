@@ -44,7 +44,7 @@ function Toggle({ checked, onChange, label, hint, disabled }: { checked: boolean
 
 function Modal({ title, onClose, onSubmit, busy, valid, children }: { title: string; onClose: () => void; onSubmit: () => void; busy: boolean; valid: boolean; children: React.ReactNode }) {
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4" onClick={() => !busy && onClose()}>
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/60 p-4 backdrop-blur-sm" onClick={() => !busy && onClose()}>
       <motion.form
         initial={{ scale: 0.95, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
@@ -54,20 +54,20 @@ function Modal({ title, onClose, onSubmit, busy, valid, children }: { title: str
           e.preventDefault();
           if (valid && !busy) onSubmit();
         }}
-        className="flex max-h-[90vh] w-full max-w-md flex-col rounded-2xl bg-card shadow-xl"
+        className="flex max-h-[90vh] w-full max-w-md flex-col rounded-3xl bg-card shadow-2xl border border-border"
       >
         <div className="flex items-center justify-between border-b border-border px-6 py-4">
-          <h3 className="text-base font-semibold text-foreground">{title}</h3>
+          <h3 className="text-lg font-extrabold text-foreground tracking-tight">{title}</h3>
           <button type="button" onClick={onClose} className="text-muted-foreground" aria-label="Cerrar">
             <X className="h-5 w-5" />
           </button>
         </div>
         <div className="space-y-4 overflow-y-auto p-6">{children}</div>
         <div className="flex justify-end gap-2 border-t border-border px-6 py-4">
-          <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm text-muted-foreground hover:bg-muted">
+          <button type="button" onClick={onClose} className="rounded-full px-5 py-2.5 text-sm text-muted-foreground hover:bg-muted">
             Cancelar
           </button>
-          <button type="submit" disabled={!valid || busy} className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
+          <button type="submit" disabled={!valid || busy} className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm disabled:opacity-50 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-lg shadow-accent-500/30">
             {busy && <Loader2 className="h-4 w-4 animate-spin" />} Guardar
           </button>
         </div>

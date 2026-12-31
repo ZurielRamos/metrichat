@@ -79,7 +79,7 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.15 }}
-        className="fixed inset-0 z-[100] flex items-start justify-center pt-[15vh] bg-brand-900/50"
+        className="fixed inset-0 z-[100] flex items-start justify-center pt-[15vh] bg-brand-900/60 backdrop-blur-sm"
         onClick={onClose}
       >
         <motion.div
@@ -87,7 +87,7 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: -10 }}
           transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-          className="w-full max-w-xl rounded-2xl shadow-xl border border-border bg-popover overflow-hidden"
+          className="w-full max-w-xl rounded-3xl shadow-2xl border border-border bg-popover overflow-hidden"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Search input */}

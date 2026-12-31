@@ -161,14 +161,14 @@ export function ContactInfoModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       {/* Backdrop */}
-      <div className="absolute inset-0 bg-brand-900/50 animate-in fade-in duration-150" onClick={onClose} />
+      <div className="absolute inset-0 bg-brand-900/60 animate-in fade-in duration-150 backdrop-blur-sm" onClick={onClose} />
 
       {/* Modal */}
-      <div className="relative bg-card text-card-foreground rounded-2xl shadow-xl w-full max-w-3xl mx-4 h-[85vh] max-h-[640px] flex overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative bg-card text-card-foreground rounded-3xl shadow-2xl w-full max-w-3xl mx-4 h-[85vh] max-h-[640px] flex overflow-hidden animate-in fade-in zoom-in-95 duration-200 border border-border">
         {/* Sidebar */}
         <aside className="w-56 shrink-0 border-r border-border bg-muted/30 flex flex-col">
           <div className="px-4 py-4 border-b border-border">
-            <h2 className="text-sm font-semibold text-foreground">Contacto</h2>
+            <h2 className="text-lg font-extrabold text-foreground tracking-tight">Contacto</h2>
           </div>
           <nav className="flex-1 py-2">
             {navItems.map((item) => {
@@ -200,7 +200,7 @@ export function ContactInfoModal({
                   onClose();
                   if (slug) navigate(`/${slug}/clients/${recordId}`);
                 }}
-                className="flex items-center justify-center gap-2 w-full px-3 py-2 rounded-lg bg-brand-700 hover:bg-brand-600 text-white text-xs font-medium transition-colors"
+                className="flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-full text-sm transition-colors bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-lg shadow-accent-500/30"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
                 Ver ficha completa
@@ -213,12 +213,12 @@ export function ContactInfoModal({
         <div className="flex-1 flex flex-col min-w-0">
           {/* Header de la sección */}
           <div className="flex items-center justify-between px-6 py-4 border-b border-border shrink-0">
-            <h3 className="text-sm font-semibold text-foreground">
+            <h3 className="text-lg font-extrabold text-foreground tracking-tight">
               {navItems.find((i) => i.key === section)?.label}
             </h3>
             <button
               onClick={onClose}
-              className="p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+              className="p-1 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
             >
               <X className="h-4 w-4" />
             </button>
@@ -244,7 +244,7 @@ export function ContactInfoModal({
                       {displayName.charAt(0).toUpperCase()}
                     </div>
                   )}
-                  <h2 className="text-lg font-semibold text-foreground text-center mt-1">{displayName}</h2>
+                  <h2 className="text-lg font-extrabold text-foreground text-center mt-1 tracking-tight">{displayName}</h2>
                   {phone && <p className="text-sm text-muted-foreground">+{phone}</p>}
                   {record?.status && (
                     <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-muted text-[11px] font-medium text-muted-foreground capitalize">

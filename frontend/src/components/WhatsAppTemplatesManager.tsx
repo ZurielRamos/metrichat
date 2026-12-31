@@ -930,17 +930,17 @@ function DeleteTemplateModal({ template, inboxId, onClose, onDeleted }: { templa
     } catch (err: any) { setError(err.response?.data?.message || "Error al eliminar"); } finally { setDeleting(false); }
   };
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50">
-      <div className="bg-card rounded-xl shadow-xl w-full max-w-md p-6 mx-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/60 backdrop-blur-sm">
+      <div className="bg-card rounded-3xl shadow-2xl w-full max-w-md p-6 mx-4 border border-border">
         <div className="flex items-center gap-2 mb-3">
           <AlertTriangle className="h-5 w-5 text-red-500" />
-          <h3 className="text-base font-semibold text-foreground">Eliminar plantilla</h3>
+          <h3 className="text-lg font-extrabold text-foreground tracking-tight">Eliminar plantilla</h3>
         </div>
         <p className="text-sm text-muted-foreground mb-4">¿Eliminar <strong>{template.name}</strong> ({template.language})? Se eliminarán todas las versiones en todos los idiomas.</p>
         {error && <p className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 px-3 py-2 rounded-lg mb-3">{error}</p>}
         <div className="flex justify-end gap-2">
-          <button onClick={onClose} className="px-3 py-1.5 rounded-lg border border-border text-sm text-muted-foreground hover:bg-muted">Cancelar</button>
-          <button onClick={handleDelete} disabled={deleting} className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-sm font-medium hover:bg-red-700 disabled:opacity-50 flex items-center gap-1.5">
+          <button onClick={onClose} className="px-4 py-2 rounded-full border border-border text-sm text-muted-foreground hover:bg-muted">Cancelar</button>
+          <button onClick={handleDelete} disabled={deleting} className="px-4 py-2 rounded-full bg-red-600 text-white text-sm font-semibold hover:bg-red-700 disabled:opacity-50 flex items-center gap-1.5">
             {deleting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Trash2 className="h-3 w-3" />} Eliminar
           </button>
         </div>
@@ -959,18 +959,18 @@ function TemplateDetail({ template, onClose }: { template: Template; onClose: ()
   const statusCfg = STATUS_CONFIG[template.status] || STATUS_CONFIG.APPROVED;
   const StatusIcon = statusCfg.icon;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50">
-      <div className="bg-card rounded-xl shadow-xl w-full max-w-lg max-h-[80vh] overflow-hidden flex flex-col mx-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/60 backdrop-blur-sm">
+      <div className="bg-card rounded-3xl shadow-2xl w-full max-w-lg max-h-[80vh] overflow-hidden flex flex-col mx-4 border border-border">
         <div className="px-5 py-4 border-b border-border flex items-center justify-between shrink-0">
           <div>
-            <h3 className="text-base font-semibold text-foreground">{template.name}</h3>
+            <h3 className="text-lg font-extrabold text-foreground tracking-tight">{template.name}</h3>
             <div className="flex items-center gap-2 mt-1">
               <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${CATEGORY_COLORS[template.category] || "bg-muted text-muted-foreground"}`}>{template.category}</span>
               <span className="text-[10px] text-muted-foreground">{template.language}</span>
               <span className={`inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded border font-medium ${statusCfg.color}`}><StatusIcon className="h-2.5 w-2.5" /> {statusCfg.label}</span>
             </div>
           </div>
-          <button onClick={onClose} className="p-1 rounded hover:bg-muted"><X className="h-4 w-4 text-muted-foreground" /></button>
+          <button onClick={onClose} className="p-1 rounded-full hover:bg-muted"><X className="h-4 w-4 text-muted-foreground" /></button>
         </div>
         <div className="flex-1 overflow-y-auto p-5">
           <TemplatePreview headerType={header?.format?.toLowerCase() || (header?.text ? "text" : "none")} headerText={header?.text || ""} bodyText={body?.text || ""} footerText={footer?.text || ""} buttons={btns?.buttons || []} />

@@ -222,7 +222,7 @@ export function GeneralCard() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-brand-900/50 z-50"
+              className="fixed inset-0 bg-brand-900/60 z-50 backdrop-blur-sm"
               onClick={closeEdit}
             />
             <motion.div
@@ -232,10 +232,10 @@ export function GeneralCard() {
               transition={{ duration: 0.2, ease: "easeOut" }}
               className="fixed inset-0 z-50 flex items-center justify-center p-4"
             >
-              <div className="bg-card rounded-2xl shadow-xl w-full max-w-md overflow-hidden" onClick={(e) => e.stopPropagation()}>
+              <div className="bg-card rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-border" onClick={(e) => e.stopPropagation()}>
                 {/* Header */}
                 <div className="px-6 pt-6 pb-4 border-b border-border flex items-center justify-between">
-                  <h3 className="text-lg font-semibold text-foreground">
+                  <h3 className="text-lg font-extrabold text-foreground tracking-tight">
                     {editField === "name" && "Editar nombre"}
                     {editField === "icon" && "Cambiar ícono"}
                   </h3>
@@ -255,7 +255,7 @@ export function GeneralCard() {
                         type="text"
                         value={editValue}
                         onChange={(e) => handleNameChange(e.target.value)}
-                        className="w-full px-4 py-2.5 border border-border rounded-lg text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none"
+                        className="w-full px-4 py-2.5 border border-border rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none"
                       />
                       {derivedSlug && (
                         <div className="mt-2 flex items-center gap-2">

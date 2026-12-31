@@ -399,11 +399,11 @@ export function InboxSettingsContent({ inboxId, onDeleted }: { inboxId: string; 
 
       {/* Delete confirmation modal */}
       {showDeleteModal && inbox && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50">
-          <div className="bg-card rounded-xl shadow-xl w-full max-w-md p-6 mx-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/60 backdrop-blur-sm">
+          <div className="bg-card rounded-3xl shadow-2xl w-full max-w-md p-6 mx-4 border border-border">
             <div className="flex items-center gap-2 mb-3">
               <AlertTriangle className="h-5 w-5 text-red-500" />
-              <h3 className="text-base font-semibold text-foreground">Eliminar canal</h3>
+              <h3 className="text-lg font-extrabold text-foreground tracking-tight">Eliminar canal</h3>
             </div>
             <p className="text-sm text-muted-foreground mb-1">
               Esta acción no se puede deshacer. Se eliminará el canal <strong>{inbox.name}</strong> y todas sus conversaciones asociadas.
@@ -416,20 +416,20 @@ export function InboxSettingsContent({ inboxId, onDeleted }: { inboxId: string; 
               value={deleteConfirmName}
               onChange={(e) => setDeleteConfirmName(e.target.value)}
               placeholder={inbox.name}
-              className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-red-300 mb-4"
+              className="w-full px-3 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-red-300 mb-4"
               autoFocus
             />
             <div className="flex justify-end gap-2">
               <button
                 onClick={() => { setShowDeleteModal(false); setDeleteConfirmName(""); }}
-                className="px-3 py-1.5 rounded-lg border border-border text-sm text-muted-foreground hover:bg-muted"
+                className="px-4 py-2 rounded-full border border-border text-sm text-muted-foreground hover:bg-muted"
               >
                 Cancelar
               </button>
               <button
                 onClick={handleDelete}
                 disabled={deleteConfirmName !== inbox.name || deleting}
-                className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-sm font-medium hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
+                className="px-4 py-2 rounded-full bg-red-600 text-white text-sm font-semibold hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
               >
                 {deleting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Trash2 className="h-3 w-3" />}
                 Eliminar

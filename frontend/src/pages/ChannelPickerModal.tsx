@@ -70,7 +70,7 @@ export function ChannelPickerModal({ tenantId, recordId, conversations, onClose,
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.2 }}
-        className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/60 p-4 backdrop-blur-sm"
         onClick={onClose}
       >
         <motion.div
@@ -78,13 +78,13 @@ export function ChannelPickerModal({ tenantId, recordId, conversations, onClose,
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.15, ease: "easeIn" } }}
           transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-          className="w-full max-w-md rounded-2xl shadow-xl border border-border bg-popover overflow-hidden"
+          className="w-full max-w-md rounded-3xl shadow-2xl border border-border bg-popover overflow-hidden"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
           <div className="flex items-center justify-between px-5 py-4 border-b border-border">
             <div>
-              <h2 className="text-sm font-semibold text-foreground">Enviar mensaje</h2>
+              <h2 className="text-lg font-extrabold text-foreground tracking-tight">Enviar mensaje</h2>
               <p className="text-xs text-muted-foreground mt-0.5">Elige el canal para conversar con el contacto</p>
             </div>
             <button

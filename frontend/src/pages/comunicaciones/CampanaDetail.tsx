@@ -1423,12 +1423,12 @@ export function CampanaDetail() {
       {showSegmentEditor && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div
-            className="absolute inset-0 bg-brand-900/50"
+            className="absolute inset-0 bg-brand-900/60 backdrop-blur-sm"
             onClick={() => setShowSegmentEditor(false)}
           />
-          <div className="relative bg-card rounded-xl shadow-xl w-full max-w-4xl max-h-[80vh] flex flex-col overflow-hidden">
+          <div className="relative bg-card rounded-3xl shadow-2xl w-full max-w-4xl max-h-[80vh] flex flex-col overflow-hidden border border-border">
             <div className="flex items-center justify-between p-5 border-b border-border shrink-0">
-              <h3 className="text-lg font-semibold text-foreground">Editar Segmentación</h3>
+              <h3 className="text-lg font-extrabold text-foreground tracking-tight">Editar Segmentación</h3>
               <div className="flex items-center gap-2">
                 <Button
                   variant="outline"
@@ -1465,11 +1465,11 @@ export function CampanaDetail() {
       {showRenameModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div
-            className="absolute inset-0 bg-brand-900/50"
+            className="absolute inset-0 bg-brand-900/60 backdrop-blur-sm"
             onClick={() => setShowRenameModal(false)}
           />
-          <div className="relative bg-card rounded-xl shadow-xl p-6 w-full max-w-md">
-            <h3 className="text-lg font-semibold text-foreground mb-4">
+          <div className="relative bg-card rounded-3xl shadow-2xl p-6 w-full max-w-md border border-border">
+            <h3 className="text-lg font-extrabold text-foreground mb-4 tracking-tight">
               Renombrar campaña
             </h3>
             <input
@@ -1478,7 +1478,7 @@ export function CampanaDetail() {
               onChange={(e) => setNewName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleRename()}
               placeholder="Nombre de la campaña"
-              className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
+              className="w-full px-3 py-2.5 border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
               autoFocus
             />
             <div className="flex justify-end gap-2 mt-4">

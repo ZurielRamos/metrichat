@@ -231,16 +231,16 @@ function CreateTemplateModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       {/* Backdrop */}
-      <div className="absolute inset-0 bg-brand-900/50" onClick={onClose} />
+      <div className="absolute inset-0 bg-brand-900/60 backdrop-blur-sm" onClick={onClose} />
 
       {/* Modal */}
-      <div className="relative bg-card text-card-foreground rounded-2xl shadow-xl w-full max-w-md mx-4 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative bg-card text-card-foreground rounded-3xl shadow-2xl w-full max-w-md mx-4 overflow-hidden animate-in fade-in zoom-in-95 duration-200 border border-border">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-          <h3 className="text-sm font-semibold text-foreground">Nueva plantilla</h3>
+          <h3 className="text-lg font-extrabold text-foreground tracking-tight">Nueva plantilla</h3>
           <button
             onClick={onClose}
-            className="p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+            className="p-1 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
           >
             <X className="h-4 w-4" />
           </button>
@@ -256,7 +256,7 @@ function CreateTemplateModal({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Ej: Bienvenida nuevo cliente"
-              className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:border-brand-300 focus:ring-1 focus:ring-brand-200"
+              className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:border-brand-300 focus:ring-1 focus:ring-brand-200"
               autoFocus
             />
           </div>
@@ -296,14 +296,14 @@ function CreateTemplateModal({
         <div className="px-5 py-4 border-t border-border flex items-center justify-end gap-2">
           <button
             onClick={onClose}
-            className="px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-muted-foreground hover:bg-muted transition-colors"
+            className="px-4 py-2 rounded-full border border-border text-sm font-semibold text-muted-foreground hover:bg-muted transition-colors"
           >
             Cancelar
           </button>
           <button
             onClick={handleCreate}
             disabled={!name.trim() || !channel || saving}
-            className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-brand-700 hover:bg-brand-600 text-white text-xs font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex items-center gap-1.5 px-5 py-2 rounded-full text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-lg shadow-accent-500/30"
           >
             {saving && <Loader2 className="h-3 w-3 animate-spin" />}
             {channel === "email" ? "Crear y abrir editor" : "Crear plantilla"}

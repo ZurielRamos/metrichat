@@ -261,7 +261,7 @@ export function AdminBilling() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/60 p-4 backdrop-blur-sm"
             onClick={() => setShowConfigModal(false)}
           >
             <motion.div
@@ -270,12 +270,12 @@ export function AdminBilling() {
               exit={{ opacity: 0, scale: 0.97, y: 6, transition: { duration: 0.15, ease: "easeIn" } }}
               transition={{ duration: 0.2 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-lg rounded-2xl shadow-xl border border-border bg-popover p-6"
+              className="w-full max-w-lg rounded-3xl shadow-2xl border border-border bg-popover p-6"
             >
               {/* Header */}
               <div className="flex items-center justify-between mb-6">
                 <div>
-                  <h3 className="text-lg font-semibold text-foreground">
+                  <h3 className="text-lg font-extrabold text-foreground tracking-tight">
                     Configurar consumos
                   </h3>
                   <p className="text-xs text-muted-foreground mt-0.5">
@@ -284,7 +284,7 @@ export function AdminBilling() {
                 </div>
                 <button
                   onClick={() => setShowConfigModal(false)}
-                  className="p-1 rounded-lg hover:bg-muted text-muted-foreground"
+                  className="p-1 rounded-full hover:bg-muted text-muted-foreground"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -317,7 +317,7 @@ export function AdminBilling() {
                             [action]: v ?? 0,
                           }))
                         }
-                        className="w-20 px-3 py-1.5 rounded-lg border border-border text-sm text-center font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                        className="w-20 px-3 py-2 rounded-xl border border-border text-sm text-center font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                       />
                       <span className="text-xs text-muted-foreground">créditos</span>
                     </div>
@@ -338,16 +338,16 @@ export function AdminBilling() {
                 <button
                   type="button"
                   onClick={() => setShowConfigModal(false)}
-                  className="px-4 py-2.5 rounded-lg border border-border text-sm font-medium text-foreground hover:bg-muted transition-colors"
+                  className="px-5 py-2.5 rounded-full border border-border text-sm font-semibold text-foreground hover:bg-muted transition-colors"
                 >
                   Cancelar
                 </button>
                 <button
                   onClick={handleSaveCosts}
                   disabled={savingCosts}
-                  className="relative px-6 py-2.5 rounded-lg text-white font-medium text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden bg-brand-800 hover:bg-brand-700 shadow-lg border border-white/10"
+                  className="relative px-6 py-2.5 rounded-full text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden shadow-lg border border-white/10 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-accent-500/30"
                 >
-                  <span className="absolute inset-0 rounded-lg bg-gradient-to-br from-white/20 via-white/5 to-transparent pointer-events-none" />
+                  <span className="absolute inset-0 rounded-full bg-gradient-to-br from-white/20 via-white/5 to-transparent pointer-events-none" />
                   <span className="relative flex items-center gap-2">
                     {savingCosts ? (
                       <Loader2 className="h-4 w-4 animate-spin" />

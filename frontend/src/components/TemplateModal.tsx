@@ -296,15 +296,15 @@ export function TemplateConfigModal({ template, conversationId, senderId, contac
 
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center">
-      <div className="absolute inset-0 bg-brand-900/50" onClick={onClose} />
-      <div className={`relative bg-card rounded-xl shadow-xl mx-4 max-h-[85vh] flex flex-col ${hasVariables ? "w-full max-w-3xl" : "w-full max-w-md"}`}>
+      <div className="absolute inset-0 bg-brand-900/60 backdrop-blur-sm" onClick={onClose} />
+      <div className={`relative bg-card rounded-3xl shadow-2xl mx-4 max-h-[85vh] flex flex-col ${hasVariables ? "w-full max-w-3xl" : "w-full max-w-md"}`}>
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <div>
-            <h3 className="text-base font-semibold text-foreground">Enviar plantilla</h3>
+            <h3 className="text-lg font-extrabold text-foreground tracking-tight">Enviar plantilla</h3>
             <p className="text-xs text-muted-foreground mt-0.5">Revisa el mensaje antes de enviarlo al contacto</p>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground transition-colors">
+          <button onClick={onClose} className="p-1.5 rounded-full hover:bg-muted text-muted-foreground transition-colors">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -416,7 +416,7 @@ export function TemplateConfigModal({ template, conversationId, senderId, contac
                           value={headerImageUrl}
                           onChange={(e) => setHeaderImageUrl(e.target.value)}
                           placeholder="https://..."
-                          className="w-full mt-1 px-3 py-1.5 border border-border bg-background text-foreground placeholder:text-muted-foreground rounded-lg text-xs outline-none focus:border-brand-500"
+                          className="w-full mt-1 px-3 py-2 border border-border bg-background text-foreground placeholder:text-muted-foreground rounded-xl text-xs outline-none focus:border-brand-500"
                         />
                       </div>
                     )}
@@ -434,7 +434,7 @@ export function TemplateConfigModal({ template, conversationId, senderId, contac
                             value={variables[`h${i + 1}`] || ""}
                             onChange={(e) => setVariables({ ...variables, [`h${i + 1}`]: e.target.value })}
                             placeholder="Escribe el valor..."
-                            className="flex-1 px-3 py-2 border border-border bg-background text-foreground placeholder:text-muted-foreground rounded-lg text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-200"
+                            className="flex-1 px-3 py-2.5 border border-border bg-background text-foreground placeholder:text-muted-foreground rounded-xl text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-200"
                           />
                           <ContactFieldPicker onSelect={(val) => setVariables({ ...variables, [`h${i + 1}`]: val })} />
                         </div>
@@ -454,7 +454,7 @@ export function TemplateConfigModal({ template, conversationId, senderId, contac
                             value={variables[String(i + 1)] || ""}
                             onChange={(e) => setVariables({ ...variables, [String(i + 1)]: e.target.value })}
                             placeholder="Escribe el valor..."
-                            className="flex-1 px-3 py-2 border border-border bg-background text-foreground placeholder:text-muted-foreground rounded-lg text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-200"
+                            className="flex-1 px-3 py-2.5 border border-border bg-background text-foreground placeholder:text-muted-foreground rounded-xl text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-200"
                           />
                           <ContactFieldPicker onSelect={(val) => setVariables({ ...variables, [String(i + 1)]: val })} />
                         </div>
@@ -515,13 +515,13 @@ export function TemplateConfigModal({ template, conversationId, senderId, contac
             {hasVariables ? "Completa todos los campos requeridos" : "Esta plantilla no requiere personalización"}
           </p>
           <div className="flex gap-2">
-            <button onClick={onClose} className="px-4 py-2 text-sm text-muted-foreground rounded-lg hover:bg-muted font-medium transition-colors">
+            <button onClick={onClose} className="px-5 py-2.5 text-sm text-muted-foreground rounded-full hover:bg-muted font-semibold transition-colors">
               Cancelar
             </button>
             <button
               onClick={handleSend}
               disabled={sending}
-              className="px-5 py-2 text-sm rounded-lg bg-green-600 hover:bg-green-700 text-white font-medium disabled:opacity-50 transition-colors"
+              className="px-5 py-2.5 text-sm rounded-full disabled:opacity-50 transition-colors bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-lg shadow-accent-500/30"
             >
               {sending ? "Enviando..." : "Enviar plantilla"}
             </button>

@@ -130,9 +130,9 @@ export function DetectDuplicatesModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/60 p-4 backdrop-blur-sm" onClick={onClose}>
       <div
-        className="w-full max-w-3xl rounded-2xl shadow-xl border border-white/30 flex flex-col max-h-[85vh] overflow-hidden bg-card"
+        className="w-full max-w-3xl rounded-3xl shadow-2xl border border-border flex flex-col max-h-[85vh] overflow-hidden bg-card"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -142,7 +142,7 @@ export function DetectDuplicatesModal({
               <Users className="h-4.5 w-4.5" />
             </div>
             <div>
-              <h3 className="text-base font-semibold text-foreground">Detectar duplicados</h3>
+              <h3 className="text-lg font-extrabold text-foreground tracking-tight">Detectar duplicados</h3>
               <p className="text-xs text-muted-foreground mt-0.5">Encuentra y fusiona contactos repetidos</p>
             </div>
           </div>
@@ -162,7 +162,7 @@ export function DetectDuplicatesModal({
                   key={c.key}
                   type="button"
                   onClick={() => toggleCriterion(c.key)}
-                  className={`px-3 py-1.5 rounded-lg border text-sm transition-all ${
+                  className={`px-4 py-2 rounded-full border text-sm transition-all ${
                     selectedCriteria.has(c.key)
                       ? "border-brand-400 bg-brand-50 text-brand-700 ring-1 ring-brand-200"
                       : "border-border text-muted-foreground hover:border-border"
@@ -178,7 +178,7 @@ export function DetectDuplicatesModal({
             <button
               onClick={runDetect}
               disabled={loading || selectedCriteria.size === 0}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-brand-700 hover:bg-brand-600 text-white text-sm font-medium transition-colors disabled:opacity-50"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-full text-sm transition-colors disabled:opacity-50 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-lg shadow-accent-500/30"
             >
               {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               {loading ? "Buscando..." : "Buscar duplicados"}
@@ -275,7 +275,7 @@ export function DetectDuplicatesModal({
 
         {/* Footer */}
         <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-border shrink-0">
-          <button onClick={onClose} className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition-colors">
+          <button onClick={onClose} className="px-5 py-2.5 text-sm text-muted-foreground hover:text-foreground rounded-full hover:bg-muted transition-colors">
             {mergedCount !== null ? "Cerrar" : "Cancelar"}
           </button>
           {groups && groups.length > 0 && mergedCount === null && (
@@ -283,14 +283,14 @@ export function DetectDuplicatesModal({
               <button
                 onClick={runDetect}
                 disabled={loading}
-                className="px-4 py-2 text-sm text-muted-foreground border border-border rounded-lg hover:bg-muted transition-colors disabled:opacity-50"
+                className="px-5 py-2.5 text-sm text-muted-foreground border border-border rounded-full hover:bg-muted transition-colors disabled:opacity-50"
               >
                 Volver a buscar
               </button>
               <button
                 onClick={() => setShowConfirm(true)}
                 disabled={totalToMerge === 0}
-                className="px-5 py-2 text-sm font-medium text-white bg-brand-800 hover:bg-brand-700 rounded-lg transition-colors disabled:opacity-50 shadow-sm"
+                className="px-5 py-2.5 text-sm rounded-full transition-colors disabled:opacity-50 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-lg shadow-accent-500/30"
               >
                 Fusionar {totalToMerge} contacto{totalToMerge === 1 ? "" : "s"}
               </button>

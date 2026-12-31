@@ -98,9 +98,9 @@ export function NormalizePhonesModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/60 p-4 backdrop-blur-sm" onClick={onClose}>
       <div
-        className="w-full max-w-2xl rounded-2xl shadow-xl border border-white/30 flex flex-col max-h-[85vh] overflow-hidden bg-card"
+        className="w-full max-w-2xl rounded-3xl shadow-2xl border border-border flex flex-col max-h-[85vh] overflow-hidden bg-card"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -110,7 +110,7 @@ export function NormalizePhonesModal({
               <Phone className="h-4.5 w-4.5" />
             </div>
             <div>
-              <h3 className="text-base font-semibold text-foreground">Normalizar teléfonos</h3>
+              <h3 className="text-lg font-extrabold text-foreground tracking-tight">Normalizar teléfonos</h3>
               <p className="text-xs text-muted-foreground mt-0.5">Detecta y agrega el prefijo de país donde falte</p>
             </div>
           </div>
@@ -131,7 +131,7 @@ export function NormalizePhonesModal({
                   key={c.code}
                   type="button"
                   onClick={() => handleCountryChange(c.code)}
-                  className={`px-3 py-2.5 rounded-lg border text-sm text-left transition-all ${
+                  className={`px-4 py-2.5 rounded-full border text-sm text-left transition-all ${
                     country === c.code
                       ? "border-brand-400 bg-brand-50 ring-1 ring-brand-200"
                       : "border-border hover:border-border"
@@ -156,7 +156,7 @@ export function NormalizePhonesModal({
                       value={customCode}
                       onChange={(e) => handleCustomCodeChange(e.target.value.replace(/[^\d]/g, ""))}
                       placeholder="54"
-                      className="flex-1 py-2 pr-3 text-sm font-mono focus:outline-none bg-transparent"
+                      className="flex-1 py-2.5 pr-3 text-sm font-mono focus:outline-none bg-transparent"
                     />
                   </div>
                 </div>
@@ -168,7 +168,7 @@ export function NormalizePhonesModal({
                     value={customDigits}
                     onChange={(e) => handleCustomDigitsChange(e.target.value)}
                     placeholder="10"
-                    className="w-full px-3 py-2 rounded-lg border border-border text-sm font-mono focus:outline-none focus:ring-1 focus:ring-brand-200 focus:border-brand-300"
+                    className="w-full px-3 py-2.5 rounded-xl border border-border text-sm font-mono focus:outline-none focus:ring-1 focus:ring-brand-200 focus:border-brand-300"
                   />
                   <p className="text-[10px] text-muted-foreground mt-1">Longitud sin prefijo. Puedes separar varias con coma (ej. 10,11).</p>
                 </div>
@@ -194,7 +194,7 @@ export function NormalizePhonesModal({
             <button
               onClick={runPreview}
               disabled={loadingPreview || !customValid}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-brand-700 hover:bg-brand-600 text-white text-sm font-medium transition-colors disabled:opacity-50"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-full text-sm transition-colors disabled:opacity-50 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-lg shadow-accent-500/30"
             >
               {loadingPreview && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               {loadingPreview ? "Analizando..." : "Previsualizar cambios"}
@@ -282,7 +282,7 @@ export function NormalizePhonesModal({
 
         {/* Footer */}
         <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-border shrink-0">
-          <button onClick={onClose} className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition-colors">
+          <button onClick={onClose} className="px-5 py-2.5 text-sm text-muted-foreground hover:text-foreground rounded-full hover:bg-muted transition-colors">
             {result ? "Cerrar" : "Cancelar"}
           </button>
           {preview && !result && (
@@ -290,14 +290,14 @@ export function NormalizePhonesModal({
               <button
                 onClick={runPreview}
                 disabled={loadingPreview}
-                className="px-4 py-2 text-sm text-muted-foreground border border-border rounded-lg hover:bg-muted transition-colors disabled:opacity-50"
+                className="px-5 py-2.5 text-sm text-muted-foreground border border-border rounded-full hover:bg-muted transition-colors disabled:opacity-50"
               >
                 Volver a analizar
               </button>
               <button
                 onClick={() => setShowConfirm(true)}
                 disabled={preview.willChange === 0}
-                className="px-5 py-2 text-sm font-medium text-white bg-brand-800 hover:bg-brand-700 rounded-lg transition-colors disabled:opacity-50 shadow-sm"
+                className="px-5 py-2.5 text-sm rounded-full transition-colors disabled:opacity-50 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-lg shadow-accent-500/30"
               >
                 Aplicar a {preview.willChange} contacto{preview.willChange === 1 ? "" : "s"}
               </button>

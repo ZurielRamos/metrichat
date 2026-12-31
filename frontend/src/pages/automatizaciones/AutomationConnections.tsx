@@ -157,11 +157,11 @@ function ConnectionModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="conn-title">
-      <div className="absolute inset-0 bg-brand-900/50" onClick={saving ? undefined : onClose} />
-      <form onSubmit={submit} className="relative mx-4 w-full max-w-md overflow-hidden rounded-2xl bg-card text-card-foreground shadow-xl">
+      <div className="absolute inset-0 bg-brand-900/60 backdrop-blur-sm" onClick={saving ? undefined : onClose} />
+      <form onSubmit={submit} className="relative mx-4 w-full max-w-md overflow-hidden rounded-3xl bg-card text-card-foreground shadow-2xl border border-border">
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
-          <h3 id="conn-title" className="text-sm font-semibold text-foreground">{connection ? "Editar conexión" : "Nueva conexión"}</h3>
-          <button type="button" onClick={onClose} aria-label="Cerrar" className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+          <h3 id="conn-title" className="text-lg font-extrabold text-foreground tracking-tight">{connection ? "Editar conexión" : "Nueva conexión"}</h3>
+          <button type="button" onClick={onClose} aria-label="Cerrar" className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -197,10 +197,10 @@ function ConnectionModal({
           })}
         </div>
         <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3">
-          <button type="button" onClick={onClose} disabled={saving} className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted disabled:opacity-50">
+          <button type="button" onClick={onClose} disabled={saving} className="rounded-full border border-border px-4 py-2 text-sm font-semibold text-muted-foreground hover:bg-muted disabled:opacity-50">
             Cancelar
           </button>
-          <button type="submit" disabled={!name.trim() || saving} className="flex items-center gap-1.5 rounded-lg bg-brand-700 px-4 py-1.5 text-xs font-medium text-white hover:bg-brand-600 disabled:opacity-50">
+          <button type="submit" disabled={!name.trim() || saving} className="flex items-center gap-1.5 rounded-full px-5 py-2 text-sm disabled:opacity-50 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-lg shadow-accent-500/30">
             {saving && <Loader2 className="h-3 w-3 animate-spin" />} Guardar
           </button>
         </div>

@@ -52,7 +52,7 @@ function GlassModal({ open, onClose, children, wide }: { open: boolean; onClose:
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/60 p-4 backdrop-blur-sm"
           onClick={onClose}
         >
           <motion.div
@@ -61,7 +61,7 @@ function GlassModal({ open, onClose, children, wide }: { open: boolean; onClose:
             exit={{ opacity: 0, scale: 0.97, y: 6, transition: { duration: 0.15, ease: "easeIn" } }}
             transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className={`w-full rounded-2xl shadow-xl border border-border bg-card text-card-foreground ${wide ? 'max-w-3xl' : 'max-w-lg'}`}
+            className={`w-full rounded-3xl shadow-2xl border border-border bg-card text-card-foreground ${wide ? 'max-w-3xl' : 'max-w-lg'}`}
           >
             {children}
           </motion.div>

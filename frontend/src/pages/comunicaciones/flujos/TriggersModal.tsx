@@ -173,12 +173,12 @@ export function TriggersModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="triggers-title">
-      <div className="absolute inset-0 bg-brand-900/50 animate-in fade-in duration-150" onClick={onClose} />
-      <div className="relative bg-card text-card-foreground rounded-2xl shadow-xl w-full max-w-2xl mx-4 max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <div className="absolute inset-0 bg-brand-900/60 animate-in fade-in duration-150 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative bg-card text-card-foreground rounded-3xl shadow-2xl w-full max-w-2xl mx-4 max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200 border border-border">
         <div className="px-5 py-4 border-b border-border flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Zap className="h-4 w-4 text-brand-600 dark:text-brand-200" />
-            <h3 id="triggers-title" className="text-sm font-semibold text-foreground">
+            <h3 id="triggers-title" className="text-lg font-extrabold text-foreground tracking-tight">
               Disparadores del flujo
             </h3>
           </div>
@@ -186,7 +186,7 @@ export function TriggersModal({
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+            className="p-1 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
           >
             <X className="h-4 w-4" />
           </button>
@@ -248,7 +248,7 @@ export function TriggersModal({
                       type="button"
                       disabled={taken}
                       onClick={() => addItem(type)}
-                      className="flex items-start gap-2 rounded-lg border border-border px-3 py-2 text-left hover:border-brand-300 hover:bg-brand-50 dark:hover:bg-brand-700/30 disabled:opacity-40 disabled:hover:bg-transparent transition-colors"
+                      className="flex items-start gap-2 rounded-full border border-border px-4 py-2.5 text-left hover:border-brand-300 hover:bg-brand-50 dark:hover:bg-brand-700/30 disabled:opacity-40 disabled:hover:bg-transparent transition-colors"
                     >
                       <span className="mt-0.5 text-brand-600 dark:text-brand-200">{TRIGGER_ICONS[type]}</span>
                       <span>
@@ -271,7 +271,7 @@ export function TriggersModal({
                 type="button"
                 onClick={() => setAdding(true)}
                 disabled={draft.items.length >= MAX_TRIGGERS}
-                className="flex w-full items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-dashed border-brand-300 text-xs font-medium text-brand-600 dark:text-brand-200 hover:bg-brand-50 dark:hover:bg-brand-700/30 disabled:opacity-40 transition-colors"
+                className="flex w-full items-center justify-center gap-1.5 px-4 py-2.5 rounded-full border border-dashed border-brand-300 text-sm font-semibold text-brand-600 dark:text-brand-200 hover:bg-brand-50 dark:hover:bg-brand-700/30 disabled:opacity-40 transition-colors"
               >
                 <Plus className="h-3.5 w-3.5" /> Agregar disparador
               </button>
@@ -383,7 +383,7 @@ export function TriggersModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-muted-foreground hover:bg-muted transition-colors"
+              className="px-4 py-2 rounded-full border border-border text-sm font-semibold text-muted-foreground hover:bg-muted transition-colors"
             >
               Cancelar
             </button>
@@ -391,7 +391,7 @@ export function TriggersModal({
               type="button"
               disabled={issues.length > 0}
               onClick={() => onSave(draft)}
-              className="px-4 py-1.5 rounded-lg bg-brand-700 hover:bg-brand-600 disabled:opacity-50 text-white text-xs font-medium transition-colors"
+              className="px-5 py-2 rounded-full disabled:opacity-50 text-sm transition-colors bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-lg shadow-accent-500/30"
             >
               Aplicar
             </button>

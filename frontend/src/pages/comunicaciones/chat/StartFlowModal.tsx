@@ -122,16 +122,16 @@ export function StartFlowModal({ open, tenantId, conversationId, inboxId, channe
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="start-flow-title">
-      <div className="absolute inset-0 bg-brand-900/50" onClick={() => !submitting && onClose()} />
-      <div className="relative bg-card text-card-foreground rounded-2xl shadow-xl w-full max-w-md mx-4 max-h-[85vh] flex flex-col overflow-hidden">
+      <div className="absolute inset-0 bg-brand-900/60 backdrop-blur-sm" onClick={() => !submitting && onClose()} />
+      <div className="relative bg-card text-card-foreground rounded-3xl shadow-2xl w-full max-w-md mx-4 max-h-[85vh] flex flex-col overflow-hidden border border-border">
         <div className="px-5 py-4 border-b border-border flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Workflow className="h-4 w-4 text-brand-600 dark:text-brand-200" />
-            <h3 id="start-flow-title" className="text-sm font-semibold text-foreground">
+            <h3 id="start-flow-title" className="text-lg font-extrabold text-foreground tracking-tight">
               Iniciar flujo
             </h3>
           </div>
-          <button type="button" onClick={onClose} aria-label="Cerrar" className="p-1 rounded-md hover:bg-muted text-muted-foreground">
+          <button type="button" onClick={onClose} aria-label="Cerrar" className="p-1 rounded-full hover:bg-muted text-muted-foreground">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -237,7 +237,7 @@ export function StartFlowModal({ open, tenantId, conversationId, inboxId, channe
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-muted-foreground hover:bg-muted transition-colors"
+            className="px-4 py-2 rounded-full border border-border text-sm font-semibold text-muted-foreground hover:bg-muted transition-colors"
           >
             Cancelar
           </button>
@@ -245,7 +245,7 @@ export function StartFlowModal({ open, tenantId, conversationId, inboxId, channe
             type="button"
             onClick={submit}
             disabled={!canSubmit}
-            className="px-4 py-1.5 rounded-lg bg-brand-700 hover:bg-brand-600 disabled:opacity-50 text-white text-xs font-medium transition-colors inline-flex items-center gap-1.5"
+            className="px-5 py-2 rounded-full disabled:opacity-50 text-sm transition-colors inline-flex items-center gap-1.5 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-lg shadow-accent-500/30"
           >
             {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             {needsTemplate ? "Enviar plantilla e iniciar" : "Iniciar flujo"}

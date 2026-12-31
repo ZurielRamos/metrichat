@@ -27,7 +27,7 @@ export function ColumnConfigModal({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/60 p-4 backdrop-blur-sm"
       onClick={onCancel}
     >
       <motion.div
@@ -36,14 +36,14 @@ export function ColumnConfigModal({
         exit={{ opacity: 0, scale: 0.97, y: 6, transition: { duration: 0.15, ease: "easeIn" } }}
         transition={{ duration: 0.2 }}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-sm rounded-2xl shadow-xl border border-border bg-popover p-5 max-h-[80vh] flex flex-col"
+        className="w-full max-w-sm rounded-3xl shadow-2xl border border-border bg-popover p-5 max-h-[80vh] flex flex-col"
       >
         <div className="flex items-center justify-between mb-4 shrink-0">
           <div>
-            <h3 className="text-sm font-semibold text-foreground">Configurar tabla</h3>
+            <h3 className="text-lg font-extrabold text-foreground tracking-tight">Configurar tabla</h3>
             <p className="text-[11px] text-muted-foreground mt-0.5">Arrastra para reordenar. Los cambios se aplican al aceptar.</p>
           </div>
-          <button onClick={onCancel} className="p-1 rounded-lg hover:bg-muted text-muted-foreground">
+          <button onClick={onCancel} className="p-1 rounded-full hover:bg-muted text-muted-foreground">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -79,7 +79,7 @@ export function ColumnConfigModal({
                 <button
                   onPointerDown={(e) => e.stopPropagation()}
                   onClick={() => setTempColumns(tempColumns.filter((c) => c.key !== col.key))}
-                  className="p-1 rounded hover:bg-red-50 dark:hover:bg-red-500/10 text-muted-foreground hover:text-red-500 transition-colors"
+                  className="p-1 rounded-full hover:bg-red-50 dark:hover:bg-red-500/10 text-muted-foreground hover:text-red-500 transition-colors"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -90,12 +90,12 @@ export function ColumnConfigModal({
 
         {/* Actions */}
         <div className="flex justify-end gap-3 mt-4 pt-3 border-t border-border shrink-0">
-          <button onClick={onCancel} className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition-colors font-medium">
+          <button onClick={onCancel} className="px-5 py-2.5 text-sm text-muted-foreground hover:text-foreground rounded-full hover:bg-muted transition-colors font-semibold">
             Cancelar
           </button>
           <button
             onClick={() => onAccept(tempColumns)}
-            className="px-5 py-2 text-sm rounded-lg bg-brand-800 hover:bg-brand-700 text-white font-medium transition-colors"
+            className="px-5 py-2.5 text-sm rounded-full transition-colors bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-lg shadow-accent-500/30"
           >
             Aceptar
           </button>

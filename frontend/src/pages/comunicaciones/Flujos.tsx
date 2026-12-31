@@ -189,20 +189,20 @@ function CreateFlowModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="create-flow-title">
-      <div className="absolute inset-0 bg-brand-900/50 animate-in fade-in duration-150" onClick={saving ? undefined : onClose} />
+      <div className="absolute inset-0 bg-brand-900/60 animate-in fade-in duration-150 backdrop-blur-sm" onClick={saving ? undefined : onClose} />
       <form
         onSubmit={submit}
-        className="relative bg-card text-card-foreground rounded-2xl shadow-xl w-full max-w-md mx-4 overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+        className="relative bg-card text-card-foreground rounded-3xl shadow-2xl w-full max-w-md mx-4 overflow-hidden animate-in fade-in zoom-in-95 duration-200 border border-border"
       >
         <div className="px-5 py-4 border-b border-border flex items-center justify-between">
-          <h3 id="create-flow-title" className="text-sm font-semibold text-foreground">
+          <h3 id="create-flow-title" className="text-lg font-extrabold text-foreground tracking-tight">
             Nuevo flujo
           </h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+            className="p-1 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
           >
             <X className="h-4 w-4" />
           </button>
@@ -240,14 +240,14 @@ function CreateFlowModal({
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-muted-foreground hover:bg-muted transition-colors disabled:opacity-50"
+            className="px-4 py-2 rounded-full border border-border text-sm font-semibold text-muted-foreground hover:bg-muted transition-colors disabled:opacity-50"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={!name.trim() || saving}
-            className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-brand-700 hover:bg-brand-600 text-white text-xs font-medium transition-colors disabled:opacity-50"
+            className="flex items-center gap-1.5 px-5 py-2 rounded-full text-sm transition-colors disabled:opacity-50 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-lg shadow-accent-500/30"
           >
             {saving && <Loader2 className="h-3 w-3 animate-spin" />}
             Crear flujo

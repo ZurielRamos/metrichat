@@ -148,9 +148,9 @@ export function SmsTemplateModal({ open, onClose, onSave, translations, defaultL
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-brand-900/50 animate-in fade-in duration-150" onClick={saving ? undefined : onClose} />
+      <div className="absolute inset-0 bg-brand-900/60 animate-in fade-in duration-150 backdrop-blur-sm" onClick={saving ? undefined : onClose} />
 
-      <div className="relative bg-card rounded-2xl shadow-xl w-full max-w-md mx-4 overflow-visible animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative bg-card rounded-3xl shadow-2xl w-full max-w-md mx-4 overflow-visible animate-in fade-in zoom-in-95 duration-200 border border-border">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">
           <div className="flex items-center gap-3">
@@ -160,7 +160,7 @@ export function SmsTemplateModal({ open, onClose, onSave, translations, defaultL
                 : <MessageSquare className="h-3.5 w-3.5 text-sky-600" />
               }
             </div>
-            <h3 className="text-sm font-semibold text-foreground">
+            <h3 className="text-lg font-extrabold text-foreground tracking-tight">
               {channel === "llamada" ? "Contenido Llamada" : "Contenido SMS"}
             </h3>
 
@@ -168,7 +168,7 @@ export function SmsTemplateModal({ open, onClose, onSave, translations, defaultL
             <div className="relative">
               <button
                 onClick={() => setLangDropdownOpen(!langDropdownOpen)}
-                className="flex items-center gap-1.5 px-2 py-1 rounded-lg border border-border hover:border-border text-xs transition-colors"
+                className="flex items-center gap-1.5 px-4 py-2 rounded-full border border-border hover:border-border text-sm transition-colors"
               >
                 <Globe className="h-3 w-3 text-muted-foreground" />
                 <span className="font-medium text-foreground">{currentLanguage.toUpperCase()}</span>
@@ -221,7 +221,7 @@ export function SmsTemplateModal({ open, onClose, onSave, translations, defaultL
           <button
             onClick={onClose}
             disabled={saving}
-            className="p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-muted-foreground transition-colors disabled:opacity-50"
+            className="p-1 rounded-full hover:bg-muted text-muted-foreground hover:text-muted-foreground transition-colors disabled:opacity-50"
           >
             <X className="h-4 w-4" />
           </button>
@@ -240,7 +240,7 @@ export function SmsTemplateModal({ open, onClose, onSave, translations, defaultL
               onBlur={() => setTimeout(() => setAutocomplete(null), 150)}
               placeholder={channel === "llamada" ? "Escribe el mensaje de voz... Usa {{ para insertar variables" : "Escribe el mensaje SMS... Usa {{ para insertar variables"}
               rows={5}
-              className="w-full px-3 py-2.5 rounded-lg border border-border text-sm text-foreground focus:outline-none focus:border-brand-300 focus:ring-1 focus:ring-brand-200 resize-none"
+              className="w-full px-3 py-2.5 rounded-xl border border-border text-sm text-foreground focus:outline-none focus:border-brand-300 focus:ring-1 focus:ring-brand-200 resize-none"
             />
 
             {/* Autocomplete dropdown */}
@@ -323,14 +323,14 @@ export function SmsTemplateModal({ open, onClose, onSave, translations, defaultL
           <button
             onClick={onClose}
             disabled={saving}
-            className="px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-muted-foreground hover:bg-muted transition-colors disabled:opacity-50"
+            className="px-4 py-2 rounded-full border border-border text-sm font-semibold text-muted-foreground hover:bg-muted transition-colors disabled:opacity-50"
           >
             Cancelar
           </button>
           <button
             onClick={handleSave}
             disabled={saving || !body.trim()}
-            className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-brand-700 hover:bg-brand-600 text-white text-xs font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex items-center gap-1.5 px-5 py-2 rounded-full text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-lg shadow-accent-500/30"
           >
             {saving && <Loader2 className="h-3 w-3 animate-spin" />}
             Guardar

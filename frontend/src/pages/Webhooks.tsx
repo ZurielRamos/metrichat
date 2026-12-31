@@ -201,25 +201,25 @@ function WebhookModal({ tenantId, webhook, onClose, onSaved }: { tenantId: strin
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50">
-      <div className="bg-card rounded-xl shadow-xl w-full max-w-lg max-h-[85vh] overflow-hidden flex flex-col mx-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/60 backdrop-blur-sm">
+      <div className="bg-card rounded-3xl shadow-2xl w-full max-w-lg max-h-[85vh] overflow-hidden flex flex-col mx-4 border border-border">
         <div className="px-5 py-4 border-b border-border flex items-center justify-between shrink-0">
-          <h3 className="text-base font-semibold text-foreground">{webhook ? "Editar webhook" : "Añadir nuevo webhook"}</h3>
-          <button onClick={onClose} className="p-1 rounded hover:bg-muted"><X className="h-4 w-4 text-muted-foreground" /></button>
+          <h3 className="text-lg font-extrabold text-foreground tracking-tight">{webhook ? "Editar webhook" : "Añadir nuevo webhook"}</h3>
+          <button onClick={onClose} className="p-1 rounded-full hover:bg-muted"><X className="h-4 w-4 text-muted-foreground" /></button>
         </div>
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
           <p className="text-xs text-muted-foreground">Los webhooks envían notificaciones HTTP POST a tu URL cuando ocurren eventos en tu cuenta.</p>
           <div>
             <label className="text-[11px] text-muted-foreground font-medium mb-1 block">Nombre del webhook</label>
-            <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Mi webhook" className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Mi webhook" className="w-full px-3 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
           </div>
           <div>
             <label className="text-[11px] text-muted-foreground font-medium mb-1 block">URL del webhook</label>
-            <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com/api/webhook" className="w-full px-3 py-2 rounded-lg border border-border text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com/api/webhook" className="w-full px-3 py-2.5 rounded-xl border border-border text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-500" />
           </div>
           <div>
             <label className="text-[11px] text-muted-foreground font-medium mb-1 block">Secret (opcional)</label>
-            <input type="text" value={secret} onChange={(e) => setSecret(e.target.value)} placeholder="Token secreto para verificar firma HMAC" className="w-full px-3 py-2 rounded-lg border border-border text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            <input type="text" value={secret} onChange={(e) => setSecret(e.target.value)} placeholder="Token secreto para verificar firma HMAC" className="w-full px-3 py-2.5 rounded-xl border border-border text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-500" />
             <p className="text-[10px] text-muted-foreground mt-1">Se enviará una firma HMAC-SHA256 en el header X-Webhook-Signature</p>
           </div>
           <div>
@@ -241,8 +241,8 @@ function WebhookModal({ tenantId, webhook, onClose, onSaved }: { tenantId: strin
           {error && <p className="text-xs text-red-600 bg-red-50 px-3 py-2 rounded-lg">{error}</p>}
         </div>
         <div className="px-5 py-3 border-t border-border flex justify-end gap-2 shrink-0">
-          <button onClick={onClose} className="px-3 py-1.5 rounded-lg border border-border text-sm text-muted-foreground hover:bg-muted">Cancelar</button>
-          <button onClick={handleSave} disabled={saving} className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-brand-700 text-white text-sm font-medium hover:bg-brand-600 disabled:opacity-50">
+          <button onClick={onClose} className="px-4 py-2 rounded-full border border-border text-sm text-muted-foreground hover:bg-muted">Cancelar</button>
+          <button onClick={handleSave} disabled={saving} className="flex items-center gap-1.5 px-5 py-2 rounded-full text-sm disabled:opacity-50 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-lg shadow-accent-500/30">
             {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
             {webhook ? "Guardar cambios" : "Crear webhook"}
           </button>

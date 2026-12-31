@@ -129,7 +129,7 @@ export function ExportModal({ open, onClose, filters, assignedTo, assignedTeamId
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/60 p-4 backdrop-blur-sm"
         onClick={onClose}
       >
         <motion.div
@@ -137,13 +137,13 @@ export function ExportModal({ open, onClose, filters, assignedTo, assignedTeamId
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.97, y: 6, transition: { duration: 0.15, ease: "easeIn" } }}
           transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-          className="w-full max-w-2xl max-h-[85vh] rounded-2xl shadow-xl border border-border bg-popover flex flex-col overflow-hidden"
+          className="w-full max-w-2xl max-h-[85vh] rounded-3xl shadow-2xl border border-border bg-popover flex flex-col overflow-hidden"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
           <div className="flex items-center justify-between px-6 py-4 border-b border-border shrink-0">
             <div>
-              <h3 className="text-base font-semibold text-foreground">Exportar contactos</h3>
+              <h3 className="text-lg font-extrabold text-foreground tracking-tight">Exportar contactos</h3>
               <p className="text-xs text-muted-foreground mt-0.5">{total.toLocaleString()} contactos serán exportados con los filtros actuales</p>
             </div>
             <button onClick={onClose} className="h-8 w-8 rounded-full flex items-center justify-center hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
@@ -181,7 +181,7 @@ export function ExportModal({ open, onClose, filters, assignedTo, assignedTeamId
                                 key={field.key}
                                 type="button"
                                 onClick={() => toggleField(field)}
-                                className={`flex items-center gap-2 px-2.5 py-1.5 rounded-md cursor-pointer transition-colors ${isSelected ? "bg-brand-50 dark:bg-brand-700" : "hover:bg-muted"}`}
+                                className={`flex items-center gap-2 px-4 py-2 rounded-full cursor-pointer transition-colors ${isSelected ? "bg-brand-50 dark:bg-brand-700" : "hover:bg-muted"}`}
                               >
                                 <div className={`h-4 w-4 rounded border flex items-center justify-center shrink-0 transition-colors ${isSelected ? "bg-brand-600 border-brand-600" : "border-border"}`}>
                                   {isSelected && <svg className="h-2.5 w-2.5 text-white" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>}
@@ -253,11 +253,11 @@ export function ExportModal({ open, onClose, filters, assignedTo, assignedTeamId
           <div className="flex items-center justify-between px-6 py-4 border-t border-border shrink-0">
             <p className="text-xs text-muted-foreground">{selectedFields.length} campos · {total.toLocaleString()} registros</p>
             <div className="flex items-center gap-2">
-              <button onClick={onClose} className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition-colors">Cancelar</button>
+              <button onClick={onClose} className="px-5 py-2.5 text-sm text-muted-foreground hover:text-foreground rounded-full hover:bg-muted transition-colors">Cancelar</button>
               <button
                 onClick={handleExport}
                 disabled={exporting || selectedFields.length === 0}
-                className="flex items-center gap-2 px-5 py-2 text-sm font-medium text-white bg-brand-800 hover:bg-brand-700 rounded-lg transition-colors disabled:opacity-50 shadow-sm"
+                className="flex items-center gap-2 px-5 py-2.5 text-sm rounded-full transition-colors disabled:opacity-50 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-lg shadow-accent-500/30"
               >
                 {exporting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
                 {exporting ? "Exportando..." : "Descargar CSV"}

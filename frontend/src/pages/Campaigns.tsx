@@ -251,7 +251,7 @@ export function Campaigns() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-brand-900/50 z-50"
+              className="fixed inset-0 bg-brand-900/60 z-50 backdrop-blur-sm"
               onClick={() => { setShowModal(false); resetForm(); }}
             />
 
@@ -264,12 +264,12 @@ export function Campaigns() {
               className="fixed inset-0 z-50 flex items-center justify-center p-4"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="bg-card rounded-2xl shadow-xl w-full max-w-lg overflow-hidden" onClick={(e) => e.stopPropagation()}>
+              <div className="bg-card rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden border border-border" onClick={(e) => e.stopPropagation()}>
                 {/* Header */}
                 <div className="px-6 pt-6 pb-4 border-b border-border">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h2 className="text-lg font-semibold text-foreground">
+                      <h2 className="text-lg font-extrabold text-foreground tracking-tight">
                         Nueva Campaña
                       </h2>
                       <p className="text-sm text-muted-foreground mt-0.5">
@@ -298,7 +298,7 @@ export function Campaigns() {
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Ej: Promoción fin de semana"
-                      className="w-full px-4 py-2.5 border border-border rounded-lg text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all"
+                      className="w-full px-4 py-2.5 border border-border rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all"
                     />
                     <p className="text-xs text-muted-foreground mt-1">
                       Un nombre descriptivo te ayudará a identificarla rápidamente.
@@ -316,7 +316,7 @@ export function Campaigns() {
                       onChange={(e) => setDescription(e.target.value)}
                       placeholder="Ej: Campaña dirigida a clientes premium con bonos activos"
                       rows={3}
-                      className="w-full px-4 py-2.5 border border-border rounded-lg text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all resize-none"
+                      className="w-full px-4 py-2.5 border border-border rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all resize-none"
                     />
                   </div>
 

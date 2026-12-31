@@ -29,7 +29,7 @@ export function ConversationPreviewModal({ conversation, onClose, onGoToConversa
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.2 }}
-        className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/60 p-4 backdrop-blur-sm"
         onClick={onClose}
       >
         <motion.div
@@ -37,13 +37,13 @@ export function ConversationPreviewModal({ conversation, onClose, onGoToConversa
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.15, ease: "easeIn" } }}
           transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-          className="w-full max-w-md h-[70vh] flex flex-col rounded-2xl shadow-xl border border-border bg-popover overflow-hidden"
+          className="w-full max-w-md h-[70vh] flex flex-col rounded-3xl shadow-2xl border border-border bg-popover overflow-hidden"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
           <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
             <div>
-              <h2 className="text-sm font-semibold text-foreground">{conversation.inbox?.name || "Conversación"}</h2>
+              <h2 className="text-lg font-extrabold text-foreground tracking-tight">{conversation.inbox?.name || "Conversación"}</h2>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {conversation.contactName || conversation.contactId} · {conversation.status === "open" ? "Abierta" : "Cerrada"}
               </p>
@@ -75,7 +75,7 @@ export function ConversationPreviewModal({ conversation, onClose, onGoToConversa
             <p className="text-[11px] text-muted-foreground">Últimos {messages.length} mensajes</p>
             <button
               onClick={onGoToConversation}
-              className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-brand-800 hover:bg-brand-700 rounded-lg transition-colors shadow-sm"
+              className="flex items-center gap-1.5 px-5 py-2.5 text-sm rounded-full transition-colors bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-lg shadow-accent-500/30"
             >
               Ir a la conversación
               <ExternalLink className="h-3.5 w-3.5" />

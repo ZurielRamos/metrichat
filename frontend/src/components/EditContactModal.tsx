@@ -81,21 +81,21 @@ export function EditContactModal({ client, onClose, onSaved }: { client: ClientR
   const fullName = [client.firstName, client.lastName].filter(Boolean).join(" ") || "Sin nombre";
 
   if (loadingFields) return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50">
-      <div className="bg-card rounded-xl shadow-xl p-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/60 backdrop-blur-sm">
+      <div className="bg-card rounded-3xl shadow-2xl p-8 border border-border"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
     </div>
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/60 p-4 backdrop-blur-sm" onClick={onClose}>
       <div
-        className="w-full max-w-2xl rounded-2xl shadow-xl border border-border bg-popover flex flex-col max-h-[85vh] overflow-hidden"
+        className="w-full max-w-2xl rounded-3xl shadow-2xl border border-border bg-popover flex flex-col max-h-[85vh] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-border shrink-0">
           <div>
-            <h3 className="text-base font-semibold text-foreground">Editar contacto</h3>
+            <h3 className="text-lg font-extrabold text-foreground tracking-tight">Editar contacto</h3>
             <p className="text-xs text-muted-foreground mt-0.5">{fullName} · {client.phone || client.email || ""}</p>
           </div>
           <button onClick={onClose} className="h-8 w-8 rounded-full flex items-center justify-center hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
@@ -127,7 +127,7 @@ export function EditContactModal({ client, onClose, onSaved }: { client: ClientR
               value={form._tags || ""}
               onChange={(e) => set("_tags", e.target.value)}
               placeholder="vip, nuevo, referido (separados por coma)"
-              className="w-full px-3 py-2 border border-border bg-background text-foreground placeholder:text-muted-foreground rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+              className="w-full px-3 py-2.5 border border-border bg-background text-foreground placeholder:text-muted-foreground rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
             />
           </div>
 
@@ -136,13 +136,13 @@ export function EditContactModal({ client, onClose, onSaved }: { client: ClientR
 
         {/* Footer */}
         <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-border shrink-0">
-          <button onClick={onClose} className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition-colors">
+          <button onClick={onClose} className="px-5 py-2.5 text-sm text-muted-foreground hover:text-foreground rounded-full hover:bg-muted transition-colors">
             Cancelar
           </button>
           <button
             onClick={handleSave}
             disabled={saving}
-            className="px-5 py-2 text-sm font-medium text-white bg-brand-800 hover:bg-brand-700 rounded-lg transition-colors disabled:opacity-50 shadow-sm flex items-center gap-2"
+            className="px-5 py-2.5 text-sm rounded-full transition-colors disabled:opacity-50 flex items-center gap-2 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-lg shadow-accent-500/30"
           >
             {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             {saving ? "Guardando..." : "Guardar cambios"}

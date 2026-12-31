@@ -388,7 +388,7 @@ export function AdminAccounts() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className="fixed inset-0 bg-brand-900/50 flex items-center justify-center z-50 p-4"
+              className="fixed inset-0 bg-brand-900/60 flex items-center justify-center z-50 p-4 backdrop-blur-sm"
               onClick={() => { setShowForm(false); resetForm(); }}
             >
               <motion.div
@@ -396,12 +396,12 @@ export function AdminAccounts() {
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.15, ease: "easeIn" } }}
                 transition={{ type: "spring", stiffness: 380, damping: 30, mass: 0.8 }}
-                className="rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-border bg-popover shadow-xl"
+                className="rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-border bg-popover shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="flex items-center justify-between p-6 border-b border-border">
                   <div>
-                    <h2 className="text-lg font-semibold text-foreground">Nueva Cuenta</h2>
+                    <h2 className="text-lg font-extrabold text-foreground tracking-tight">Nueva Cuenta</h2>
                     <p className="text-xs text-muted-foreground mt-0.5">Configura una nueva cuenta para una organización</p>
                   </div>
                   <button
@@ -434,7 +434,7 @@ export function AdminAccounts() {
                         }}
                         onBlur={checkNameAvailability}
                         placeholder=" "
-                        className={`peer w-full pl-11 pr-10 pt-5 pb-2 border rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all bg-transparent ${
+                        className={`peer w-full pl-11 pr-10 pt-5 pb-2 border rounded-xl text-sm text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all bg-transparent ${
                           nameStatus === "taken"
                             ? "border-red-400"
                             : nameStatus === "available"
@@ -493,7 +493,7 @@ export function AdminAccounts() {
                             value={form.ownerEmail}
                             onChange={(e) => setForm({ ...form, ownerEmail: e.target.value })}
                             placeholder="owner@empresa.com"
-                            className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                            className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                           />
                           <p className="text-xs text-muted-foreground mt-1">Se le enviará una invitación como propietario</p>
                         </div>
@@ -504,7 +504,7 @@ export function AdminAccounts() {
                             value={form.ownerName}
                             onChange={(e) => setForm({ ...form, ownerName: e.target.value })}
                             placeholder="Nombre completo (opcional)"
-                            className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                            className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                           />
                         </div>
                       </div>
@@ -521,7 +521,7 @@ export function AdminAccounts() {
                             min={1}
                             value={form.maxAgents}
                             onChange={(v) => v != null && setForm({ ...form, maxAgents: Math.max(1, v) })}
-                            className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                            className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                           />
                           <p className="text-xs text-muted-foreground mt-1">Número máximo de usuarios permitidos</p>
                         </div>
@@ -562,7 +562,7 @@ export function AdminAccounts() {
                           min={0}
                           value={form.monthlyCredits}
                           onChange={(v) => setForm({ ...form, monthlyCredits: v ?? 0 })}
-                          className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                          className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                         />
                         <p className="text-xs text-muted-foreground mt-1">Créditos otorgados al inicio de cada mes</p>
                       </div>
@@ -595,16 +595,16 @@ export function AdminAccounts() {
                     <button
                       type="button"
                       onClick={() => { setShowForm(false); resetForm(); }}
-                      className="px-4 py-2.5 rounded-lg border border-border text-sm font-medium text-foreground hover:bg-muted transition-colors"
+                      className="px-5 py-2.5 rounded-full border border-border text-sm font-semibold text-foreground hover:bg-muted transition-colors"
                     >
                       Cancelar
                     </button>
                     <button
                       type="submit"
                       disabled={loading || nameStatus === "taken" || nameStatus === "checking" || !form.name.trim()}
-                      className="relative px-6 py-2.5 rounded-lg text-white font-medium text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden bg-brand-800 hover:bg-brand-700 shadow-lg border border-white/10"
+                      className="relative px-6 py-2.5 rounded-full text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden shadow-lg border border-white/10 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-accent-500/30"
                     >
-                      <span className="absolute inset-0 rounded-lg bg-gradient-to-br from-white/20 via-white/5 to-transparent pointer-events-none" />
+                      <span className="absolute inset-0 rounded-full bg-gradient-to-br from-white/20 via-white/5 to-transparent pointer-events-none" />
                       <span className="relative">{loading ? "Creando..." : "Crear Cuenta"}</span>
                     </button>
                   </div>
@@ -648,7 +648,7 @@ export function AdminAccounts() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/60 p-4 backdrop-blur-sm"
             onClick={() => setRechargeModalTenant(null)}
           >
             <motion.div
@@ -657,15 +657,15 @@ export function AdminAccounts() {
               exit={{ opacity: 0, scale: 0.97, y: 6, transition: { duration: 0.15, ease: "easeIn" } }}
               transition={{ duration: 0.2 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm rounded-2xl shadow-xl border border-border bg-popover p-6"
+              className="w-full max-w-sm rounded-3xl shadow-2xl border border-border bg-popover p-6"
             >
               {/* Header */}
               <div className="flex items-center justify-between mb-5">
                 <div>
-                  <h3 className="text-lg font-semibold text-foreground">Cargar créditos</h3>
+                  <h3 className="text-lg font-extrabold text-foreground tracking-tight">Cargar créditos</h3>
                   <p className="text-xs text-muted-foreground mt-0.5">{rechargeModalTenant.name}</p>
                 </div>
-                <button onClick={() => setRechargeModalTenant(null)} className="p-1 rounded-lg hover:bg-muted text-muted-foreground">
+                <button onClick={() => setRechargeModalTenant(null)} className="p-1 rounded-full hover:bg-muted text-muted-foreground">
                   <X className="h-4 w-4" />
                 </button>
               </div>
@@ -689,7 +689,7 @@ export function AdminAccounts() {
                   value={rechargeValue || null}
                   placeholder="0"
                   onChange={(v) => setRechargeValue(v ?? 0)}
-                  className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                  className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                 />
               </div>
 
@@ -698,16 +698,16 @@ export function AdminAccounts() {
                 <button
                   type="button"
                   onClick={() => setRechargeModalTenant(null)}
-                  className="px-4 py-2.5 rounded-lg border border-border text-sm font-medium text-foreground hover:bg-muted transition-colors"
+                  className="px-5 py-2.5 rounded-full border border-border text-sm font-semibold text-foreground hover:bg-muted transition-colors"
                 >
                   Cancelar
                 </button>
                 <button
                   onClick={handleRecharge}
                   disabled={rechargeLoading || rechargeValue < 1}
-                  className="relative px-6 py-2.5 rounded-lg text-white font-medium text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden bg-brand-800 hover:bg-brand-700 shadow-lg border border-white/10"
+                  className="relative px-6 py-2.5 rounded-full text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden shadow-lg border border-white/10 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-accent-500/30"
                 >
-                  <span className="absolute inset-0 rounded-lg bg-gradient-to-br from-white/20 via-white/5 to-transparent pointer-events-none" />
+                  <span className="absolute inset-0 rounded-full bg-gradient-to-br from-white/20 via-white/5 to-transparent pointer-events-none" />
                   <span className="relative">{rechargeLoading ? 'Cargando...' : 'Cargar créditos'}</span>
                 </button>
               </div>

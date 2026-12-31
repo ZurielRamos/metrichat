@@ -55,9 +55,9 @@ export function Etiquetas() {
 
       {showNewLabel && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center">
-          <div className="absolute inset-0 bg-brand-900/50" onClick={() => setShowNewLabel(false)} />
-          <div className="relative bg-card text-card-foreground rounded-2xl shadow-xl w-full max-w-sm mx-4 p-6">
-            <h3 className="text-base font-semibold text-foreground mb-1">Nueva etiqueta</h3>
+          <div className="absolute inset-0 bg-brand-900/60 backdrop-blur-sm" onClick={() => setShowNewLabel(false)} />
+          <div className="relative bg-card text-card-foreground rounded-3xl shadow-2xl w-full max-w-sm mx-4 p-6 border border-border">
+            <h3 className="text-lg font-extrabold text-foreground mb-1 tracking-tight">Nueva etiqueta</h3>
             <p className="text-xs text-muted-foreground mb-5">Crea una etiqueta para clasificar conversaciones</p>
             <div className="space-y-4">
               <div className="relative">
@@ -66,7 +66,7 @@ export function Etiquetas() {
                   value={newLabel.label}
                   onChange={(e) => setNewLabel({ ...newLabel, label: e.target.value, slug: e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") })}
                   placeholder=" "
-                  className="peer w-full px-4 pt-5 pb-2 border border-border bg-background text-foreground rounded-lg text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all"
+                  className="peer w-full px-4 pt-5 pb-2 border border-border bg-background text-foreground rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all"
                 />
                 <label className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-muted-foreground transition-all duration-200 pointer-events-none peer-focus:top-2 peer-focus:translate-y-0 peer-focus:text-[11px] peer-focus:text-brand-600 peer-[:not(:placeholder-shown)]:top-2 peer-[:not(:placeholder-shown)]:translate-y-0 peer-[:not(:placeholder-shown)]:text-[11px]">
                   Nombre
@@ -78,7 +78,7 @@ export function Etiquetas() {
                   value={newLabel.slug}
                   onChange={(e) => setNewLabel({ ...newLabel, slug: e.target.value })}
                   placeholder=" "
-                  className="peer w-full px-4 pt-5 pb-2 border border-border bg-background text-foreground rounded-lg text-sm font-mono focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all"
+                  className="peer w-full px-4 pt-5 pb-2 border border-border bg-background text-foreground rounded-xl text-sm font-mono focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all"
                 />
                 <label className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-muted-foreground transition-all duration-200 pointer-events-none peer-focus:top-2 peer-focus:translate-y-0 peer-focus:text-[11px] peer-focus:text-brand-600 peer-[:not(:placeholder-shown)]:top-2 peer-[:not(:placeholder-shown)]:translate-y-0 peer-[:not(:placeholder-shown)]:text-[11px]">
                   Código (slug)
@@ -90,7 +90,7 @@ export function Etiquetas() {
                   value={newLabel.description}
                   onChange={(e) => setNewLabel({ ...newLabel, description: e.target.value })}
                   placeholder=" "
-                  className="peer w-full px-4 pt-5 pb-2 border border-border bg-background text-foreground rounded-lg text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all"
+                  className="peer w-full px-4 pt-5 pb-2 border border-border bg-background text-foreground rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all"
                 />
                 <label className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-muted-foreground transition-all duration-200 pointer-events-none peer-focus:top-2 peer-focus:translate-y-0 peer-focus:text-[11px] peer-focus:text-brand-600 peer-[:not(:placeholder-shown)]:top-2 peer-[:not(:placeholder-shown)]:translate-y-0 peer-[:not(:placeholder-shown)]:text-[11px]">
                   Descripción (opcional)
@@ -116,7 +116,7 @@ export function Etiquetas() {
               </label>
             </div>
             <div className="flex justify-end gap-2 mt-6">
-              <button onClick={() => setShowNewLabel(false)} className="px-4 py-2.5 text-sm text-muted-foreground rounded-lg hover:bg-muted font-medium transition-colors">Cancelar</button>
+              <button onClick={() => setShowNewLabel(false)} className="px-5 py-2.5 text-sm text-muted-foreground rounded-full hover:bg-muted font-semibold transition-colors">Cancelar</button>
               <button
                 onClick={async () => {
                   if (!newLabel.label.trim() || !newLabel.slug.trim()) return;
@@ -125,7 +125,7 @@ export function Etiquetas() {
                   setShowNewLabel(false);
                   setNewLabel({ label: "", slug: "", description: "", color: "#6b7280", showInSidebar: false });
                 }}
-                className="px-4 py-2 text-sm rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium"
+                className="px-5 py-2.5 text-sm rounded-full bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-lg shadow-accent-500/30"
               >
                 Crear etiqueta
               </button>
@@ -136,9 +136,9 @@ export function Etiquetas() {
 
       {editingLabel && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center">
-          <div className="absolute inset-0 bg-brand-900/50" onClick={() => setEditingLabel(null)} />
-          <div className="relative bg-card text-card-foreground rounded-2xl shadow-xl w-full max-w-sm mx-4 p-6">
-            <h3 className="text-base font-semibold text-foreground mb-1">Editar etiqueta</h3>
+          <div className="absolute inset-0 bg-brand-900/60 backdrop-blur-sm" onClick={() => setEditingLabel(null)} />
+          <div className="relative bg-card text-card-foreground rounded-3xl shadow-2xl w-full max-w-sm mx-4 p-6 border border-border">
+            <h3 className="text-lg font-extrabold text-foreground mb-1 tracking-tight">Editar etiqueta</h3>
             <p className="text-xs text-muted-foreground mb-5">Modifica las propiedades de la etiqueta</p>
             <div className="space-y-4">
               <div className="relative">
@@ -147,7 +147,7 @@ export function Etiquetas() {
                   value={editingLabel.label}
                   onChange={(e) => setEditingLabel({ ...editingLabel, label: e.target.value })}
                   placeholder=" "
-                  className="peer w-full px-4 pt-5 pb-2 border border-border bg-background text-foreground rounded-lg text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all"
+                  className="peer w-full px-4 pt-5 pb-2 border border-border bg-background text-foreground rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all"
                 />
                 <label className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-muted-foreground transition-all duration-200 pointer-events-none peer-focus:top-2 peer-focus:translate-y-0 peer-focus:text-[11px] peer-focus:text-brand-600 peer-[:not(:placeholder-shown)]:top-2 peer-[:not(:placeholder-shown)]:translate-y-0 peer-[:not(:placeholder-shown)]:text-[11px]">
                   Nombre
@@ -159,7 +159,7 @@ export function Etiquetas() {
                   value={editingLabel.description}
                   onChange={(e) => setEditingLabel({ ...editingLabel, description: e.target.value })}
                   placeholder=" "
-                  className="peer w-full px-4 pt-5 pb-2 border border-border bg-background text-foreground rounded-lg text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all"
+                  className="peer w-full px-4 pt-5 pb-2 border border-border bg-background text-foreground rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all"
                 />
                 <label className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-muted-foreground transition-all duration-200 pointer-events-none peer-focus:top-2 peer-focus:translate-y-0 peer-focus:text-[11px] peer-focus:text-brand-600 peer-[:not(:placeholder-shown)]:top-2 peer-[:not(:placeholder-shown)]:translate-y-0 peer-[:not(:placeholder-shown)]:text-[11px]">
                   Descripción
@@ -187,19 +187,19 @@ export function Etiquetas() {
             <div className="flex items-center justify-between mt-6">
               <button
                 onClick={async () => { await api.delete(`/chats/labels/${editingLabel.id}`); loadLabels(); setEditingLabel(null); }}
-                className="px-3 py-2 text-sm text-red-600 rounded-lg hover:bg-red-50 font-medium transition-colors"
+                className="px-4 py-2.5 text-sm text-red-600 rounded-full hover:bg-red-50 font-semibold transition-colors"
               >
                 Eliminar
               </button>
               <div className="flex gap-2">
-                <button onClick={() => setEditingLabel(null)} className="px-4 py-2.5 text-sm text-muted-foreground rounded-lg hover:bg-muted font-medium transition-colors">Cancelar</button>
+                <button onClick={() => setEditingLabel(null)} className="px-5 py-2.5 text-sm text-muted-foreground rounded-full hover:bg-muted font-semibold transition-colors">Cancelar</button>
                 <button
                   onClick={async () => {
                     await api.put(`/chats/labels/${editingLabel.id}`, { label: editingLabel.label, description: editingLabel.description, color: editingLabel.color, showInSidebar: editingLabel.showInSidebar });
                     loadLabels();
                     setEditingLabel(null);
                   }}
-                  className="px-4 py-2.5 text-sm rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium transition-colors"
+                  className="px-5 py-2.5 text-sm rounded-full transition-colors bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-lg shadow-accent-500/30"
                 >
                   Guardar
                 </button>

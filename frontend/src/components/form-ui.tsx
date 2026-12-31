@@ -27,25 +27,28 @@ export function ModalShell({
   wide?: boolean;
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-brand-900/50" onClick={busy ? undefined : onClose} />
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-brand-900/60 backdrop-blur-sm" onClick={busy ? undefined : onClose} />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`relative mx-4 max-h-[90vh] w-full overflow-y-auto rounded-2xl bg-card text-card-foreground shadow-xl ${wide ? "max-w-3xl" : "max-w-md"}`}
+        className={`relative max-h-[90vh] w-full overflow-y-auto rounded-3xl border border-border bg-card text-card-foreground shadow-2xl ${wide ? "max-w-3xl" : "max-w-md"}`}
       >
-        <div className="flex items-center justify-between border-b border-border px-5 py-3">
-          <h3 className="text-sm font-semibold text-foreground">{title}</h3>
-          <button
-            type="button"
-            aria-label="Cerrar"
-            onClick={onClose}
-            disabled={busy}
-            className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
-          >
-            <X className="h-4 w-4" />
-          </button>
+        <div className="relative overflow-hidden bg-gradient-to-br from-brand-800 to-brand-900 px-6 py-4 text-white">
+          <span className="pointer-events-none absolute -right-12 -top-16 h-40 w-40 rounded-full bg-accent-400/20 blur-3xl" />
+          <div className="relative flex items-center justify-between gap-3">
+            <h3 className="text-lg font-extrabold tracking-tight">{title}</h3>
+            <button
+              type="button"
+              aria-label="Cerrar"
+              onClick={onClose}
+              disabled={busy}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-white/80 transition-colors hover:bg-white/20 hover:text-white disabled:opacity-50"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
         {children}
       </div>

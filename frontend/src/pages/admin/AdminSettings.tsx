@@ -349,7 +349,7 @@ export function AdminSettings() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/60 p-4 backdrop-blur-sm"
             onClick={() => !savingPlan && setForm(null)}
           >
             <motion.form
@@ -361,10 +361,10 @@ export function AdminSettings() {
                 e.preventDefault();
                 void savePlan();
               }}
-              className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-2xl bg-card shadow-xl"
+              className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-3xl bg-card shadow-2xl border border-border"
             >
               <div className="flex items-center justify-between border-b border-border px-6 py-4">
-                <h3 className="text-base font-semibold text-foreground">{form.id ? `Editar ${form.name}` : "Nuevo plan"}</h3>
+                <h3 className="text-lg font-extrabold text-foreground tracking-tight">{form.id ? `Editar ${form.name}` : "Nuevo plan"}</h3>
                 <button type="button" onClick={() => setForm(null)} className="text-muted-foreground" aria-label="Cerrar">
                   <X className="h-5 w-5" />
                 </button>
@@ -421,10 +421,10 @@ export function AdminSettings() {
                 <Toggle checked={form.isPopular} onChange={(v) => setForm({ ...form, isPopular: v })} label="Más popular" hint="Se destaca en el sitio web" />
               </div>
               <div className="flex justify-end gap-2 border-t border-border px-6 py-4">
-                <button type="button" onClick={() => setForm(null)} className="rounded-lg px-4 py-2 text-sm text-muted-foreground hover:bg-muted">
+                <button type="button" onClick={() => setForm(null)} className="rounded-full px-5 py-2.5 text-sm text-muted-foreground hover:bg-muted">
                   Cancelar
                 </button>
-                <button type="submit" disabled={!formValid || savingPlan} className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
+                <button type="submit" disabled={!formValid || savingPlan} className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm disabled:opacity-50 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-lg shadow-accent-500/30">
                   {savingPlan && <Loader2 className="h-4 w-4 animate-spin" />} Guardar
                 </button>
               </div>

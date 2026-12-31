@@ -318,7 +318,7 @@ export function NewListModal({ tenantId, onClose, onCreated, editData }: Props) 
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-start justify-center bg-brand-900/50 py-8 px-4 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-brand-900/60 py-8 px-4 overflow-y-auto backdrop-blur-sm"
       onClick={onClose}
     >
       <motion.div
@@ -327,15 +327,15 @@ export function NewListModal({ tenantId, onClose, onCreated, editData }: Props) 
         exit={{ opacity: 0, scale: 0.97, y: 6, transition: { duration: 0.15, ease: "easeIn" } }}
         transition={{ duration: 0.2 }}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl rounded-2xl shadow-xl border border-border bg-popover p-6"
+        className="w-full max-w-2xl rounded-3xl shadow-2xl border border-border bg-popover p-6"
       >
         {/* Header */}
         <div className="flex items-center justify-between mb-5">
           <div>
-            <h3 className="text-base font-semibold text-foreground">{isEdit ? "Editar lista" : "Nueva lista"}</h3>
+            <h3 className="text-lg font-extrabold text-foreground tracking-tight">{isEdit ? "Editar lista" : "Nueva lista"}</h3>
             <p className="text-[11px] text-muted-foreground mt-0.5">{isEdit ? "Modifica las condiciones de la lista" : "Crea una lista estática o dinámica de contactos"}</p>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground transition-colors">
+          <button onClick={onClose} className="p-1.5 rounded-full hover:bg-muted text-muted-foreground transition-colors">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -349,7 +349,7 @@ export function NewListModal({ tenantId, onClose, onCreated, editData }: Props) 
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Ej: Clientes VIP, Inactivos 30 días..."
-              className="w-full px-3 py-2.5 border border-border bg-background text-foreground placeholder:text-muted-foreground rounded-lg text-sm focus:ring-2 focus:ring-inset focus:ring-brand-500 focus:border-brand-500 outline-none transition-all"
+              className="w-full px-3 py-2.5 border border-border bg-background text-foreground placeholder:text-muted-foreground rounded-xl text-sm focus:ring-2 focus:ring-inset focus:ring-brand-500 focus:border-brand-500 outline-none transition-all"
             />
           </div>
 
@@ -357,16 +357,16 @@ export function NewListModal({ tenantId, onClose, onCreated, editData }: Props) 
           <div>
             <label className="block text-xs font-medium text-muted-foreground mb-1.5">Tipo de lista</label>
             <div className={`grid gap-2 ${isEdit ? "grid-cols-2" : "grid-cols-3"}`}>
-              <button type="button" onClick={() => setType("static")} className={`px-3 py-2.5 rounded-lg text-sm font-medium border transition-all ${type === "static" ? "border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100" : "border-border text-muted-foreground hover:border-muted-foreground/40"}`}>
+              <button type="button" onClick={() => setType("static")} className={`px-4 py-2.5 rounded-full text-sm font-medium border transition-all ${type === "static" ? "border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100" : "border-border text-muted-foreground hover:border-muted-foreground/40"}`}>
                 <span className="block text-sm font-medium">Estática</span>
                 <span className="block text-[10px] text-muted-foreground mt-0.5">Contactos fijos</span>
               </button>
-              <button type="button" onClick={() => setType("dynamic")} className={`px-3 py-2.5 rounded-lg text-sm font-medium border transition-all ${type === "dynamic" ? "border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100" : "border-border text-muted-foreground hover:border-muted-foreground/40"}`}>
+              <button type="button" onClick={() => setType("dynamic")} className={`px-4 py-2.5 rounded-full text-sm font-medium border transition-all ${type === "dynamic" ? "border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100" : "border-border text-muted-foreground hover:border-muted-foreground/40"}`}>
                 <span className="block text-sm font-medium">Dinámica</span>
                 <span className="block text-[10px] text-muted-foreground mt-0.5">Basada en filtros</span>
               </button>
               {!isEdit && (
-                <button type="button" onClick={() => setType("match")} className={`px-3 py-2.5 rounded-lg text-sm font-medium border transition-all ${type === "match" ? "border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100" : "border-border text-muted-foreground hover:border-muted-foreground/40"}`}>
+                <button type="button" onClick={() => setType("match")} className={`px-4 py-2.5 rounded-full text-sm font-medium border transition-all ${type === "match" ? "border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100" : "border-border text-muted-foreground hover:border-muted-foreground/40"}`}>
                   <span className="block text-sm font-medium">Por coincidencia</span>
                   <span className="block text-[10px] text-muted-foreground mt-0.5">Pegar documentos/teléfonos</span>
                 </button>
@@ -422,13 +422,13 @@ export function NewListModal({ tenantId, onClose, onCreated, editData }: Props) 
                           <button
                             type="button"
                             onClick={() => updateGroupLogic(gi, group.logic === "and" ? "or" : "and")}
-                            className={`px-2 py-0.5 rounded text-[10px] font-semibold transition-all ${group.logic === "and" ? "bg-blue-100 text-blue-700" : "bg-amber-100 text-amber-700"}`}
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold transition-all ${group.logic === "and" ? "bg-blue-100 text-blue-700" : "bg-amber-100 text-amber-700"}`}
                           >
                             {group.logic === "and" ? "Cumple TODAS" : "Cumple ALGUNA"}
                           </button>
                         </div>
                         {groups.length > 1 && (
-                          <button type="button" onClick={() => removeGroup(gi)} className="p-1 text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded transition-colors">
+                          <button type="button" onClick={() => removeGroup(gi)} className="p-1 text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-full transition-colors">
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         )}
@@ -483,15 +483,15 @@ export function NewListModal({ tenantId, onClose, onCreated, editData }: Props) 
                                         placeholder="Valor"
                                       />
                                     ) : fieldDef?.type === "date" ? (
-                                      <input type="date" value={cond.value} onChange={(e) => updateCondition(gi, ci, "value", e.target.value)} className="px-2 py-1.5 rounded-lg border border-border text-xs bg-background text-foreground focus:ring-2 focus:ring-inset focus:ring-brand-500 outline-none" />
+                                      <input type="date" value={cond.value} onChange={(e) => updateCondition(gi, ci, "value", e.target.value)} className="px-2 py-2 rounded-xl border border-border text-xs bg-background text-foreground focus:ring-2 focus:ring-inset focus:ring-brand-500 outline-none" />
                                     ) : (
-                                      <>{fieldDef?.type === "number" ? <NumberTextField value={cond.value} onChange={(v) => updateCondition(gi, ci, "value", v)} placeholder="Valor" className="flex-1 min-w-[100px] px-2.5 py-1.5 rounded-lg border border-border text-xs bg-background text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-inset focus:ring-brand-500 outline-none" /> : <input type="text" value={cond.value} onChange={(e) => updateCondition(gi, ci, "value", e.target.value)} placeholder="Valor" className="flex-1 min-w-[100px] px-2.5 py-1.5 rounded-lg border border-border text-xs bg-background text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-inset focus:ring-brand-500 outline-none" />}</>
+                                      <>{fieldDef?.type === "number" ? <NumberTextField value={cond.value} onChange={(v) => updateCondition(gi, ci, "value", v)} placeholder="Valor" className="flex-1 min-w-[100px] px-2.5 py-2 rounded-xl border border-border text-xs bg-background text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-inset focus:ring-brand-500 outline-none" /> : <input type="text" value={cond.value} onChange={(e) => updateCondition(gi, ci, "value", e.target.value)} placeholder="Valor" className="flex-1 min-w-[100px] px-2.5 py-2 rounded-xl border border-border text-xs bg-background text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-inset focus:ring-brand-500 outline-none" />}</>
                                     )}
                                   </>
                                 )}
                               </div>
                               {group.conditions.length > 1 && (
-                                <button type="button" onClick={() => removeCondition(gi, ci)} className="p-1 text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded transition-colors shrink-0">
+                                <button type="button" onClick={() => removeCondition(gi, ci)} className="p-1 text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-full transition-colors shrink-0">
                                   <Trash2 className="h-3 w-3" />
                                 </button>
                               )}
@@ -501,7 +501,7 @@ export function NewListModal({ tenantId, onClose, onCreated, editData }: Props) 
                       })}
 
                       {/* Add condition */}
-                      <button type="button" onClick={() => addCondition(gi)} className="flex items-center gap-1 text-[11px] text-brand-600 hover:text-brand-700 font-medium mt-1 px-2 py-1 rounded hover:bg-brand-50 transition-colors">
+                      <button type="button" onClick={() => addCondition(gi)} className="flex items-center gap-1 text-[11px] text-brand-600 hover:text-brand-700 font-medium mt-1 px-2 py-1 rounded-full hover:bg-brand-50 transition-colors">
                         <Plus className="h-3 w-3" /> Agregar condición
                       </button>
                     </div>
@@ -510,7 +510,7 @@ export function NewListModal({ tenantId, onClose, onCreated, editData }: Props) 
               </div>
 
               {/* Add group */}
-              <button type="button" onClick={addGroup} className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-brand-600 font-medium px-3 py-2 rounded-lg border border-dashed border-border hover:border-brand-300 hover:bg-brand-50/30 dark:hover:bg-brand-700/20 transition-all w-full justify-center">
+              <button type="button" onClick={addGroup} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-brand-600 font-semibold px-4 py-2.5 rounded-full border border-dashed border-border hover:border-brand-300 hover:bg-brand-50/30 dark:hover:bg-brand-700/20 transition-all w-full justify-center">
                 <Plus className="h-3.5 w-3.5" /> Agregar grupo de condiciones
               </button>
             </div>
@@ -533,7 +533,7 @@ export function NewListModal({ tenantId, onClose, onCreated, editData }: Props) 
                       key={f.value}
                       type="button"
                       onClick={() => setMatchField(f.value as typeof matchField)}
-                      className={`px-2 py-2 rounded-lg text-xs font-medium border transition-all ${matchField === f.value ? "border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100" : "border-border text-muted-foreground hover:border-muted-foreground/40"}`}
+                      className={`px-4 py-2.5 rounded-full text-sm font-medium border transition-all ${matchField === f.value ? "border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100" : "border-border text-muted-foreground hover:border-muted-foreground/40"}`}
                     >
                       {f.label}
                     </button>
@@ -554,7 +554,7 @@ export function NewListModal({ tenantId, onClose, onCreated, editData }: Props) 
                   onChange={(e) => setMatchText(e.target.value)}
                   rows={7}
                   placeholder={"Pega aquí una lista larga, uno por línea o separados por comas.\nEj:\n1032456789\n1098765432\n80123456"}
-                  className="w-full px-3 py-2.5 border border-border bg-background text-foreground placeholder:text-muted-foreground rounded-lg text-sm font-mono focus:ring-2 focus:ring-inset focus:ring-brand-500 focus:border-brand-500 outline-none transition-all resize-y"
+                  className="w-full px-3 py-2.5 border border-border bg-background text-foreground placeholder:text-muted-foreground rounded-xl text-sm font-mono focus:ring-2 focus:ring-inset focus:ring-brand-500 focus:border-brand-500 outline-none transition-all resize-y"
                 />
                 <p className="text-[10px] text-muted-foreground mt-1">Separa por saltos de línea, comas, punto y coma o tabulaciones.</p>
               </div>
@@ -564,7 +564,7 @@ export function NewListModal({ tenantId, onClose, onCreated, editData }: Props) 
                 type="button"
                 onClick={handleVerifyMatch}
                 disabled={matching || matchValues.length === 0}
-                className="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-brand-300 text-brand-700 dark:text-brand-100 hover:bg-brand-50 dark:hover:bg-brand-700/30 disabled:opacity-50 transition-colors"
+                className="w-full flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-semibold rounded-full border border-brand-300 text-brand-700 dark:text-brand-100 hover:bg-brand-50 dark:hover:bg-brand-700/30 disabled:opacity-50 transition-colors"
               >
                 {matching ? "Verificando..." : "Verificar coincidencias"}
               </button>
@@ -607,19 +607,19 @@ export function NewListModal({ tenantId, onClose, onCreated, editData }: Props) 
               <button
                 type="button"
                 onClick={() => setShowDeleteConfirm(true)}
-                className="px-3 py-2 text-sm text-red-600 rounded-lg hover:bg-red-50 font-medium transition-colors"
+                className="px-4 py-2.5 text-sm text-red-600 rounded-full hover:bg-red-50 font-semibold transition-colors"
               >
                 Eliminar lista
               </button>
             ) : <div />}
             <div className="flex items-center gap-3">
-              <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-muted-foreground rounded-lg hover:bg-muted font-medium transition-colors">
+              <button type="button" onClick={onClose} className="px-5 py-2.5 text-sm text-muted-foreground rounded-full hover:bg-muted font-semibold transition-colors">
                 Cancelar
               </button>
               <button
                 onClick={handleSubmit}
                 disabled={saving || !name.trim() || (type === "match" && matchValues.length === 0)}
-                className="px-4 py-2 text-sm font-medium rounded-lg bg-brand-800 hover:bg-brand-700 text-white disabled:opacity-50 transition-colors"
+                className="px-5 py-2.5 text-sm rounded-full disabled:opacity-50 transition-colors bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-lg shadow-accent-500/30"
               >
                 {saving
                   ? (type === "match" ? "Creando lista..." : "Guardando...")

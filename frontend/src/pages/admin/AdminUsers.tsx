@@ -370,7 +370,7 @@ export function AdminUsers() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className="fixed inset-0 bg-brand-900/50 flex items-center justify-center z-50 p-4"
+              className="fixed inset-0 bg-brand-900/60 flex items-center justify-center z-50 p-4 backdrop-blur-sm"
               onClick={() => { setShowForm(false); resetForm(); }}
             >
               <motion.div
@@ -378,12 +378,12 @@ export function AdminUsers() {
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.15, ease: "easeIn" } }}
                 transition={{ type: "spring", stiffness: 380, damping: 30, mass: 0.8 }}
-                className="rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-border shadow-xl bg-card text-card-foreground"
+                className="rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-border shadow-2xl bg-card text-card-foreground"
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="flex items-center justify-between p-6 border-b border-border">
                   <div>
-                    <h2 className="text-lg font-semibold text-foreground">Nuevo Usuario</h2>
+                    <h2 className="text-lg font-extrabold text-foreground tracking-tight">Nuevo Usuario</h2>
                     <p className="text-xs text-muted-foreground mt-0.5">Completa la información para crear un nuevo acceso</p>
                   </div>
                   <button
@@ -417,7 +417,7 @@ export function AdminUsers() {
                             value={form.name}
                             onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
                             placeholder="Juan Pérez"
-                            className="w-full px-3 py-2.5 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
+                            className="w-full px-3 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
                           />
                         </div>
 
@@ -436,7 +436,7 @@ export function AdminUsers() {
                               }}
                               onBlur={checkEmailAvailability}
                               placeholder="juan@empresa.com"
-                              className={`w-full px-3 py-2.5 pr-10 rounded-lg border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 ${
+                              className={`w-full px-3 py-2.5 pr-10 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 ${
                                 emailStatus === "taken"
                                   ? "border-red-300 focus:ring-red-400"
                                   : emailStatus === "available"
@@ -469,7 +469,7 @@ export function AdminUsers() {
                             onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
                             placeholder="Mínimo 6 caracteres"
                             minLength={6}
-                            className="w-full px-3 py-2.5 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
+                            className="w-full px-3 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
                           />
                           <p className="text-xs text-muted-foreground mt-1">El usuario podrá cambiarla después</p>
                         </div>
@@ -542,7 +542,7 @@ export function AdminUsers() {
                               <button
                                 type="button"
                                 onClick={() => removeTenantRole(index)}
-                                className="h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/15 shrink-0"
+                                className="h-8 w-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/15 shrink-0"
                                 title="Quitar acceso"
                               >
                                 <X className="h-4 w-4" />
@@ -601,7 +601,7 @@ export function AdminUsers() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="fixed inset-0 bg-brand-900/50 z-50"
+                className="fixed inset-0 bg-brand-900/60 z-50 backdrop-blur-sm"
                 onClick={() => setEditingUser(null)}
               />
               <motion.div
@@ -611,11 +611,11 @@ export function AdminUsers() {
                 transition={{ duration: 0.2, ease: "easeOut" }}
                 className="fixed inset-0 z-50 flex items-center justify-center p-4"
               >
-                <div className="bg-card rounded-2xl shadow-xl w-full max-w-lg overflow-hidden max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+                <div className="bg-card rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden max-h-[90vh] overflow-y-auto border border-border" onClick={(e) => e.stopPropagation()}>
                   {/* Header */}
                   <div className="px-6 pt-6 pb-4 border-b border-border flex items-center justify-between sticky top-0 bg-card z-10">
                     <div>
-                      <h3 className="text-lg font-semibold text-foreground">Editar Usuario</h3>
+                      <h3 className="text-lg font-extrabold text-foreground tracking-tight">Editar Usuario</h3>
                       <p className="text-sm text-muted-foreground mt-0.5">Modifica la información del usuario</p>
                     </div>
                     <button onClick={() => setEditingUser(null)} className="text-muted-foreground hover:text-muted-foreground transition-colors">
@@ -640,7 +640,7 @@ export function AdminUsers() {
                             type="text"
                             value={editForm.name}
                             onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                            className="w-full px-3 py-2.5 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
+                            className="w-full px-3 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
                           />
                         </div>
                         <div>
@@ -649,7 +649,7 @@ export function AdminUsers() {
                             type="email"
                             value={editForm.email}
                             onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
-                            className="w-full px-3 py-2.5 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
+                            className="w-full px-3 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
                           />
                         </div>
                       </div>
@@ -662,7 +662,7 @@ export function AdminUsers() {
                             value={editForm.password}
                             onChange={(e) => setEditForm({ ...editForm, password: e.target.value })}
                             placeholder="Dejar vacío para no cambiar"
-                            className="w-full px-3 py-2.5 rounded-lg border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
+                            className="w-full px-3 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
                           />
                           <p className="text-xs text-muted-foreground mt-1">Solo si deseas cambiarla</p>
                         </div>
@@ -746,7 +746,7 @@ export function AdminUsers() {
                                       });
                                     }).catch(() => {});
                                   }}
-                                  className="h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/15 shrink-0"
+                                  className="h-8 w-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/15 shrink-0"
                                   title="Quitar acceso"
                                 >
                                   <X className="h-4 w-4" />
@@ -854,7 +854,7 @@ function TenantsManagementModal({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.2 }}
-      className="fixed inset-0 bg-brand-900/50 flex items-center justify-center z-50 p-4"
+      className="fixed inset-0 bg-brand-900/60 flex items-center justify-center z-50 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <motion.div
@@ -862,7 +862,7 @@ function TenantsManagementModal({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.15, ease: "easeIn" } }}
         transition={{ type: "spring", stiffness: 380, damping: 30, mass: 0.8 }}
-        className="rounded-2xl w-full max-w-md max-h-[80vh] overflow-y-auto border border-border shadow-xl bg-card text-card-foreground"
+        className="rounded-3xl w-full max-w-md max-h-[80vh] overflow-y-auto border border-border shadow-2xl bg-card text-card-foreground"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -873,7 +873,7 @@ function TenantsManagementModal({
                 {user.name.charAt(0).toUpperCase()}
               </div>
               <div>
-                <h2 className="text-base font-semibold text-foreground">Administrar cuentas</h2>
+                <h2 className="text-lg font-extrabold text-foreground tracking-tight">Administrar cuentas</h2>
                 <p className="text-xs text-muted-foreground">{user.name} · {user.email}</p>
               </div>
             </div>
@@ -927,7 +927,7 @@ function TenantsManagementModal({
                     <button
                       type="button"
                       onClick={() => removeRole(index)}
-                      className="h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/15 shrink-0"
+                      className="h-8 w-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/15 shrink-0"
                       title="Quitar acceso"
                     >
                       <X className="h-4 w-4" />

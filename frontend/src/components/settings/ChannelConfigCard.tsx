@@ -322,7 +322,7 @@ export function ChannelConfigCard() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-brand-900/50 z-50"
+              className="fixed inset-0 bg-brand-900/60 z-50 backdrop-blur-sm"
               onClick={closeModal}
             />
             <motion.div
@@ -332,7 +332,7 @@ export function ChannelConfigCard() {
               transition={{ duration: 0.2, ease: "easeOut" }}
               className="fixed inset-0 z-50 flex items-center justify-center p-4"
             >
-              <div className="bg-card rounded-2xl shadow-xl w-full max-w-lg overflow-hidden" onClick={(e) => e.stopPropagation()}>
+              <div className="bg-card rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden border border-border" onClick={(e) => e.stopPropagation()}>
                 {/* Header */}
                 <div className="px-6 pt-6 pb-4 border-b border-border">
                   <div className="flex items-center justify-between">
@@ -341,7 +341,7 @@ export function ChannelConfigCard() {
                         <activeChannelDef.icon className={cn("h-5 w-5", activeChannelDef.color)} />
                       </div>
                       <div>
-                        <h2 className="text-lg font-semibold text-foreground">
+                        <h2 className="text-lg font-extrabold text-foreground tracking-tight">
                           Configurar {activeChannelDef.label}
                         </h2>
                         <p className="text-sm text-muted-foreground">
@@ -379,7 +379,7 @@ export function ChannelConfigCard() {
                             setCredentials({});
                           }}
                           className={cn(
-                            "flex items-center gap-3 px-4 py-3 rounded-lg border-2 text-left transition-all",
+                            "flex items-center gap-3 px-5 py-3 rounded-full border-2 text-left transition-all",
                             selectedProvider === prov.value
                               ? "border-brand-500 bg-brand-50 ring-1 ring-brand-200"
                               : "border-border hover:border-border"
@@ -418,7 +418,7 @@ export function ChannelConfigCard() {
                             onChange={(e) => setCredentials({ ...credentials, [field.key]: e.target.value })}
                             placeholder={field.placeholder}
                             maxLength={field.maxLength}
-                            className="w-full px-4 py-2.5 border border-border rounded-lg text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all"
+                            className="w-full px-4 py-2.5 border border-border rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all"
                           />
                           {field.maxLength && (
                             <p className="text-xs text-muted-foreground mt-1">
