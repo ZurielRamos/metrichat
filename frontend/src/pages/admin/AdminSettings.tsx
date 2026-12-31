@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { BadgePercent, CheckCircle2, Coins, CreditCard, Layers, Loader2, Pencil, Plug, Plus, Star, X } from "lucide-react";
+import { BadgePercent, CheckCircle2, Coins, CreditCard, Gauge, Layers, Loader2, Pencil, Plug, Plus, Star, X } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { ProviderSettings } from "@/components/admin/ProviderSettings";
+import { ConsumptionSettings } from "@/components/admin/ConsumptionSettings";
 import { CreditSettings } from "@/components/admin/CreditSettings";
 import { toast } from "sonner";
 import { NumberField } from "@/components/ui/number-field";
@@ -24,6 +25,7 @@ import {
 const SECTIONS = [
   { id: "planes", label: "Planes", icon: Layers },
   { id: "creditos", label: "Créditos", icon: Coins },
+  { id: "consumos", label: "Consumos", icon: Gauge },
   { id: "proveedores", label: "Proveedores", icon: Plug },
 ] as const;
 type SectionId = (typeof SECTIONS)[number]["id"];
@@ -181,7 +183,7 @@ export function AdminSettings() {
     <div className="h-full flex flex-col overflow-hidden">
       <div className="shrink-0 px-1 pt-4 pb-2">
         <h1 className="text-3xl font-extrabold tracking-tight text-foreground">Configuración</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Planes, créditos y proveedores de la plataforma.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Planes, créditos, consumos y proveedores de la plataforma.</p>
       </div>
 
       <motion.div
@@ -208,6 +210,8 @@ export function AdminSettings() {
           <div className="min-w-0 flex-1 space-y-6">
             {section === "proveedores" ? (
               <ProviderSettings />
+            ) : section === "consumos" ? (
+              <ConsumptionSettings />
             ) : section === "creditos" ? (
               <CreditSettings />
             ) : loading ? (

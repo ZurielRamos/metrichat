@@ -60,7 +60,6 @@ const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard").then((m
 const AdminAccounts = lazy(() => import("./pages/admin/AdminAccounts").then((m) => ({ default: m.AdminAccounts })));
 const AdminAccountDetail = lazy(() => import("./pages/admin/AdminAccountDetail").then((m) => ({ default: m.AdminAccountDetail })));
 const AdminUsers = lazy(() => import("./pages/admin/AdminUsers").then((m) => ({ default: m.AdminUsers })));
-const AdminBilling = lazy(() => import("./pages/admin/AdminBilling").then((m) => ({ default: m.AdminBilling })));
 const TwoFactorChallenge = lazy(() => import("./pages/TwoFactorChallenge").then((m) => ({ default: m.TwoFactorChallenge })));
 const TwoFactorSetup = lazy(() => import("./pages/TwoFactorSetup").then((m) => ({ default: m.TwoFactorSetup })));
 const AdminFinance = lazy(() => import("./pages/admin/AdminFinance").then((m) => ({ default: m.AdminFinance })));
@@ -219,7 +218,8 @@ function App() {
               <Route path="/admin/accounts" element={<AdminPage permission="tenants.read"><AdminAccounts /></AdminPage>} />
               <Route path="/admin/accounts/:tenantId" element={<AdminPage permission="tenants.read"><AdminAccountDetail /></AdminPage>} />
               <Route path="/admin/users" element={<AdminPage permission="platform.roles.manage"><AdminUsers /></AdminPage>} />
-              <Route path="/admin/billing" element={<AdminPage permission="settings.manage"><AdminBilling /></AdminPage>} />
+              {/* Consumos ahora es una sección de Configuración; la ruta vieja lleva allí. */}
+              <Route path="/admin/billing" element={<Navigate to="/admin/settings?seccion=consumos" replace />} />
               {/* Proveedores ahora es una sección de Configuración; la ruta vieja lleva allí. */}
               <Route path="/admin/providers" element={<Navigate to="/admin/settings?seccion=proveedores" replace />} />
               <Route path="/admin/finance" element={<AdminPage permission="finance.read"><AdminFinance /></AdminPage>} />

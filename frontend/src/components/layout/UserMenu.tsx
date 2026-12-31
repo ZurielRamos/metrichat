@@ -214,7 +214,7 @@ export function UserMenu() {
                 <button
                   onClick={() => {
                     setOpen(false);
-                    navigate("/admin/billing?config=1");
+                    navigate("/admin/settings?seccion=consumos");
                   }}
                   className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors rounded-xl"
                 >
