@@ -1,6 +1,6 @@
-import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
+import { Injectable, BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { ImportJob, ImportJobStatus, ImportEntity, DeduplicateConfig, ValidationRule } from './entities/import-job.entity';
@@ -10,7 +10,7 @@ import { FileStoreService } from './file-store.service';
 import { ParseProcessor } from './processors/parse.processor';
 import { TransformProcessor } from './processors/transform.processor';
 import { ValidateProcessor } from './processors/validate.processor';
-import { DeduplicateProcessor, DuplicateMatch } from './processors/deduplicate.processor';
+import { DeduplicateProcessor, assertMatchFields, contactDisplayName, effectiveMatchFields } from './processors/deduplicate.processor';
 import { LoadProcessor } from './processors/load.processor';
 import { normalizeCountryCode } from '../common/phone.util';
 
@@ -220,6 +220,7 @@ export class EtlService {
   ) {
     const meta = this.fileStore.getMeta(fileId);
     if (!meta) throw new BadRequestException('Archivo no encontrado. Puede haber expirado.');
+    assertMatchFields(matchFields);
 
     // Smart sampling: analyze up to 200 rows spread across the file
     const totalRows = meta.totalRows;
@@ -246,7 +247,7 @@ export class EtlService {
     const transformed = this.transformProcessor.transformBatch(sampleRows, mapping, transforms, undefined, { defaultCountryCode });
 
     const config: DeduplicateConfig = {
-      matchFields: matchFields || ['phone', 'email'],
+      matchFields: effectiveMatchFields(matchFields),
       strategy: 'merge_non_empty',
       fuzzyMatch: fuzzyMatch || false,
       fuzzyThreshold: fuzzyThreshold || 0.8,
@@ -256,10 +257,12 @@ export class EtlService {
 
     // Extrapolate to full file if we only sampled
     const dupRate = sampleRows.length > 0 ? result.summary.duplicates / sampleRows.length : 0;
+    const rejectRate = sampleRows.length > 0 ? result.summary.rejected / sampleRows.length : 0;
     const estimatedTotalDuplicates = totalRows <= 200
       ? result.summary.duplicates
       : Math.round(dupRate * totalRows);
-    const estimatedNew = totalRows - estimatedTotalDuplicates;
+    const estimatedRejected = totalRows <= 200 ? result.summary.rejected : Math.round(rejectRate * totalRows);
+    const estimatedNew = totalRows - estimatedTotalDuplicates - estimatedRejected;
 
     return {
       totalSample: sampleRows.length,
@@ -269,6 +272,14 @@ export class EtlService {
       duplicatesCount: totalRows <= 200 ? result.summary.duplicates : estimatedTotalDuplicates,
       isEstimate: totalRows > 200,
       sampleDupRate: Math.round(dupRate * 100),
+      // Filas que no se importarán por repetirse en el archivo o chocar con otro contacto.
+      rejectedCount: estimatedRejected,
+      rejected: result.rejected.slice(0, 10).map((r) => ({
+        rowNumber: r.rowNumber,
+        reason: r.reason,
+        value: r.value,
+        existing: r.existing ? { id: r.existing.id, name: contactDisplayName(r.existing) } : null,
+      })),
       duplicates: result.duplicates.slice(0, 5).map((d) => ({
         rowNumber: d.rowNumber,
         matchedOn: d.matchedOn,
@@ -309,21 +320,30 @@ export class EtlService {
   }, options: { enqueue?: boolean } = {}): Promise<ImportJob> {
     const meta = this.fileStore.getMeta(params.fileId);
     if (!meta) throw new BadRequestException('Archivo no encontrado. Puede haber expirado.');
+    assertMatchFields(params.matchFields);
+    // Primera barrera contra importar dos veces el mismo archivo (la segunda es el índice único).
+    const previous = await this.jobRepo
+      .createQueryBuilder('job')
+      .where('job.file_id = :fileId', { fileId: params.fileId })
+      .andWhere('job.status NOT IN (:...free)', { free: ['parsing', 'awaiting_mapping', 'failed', 'cancelled'] })
+      .getOne();
+    if (previous) {
+      throw new ConflictException('Este archivo ya se está importando o ya se importó. Revisa el resultado antes de volver a subirlo.');
+    }
 
     // Save template if applicable
     if (params.templateName && params.headers) {
       await this.saveTemplate(params.templateName, params.mapping, params.tenantId, params.headers, params.transforms);
     }
 
-    const deduplicateConfig: DeduplicateConfig | null = params.matchFields && params.matchFields.length > 0
-      ? {
-          matchFields: params.matchFields,
-          strategy: (params.deduplicateStrategy as any) || 'merge_non_empty',
-          overwriteFields: params.overwriteFields,
-          fuzzyMatch: params.fuzzyMatch || false,
-          fuzzyThreshold: params.fuzzyThreshold || 0.8,
-        }
-      : null;
+    // Teléfono y email se revisan siempre: nunca dos contactos con el mismo teléfono o email.
+    const deduplicateConfig: DeduplicateConfig = {
+      matchFields: effectiveMatchFields(params.matchFields),
+      strategy: (params.deduplicateStrategy as any) || 'merge_non_empty',
+      overwriteFields: params.overwriteFields,
+      fuzzyMatch: params.fuzzyMatch || false,
+      fuzzyThreshold: params.fuzzyThreshold || 0.8,
+    };
 
     const job = this.jobRepo.create({
       tenantId: params.tenantId,
@@ -339,9 +359,21 @@ export class EtlService {
       validationRules: params.validationRules || null,
       totalRows: meta.totalRows,
       createdBy: params.createdBy || null,
+      fileId: params.fileId,
+      // Orden de las columnas del archivo, para el informe de filas no importadas.
+      parsedHeaders: params.headers?.length ? params.headers : null,
     });
 
-    const savedJob = await this.jobRepo.save(job);
+    let savedJob: ImportJob;
+    try {
+      savedJob = await this.jobRepo.save(job);
+    } catch (error: any) {
+      // uq_import_jobs_file_run: este archivo ya tiene una importación en curso o terminada.
+      if (error?.code === '23505') {
+        throw new ConflictException('Este archivo ya se está importando o ya se importó. Revisa el resultado antes de volver a subirlo.');
+      }
+      throw error;
+    }
 
     // La importación síncrona ejecuta el job en la misma petición; si además se encolara,
     // el worker lo correría otra vez y dejaría en 0 el contador de creados.
@@ -376,33 +408,35 @@ export class EtlService {
     }
 
     // === GUARDA DE IDEMPOTENCIA ===
-    // BullMQ puede volver a entregar un job que quedó "stalled" (p. ej. si el
-    // worker se reinició mientras cargaba). Sin esta guarda, el pipeline
-    // re-ejecutaría el LOAD y duplicaría TODOS los contactos del archivo (causa
-    // raíz del incidente de duplicación masiva). Sólo procesamos un job que esté
-    // realmente pendiente de ejecutarse.
-    const alreadyTerminal: ImportJobStatus[] = ['completed', 'completed_with_errors', 'failed', 'cancelled'];
-    const alreadyRunning: ImportJobStatus[] = ['transforming', 'validating', 'deduplicating', 'loading'];
-    if (alreadyTerminal.includes(job.status)) {
-      console.warn(`[ETL] Job ${jobId} ya está en estado terminal '${job.status}'. Se omite re-ejecución (idempotencia).`);
-      return;
-    }
-    if (alreadyRunning.includes(job.status)) {
-      console.warn(`[ETL] Job ${jobId} ya está en curso ('${job.status}'). Se omite ejecución duplicada (idempotencia).`);
-      return;
-    }
-
-    if (!this.fileStore.exists(fileId)) {
-      await this.failJob(job, 'Archivo expiró antes de procesarse. Reintente la importación.');
+    // BullMQ puede volver a entregar un job que quedó "stalled", y con varias instancias dos
+    // workers podrían leerlo a la vez. Solo se ejecuta un job 'pending', y se reclama con un
+    // UPDATE condicional: si dos ejecuciones llegan juntas, solo una cambia el estado y sigue.
+    if (job.status !== 'pending') {
+      console.warn(`[ETL] Job ${jobId} está en '${job.status}'. Se omite la ejecución (idempotencia).`);
       return;
     }
 
     const startTime = Date.now();
-    job.startedAt = new Date();
+    const claim = await this.jobRepo
+      .createQueryBuilder()
+      .update(ImportJob)
+      .set({ status: 'transforming', currentPhase: 'transforming', progress: 5, startedAt: new Date(startTime) })
+      .where('id = :id AND status = :pending', { id: jobId, pending: 'pending' })
+      .execute();
+    if (!claim.affected) {
+      console.warn(`[ETL] Job ${jobId} ya lo tomó otra ejecución. Se omite (idempotencia).`);
+      return;
+    }
+    job.startedAt = new Date(startTime);
     job.status = 'transforming';
     job.currentPhase = 'transforming';
     job.progress = 5;
-    await this.jobRepo.save(job);
+
+    // Solo quien reclamó el job puede marcarlo fallido (si no, pisaría el resultado de otra ejecución).
+    if (!this.fileStore.exists(fileId)) {
+      await this.failJob(job, 'Archivo expiró antes de procesarse. Reintente la importación.');
+      return;
+    }
 
     try {
       const meta = this.fileStore.getMeta(fileId)!;
@@ -413,129 +447,128 @@ export class EtlService {
       let totalErrors = 0;
       let totalWarnings = 0;
       const rules = job.validationRules || this.validateProcessor.generateDefaultRules(Object.keys(job.mapping!));
+      // Número de fila y datos originales de cada registro, para el informe de lo no importado.
+      const origin = new WeakMap<Record<string, unknown>, { rowNumber: number; raw: Record<string, string> }>();
+      const rowNumberOf = (record: Record<string, unknown>, index: number) => origin.get(record)?.rowNumber ?? index + 1;
 
       // === PHASES 1 & 2: Transform + Validate (chunked) ===
       job.status = 'validating';
       job.currentPhase = 'validating';
       await this.jobRepo.save(job);
 
-      const allErrors: any[] = [];
+      const allErrors: ImportError[] = [];
+      const MAX_STORED_ERRORS = 5000;
 
       await this.fileStore.processChunked(fileId, CHUNK_SIZE, async (chunk, chunkIdx) => {
-        // Transform
         const transformed = this.transformProcessor.transformBatch(chunk, job.mapping!, job.transforms || undefined, undefined, {
           defaultCountryCode: job.defaultCountryCode,
         });
+        transformed.forEach((record, i) => origin.set(record, { rowNumber: chunkIdx * CHUNK_SIZE + i + 1, raw: chunk[i] }));
 
-        // Validate
         const validation = this.validateProcessor.validateBatch(transformed, rules, chunkIdx * CHUNK_SIZE);
         allValid.push(...validation.validRecords);
         totalErrors += validation.summary.invalid;
         totalWarnings += validation.summary.warnings;
 
-        // Collect errors (capped)
-        if (allErrors.length < 500) {
-          allErrors.push(...validation.errors.slice(0, 500 - allErrors.length));
+        for (const err of validation.errors) {
+          if (allErrors.length >= MAX_STORED_ERRORS) break;
+          allErrors.push(
+            this.errorRepo.create({
+              jobId: job.id,
+              rowNumber: err.rowNumber,
+              field: err.field,
+              severity: err.severity,
+              phase: 'validation',
+              message: err.message,
+              originalValue: err.originalValue,
+              suggestedValue: err.suggestedValue,
+              rowData: chunk[err.rowNumber - chunkIdx * CHUNK_SIZE - 1] ?? null,
+            }),
+          );
         }
 
-        // Update progress
-        const progress = Math.round(5 + ((chunkIdx + 1) / totalChunks) * 40);
-        job.progress = progress;
+        job.progress = Math.round(5 + ((chunkIdx + 1) / totalChunks) * 40);
         await this.jobRepo.save(job);
       });
 
       job.validRows = allValid.length;
       job.errorRows = totalErrors;
+      await this.saveInBatches(allErrors);
 
-      // Save validation errors
-      if (allErrors.length > 0) {
-        const errorEntities = allErrors.map((err) =>
-          this.errorRepo.create({
-            jobId: job.id,
-            rowNumber: err.rowNumber,
-            field: err.field,
-            severity: err.severity,
-            phase: 'validation',
-            message: err.message,
-            originalValue: err.originalValue,
-            suggestedValue: err.suggestedValue,
-          }),
-        );
-        // Save in batches of 200
-        for (let i = 0; i < errorEntities.length; i += 200) {
-          await this.errorRepo.save(errorEntities.slice(i, i + 200));
-        }
-      }
+      // === PHASES 3 & 4: Deduplicate + Load ===
+      // Una importación a la vez por cuenta: si dos corrieran juntas, ambas podrían ver que un
+      // email no existe y crearlo las dos.
+      const lock = this.jobRepo.manager.connection.createQueryRunner();
+      await lock.connect();
+      await lock.query('SELECT pg_advisory_lock(hashtext($1))', [`etl-load:${job.tenantId}`]);
+      let loadResult: Awaited<ReturnType<LoadProcessor['loadNewRecords']>>;
+      try {
+        job.status = 'deduplicating';
+        job.currentPhase = 'deduplicating';
+        job.progress = 50;
+        await this.jobRepo.save(job);
 
-      // === PHASE 3: Deduplicate ===
-      job.status = 'deduplicating';
-      job.currentPhase = 'deduplicating';
-      job.progress = 50;
-      await this.jobRepo.save(job);
-
-      let recordsToLoad = allValid;
-      let duplicatesToResolve: DuplicateMatch[] = [];
-
-      if (job.deduplicateConfig && job.deduplicateConfig.matchFields.length > 0) {
-        const dedup = await this.deduplicateProcessor.detectDuplicates(
-          recordsToLoad,
-          job.deduplicateConfig,
-          job.tenantId,
-        );
-        recordsToLoad = dedup.newRecords;
-        duplicatesToResolve = dedup.duplicates;
+        // Teléfono y email se revisan siempre, aunque no se hayan elegido.
+        const dedupConfig: DeduplicateConfig = job.deduplicateConfig ?? {
+          matchFields: ['phone', 'email'],
+          strategy: 'merge_non_empty',
+          fuzzyMatch: false,
+          fuzzyThreshold: 0.8,
+        };
+        const dedup = await this.deduplicateProcessor.detectDuplicates(allValid, dedupConfig, job.tenantId, 0, 2000, rowNumberOf);
         job.duplicateRows = dedup.summary.duplicates;
         job.progress = 65;
         await this.jobRepo.save(job);
-      }
 
-      // === PHASE 4: Load ===
-      job.status = 'loading';
-      job.currentPhase = 'loading';
-      job.progress = 70;
-      await this.jobRepo.save(job);
+        job.status = 'loading';
+        job.currentPhase = 'loading';
+        job.progress = 70;
+        await this.jobRepo.save(job);
 
-      // Load new records
-      const loadResult = await this.loadProcessor.loadNewRecords(
-        recordsToLoad,
-        job.tenantId,
-        job.defaultStatus || undefined,
-      );
-      job.createdRecords = loadResult.created;
-      job.progress = 85;
-      await this.jobRepo.save(job);
+        loadResult = await this.loadProcessor.loadNewRecords(dedup.newRecords, job.tenantId, job.defaultStatus || undefined, 1000, rowNumberOf);
+        job.createdRecords = loadResult.created;
+        job.progress = 85;
+        await this.jobRepo.save(job);
 
-      // Resolve duplicates
-      if (duplicatesToResolve.length > 0 && job.deduplicateConfig) {
         const dupResult = await this.loadProcessor.loadDuplicateUpdates(
-          duplicatesToResolve,
-          job.deduplicateConfig.strategy,
-          job.deduplicateConfig.overwriteFields,
+          dedup.duplicates,
+          dedupConfig.strategy,
+          dedupConfig.overwriteFields,
         );
         job.updatedRecords = dupResult.updated;
-        job.skippedRecords = dupResult.skipped;
+        // Sin importar: rechazadas por duplicado, rechazadas por la BD y existentes sin cambios.
+        job.skippedRecords = dedup.rejected.length + loadResult.skipped + dupResult.skipped;
 
-        if (dupResult.errors.length > 0) {
-          const loadErrors = dupResult.errors.slice(0, 200).map((err) =>
-            this.errorRepo.create({
-              jobId: job.id, rowNumber: err.rowNumber, field: null,
-              severity: 'error', phase: 'load', message: err.message,
-              originalValue: null, suggestedValue: null,
-            }),
-          );
-          await this.errorRepo.save(loadErrors);
-        }
-      }
-
-      if (loadResult.errors.length > 0) {
-        const newLoadErrors = loadResult.errors.slice(0, 200).map((err) =>
+        const notImported = [
+          ...dedup.rejected,
+          ...loadResult.notLoaded,
+          ...dupResult.notLoaded,
+        ].map((row) =>
+          this.errorRepo.create({
+            jobId: job.id,
+            rowNumber: row.rowNumber,
+            field: row.field,
+            severity: 'info',
+            phase: 'deduplicate',
+            message: row.reason,
+            originalValue: row.value,
+            suggestedValue: row.existing ? contactDisplayName(row.existing) : null,
+            recordId: row.existing?.id ?? null,
+            rowData: origin.get(row.record)?.raw ?? null,
+          }),
+        );
+        const loadErrors = [...loadResult.errors, ...dupResult.errors].slice(0, 200).map((err) =>
           this.errorRepo.create({
             jobId: job.id, rowNumber: err.rowNumber, field: null,
             severity: 'error', phase: 'load', message: err.message,
             originalValue: null, suggestedValue: null,
           }),
         );
-        await this.errorRepo.save(newLoadErrors);
+        await this.saveInBatches([...notImported, ...loadErrors]);
+        loadResult.errors.push(...dupResult.errors);
+      } finally {
+        await lock.query('SELECT pg_advisory_unlock(hashtext($1))', [`etl-load:${job.tenantId}`]).catch(() => undefined);
+        await lock.release();
       }
 
       // === COMPLETE ===
@@ -543,7 +576,7 @@ export class EtlService {
       job.durationMs = Date.now() - startTime;
       job.progress = 100;
       job.currentPhase = null;
-      job.status = (job.errorRows > 0 || loadResult.errors.length > 0) ? 'completed_with_errors' : 'completed';
+      job.status = (job.errorRows > 0 || job.skippedRecords > 0 || loadResult.errors.length > 0) ? 'completed_with_errors' : 'completed';
       await this.jobRepo.save(job);
 
     } catch (error: any) {
@@ -584,9 +617,10 @@ export class EtlService {
     return job;
   }
 
-  async getJobErrors(jobId: string, page = 1, limit = 50): Promise<{ data: ImportError[]; total: number }> {
+  async getJobErrors(jobId: string, page = 1, limit = 50, notImportedOnly = false): Promise<{ data: ImportError[]; total: number }> {
     const [data, total] = await this.errorRepo.findAndCount({
-      where: { jobId },
+      // Las advertencias no impiden importar la fila; lo demás (errores y rechazos) sí.
+      where: notImportedOnly ? { jobId, severity: In(['error', 'info']) } : { jobId },
       order: { rowNumber: 'ASC' },
       skip: (page - 1) * limit,
       take: limit,
@@ -669,6 +703,49 @@ export class EtlService {
   // ===========================
   // HELPERS
   // ===========================
+
+  /**
+   * CSV con las filas que no se importaron: una línea por fila del archivo, con el motivo, el
+   * contacto existente con el que chocó y las columnas originales, para corregirlas y reimportar.
+   */
+  async notImportedCsv(jobId: string): Promise<string> {
+    const rows = await this.errorRepo.find({
+      where: { jobId, severity: In(['error', 'info']) },
+      order: { rowNumber: 'ASC', createdAt: 'ASC' },
+    });
+    const byRow = new Map<number, ImportError[]>();
+    for (const r of rows) byRow.set(r.rowNumber, [...(byRow.get(r.rowNumber) ?? []), r]);
+    // Columnas en el orden del archivo (jsonb no conserva el orden de las claves).
+    const job = await this.jobRepo.findOneBy({ id: jobId });
+    const columns: string[] = [...(job?.parsedHeaders ?? [])];
+    for (const r of rows) for (const k of Object.keys(r.rowData ?? {})) if (!columns.includes(k)) columns.push(k);
+    const cell = (v: unknown) => {
+      const t = v === null || v === undefined ? '' : String(v);
+      return /[",\r\n;]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+    };
+    const lines = [['Fila', 'Motivo', 'Valor', 'Contacto existente', 'ID del contacto existente', ...columns].map(cell).join(',')];
+    for (const [rowNumber, items] of byRow) {
+      const withExisting = items.find((i) => i.recordId);
+      const raw = items.find((i) => i.rowData)?.rowData ?? {};
+      lines.push([
+        rowNumber,
+        items.map((i) => i.message).join(' | '),
+        items.map((i) => i.originalValue).filter(Boolean).join(' | '),
+        withExisting?.suggestedValue ?? '',
+        withExisting?.recordId ?? '',
+        ...columns.map((c) => raw[c]),
+      ].map(cell).join(','));
+    }
+    // BOM para que Excel abra bien las tildes.
+    return '\uFEFF' + lines.join('\r\n');
+  }
+
+  /** Guarda filas del informe en lotes para no armar un INSERT gigante. */
+  private async saveInBatches(rows: ImportError[]): Promise<void> {
+    for (let i = 0; i < rows.length; i += 500) {
+      await this.errorRepo.save(rows.slice(i, i + 500));
+    }
+  }
 
   private async failJob(job: ImportJob, message: string): Promise<void> {
     job.status = 'failed';

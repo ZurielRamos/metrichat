@@ -21,8 +21,12 @@ import {
   UserCircle,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { api } from "@/services/api";
+import { PLATFORM_ROLE_DESCRIPTIONS, PLATFORM_ROLE_LABELS, type PlatformRole } from "@/lib/platform";
+import { ConfirmModal } from "@/components/ConfirmModal";
+import { useAuth } from "@/context/AuthContext";
 
 interface Tenant {
   id: string;
@@ -42,6 +46,8 @@ interface UserItem {
   name: string;
   email: string;
   isSuperAdmin: boolean;
+  platformRole?: PlatformRole | null;
+  twoFactorEnabledAt?: string | null;
   isActive: boolean;
   tenantRoles: UserTenantRole[];
   createdAt: string;
@@ -64,9 +70,11 @@ export function AdminUsers() {
   const [loading, setLoading] = useState(false);
   const [emailStatus, setEmailStatus] = useState<"idle" | "checking" | "available" | "taken">("idle");
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; user: UserItem } | null>(null);
+  const [resetTwoFactor, setResetTwoFactor] = useState<UserItem | null>(null);
+  const { user: me } = useAuth();
   const [tenantsModal, setTenantsModal] = useState<UserItem | null>(null);
   const [editingUser, setEditingUser] = useState<UserItem | null>(null);
-  const [editForm, setEditForm] = useState({ name: "", email: "", password: "", isSuperAdmin: false });
+  const [editForm, setEditForm] = useState({ name: "", email: "", password: "", platformRole: "" as PlatformRole | "" });
 
   const fetchUsers = () => {
     api.get<UserItem[]>("/users").then(({ data }) => setUsers(data)).catch(() => {});
@@ -249,11 +257,16 @@ export function AdminUsers() {
                         </div>
                       </td>
                       <td className="px-5 py-3">
-                        {user.isSuperAdmin ? (
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-500/15 px-2 py-0.5 rounded-full">
-                            <ShieldCheck className="h-3 w-3" />
-                            Super Admin
-                          </span>
+                        {user.isSuperAdmin || user.platformRole ? (
+                          <>
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-500/15 px-2 py-0.5 rounded-full">
+                              <ShieldCheck className="h-3 w-3" />
+                              {PLATFORM_ROLE_LABELS[user.platformRole ?? "platform_owner"]}
+                            </span>
+                            <span className={`ml-1.5 text-[11px] ${user.twoFactorEnabledAt ? "text-green-700 dark:text-green-400" : "text-red-600"}`}>
+                              {user.twoFactorEnabledAt ? "2FA activa" : "Sin 2FA"}
+                            </span>
+                          </>
                         ) : (
                           <span className="text-xs text-muted-foreground">Usuario</span>
                         )}
@@ -325,7 +338,7 @@ export function AdminUsers() {
                     name: contextMenu.user.name,
                     email: contextMenu.user.email,
                     password: "",
-                    isSuperAdmin: contextMenu.user.isSuperAdmin,
+                    platformRole: contextMenu.user.platformRole ?? (contextMenu.user.isSuperAdmin ? "platform_owner" : ""),
                   });
                   setContextMenu(null);
                 }}
@@ -343,6 +356,18 @@ export function AdminUsers() {
                 <Building2 className="h-4 w-4 text-accent-500" />
                 Administrar cuentas
               </button>
+              {contextMenu.user.twoFactorEnabledAt && contextMenu.user.id !== me?.id && (
+                <button
+                  className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors rounded-xl"
+                  onClick={() => {
+                    setResetTwoFactor(contextMenu.user);
+                    setContextMenu(null);
+                  }}
+                >
+                  <ShieldCheck className="h-4 w-4 text-amber-500" />
+                  Reiniciar verificación en dos pasos
+                </button>
+              )}
               <div className="border-t border-border my-1.5" />
               <button
                 className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-amber-700 hover:bg-amber-50 transition-colors rounded-xl"
@@ -362,6 +387,28 @@ export function AdminUsers() {
           )}
         </AnimatePresence>
 
+        <ConfirmModal
+          open={!!resetTwoFactor}
+          onClose={() => setResetTwoFactor(null)}
+          onConfirm={async () => {
+            if (!resetTwoFactor) return;
+            try {
+              await api.post(`/admin/platform-roles/${resetTwoFactor.id}/reset-2fa`);
+              toast.success("Verificación reiniciada. La persona deberá configurarla al volver a entrar.");
+              setResetTwoFactor(null);
+              fetchUsers();
+            } catch (err) {
+              const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+              toast.error(message || "No se pudo reiniciar la verificación");
+            }
+          }}
+          title="Reiniciar verificación en dos pasos"
+          description={`${resetTwoFactor?.name ?? ""} perderá su app autenticadora y sus códigos de recuperación, y tendrá que configurarla de nuevo. Hazlo solo si confirmaste su identidad por otro medio (perdió el celular). Se le enviará un aviso por correo.`}
+          confirmLabel="Reiniciar"
+          variant="warning"
+          verificationText="REINICIAR"
+          verificationPlaceholder="Escribe REINICIAR"
+        />
         {/* Create Form Modal */}
         <AnimatePresence>
           {showForm && (
@@ -485,9 +532,9 @@ export function AdminUsers() {
                             <div>
                               <p className="text-sm font-medium text-foreground flex items-center gap-1.5">
                                 <ShieldCheck className="h-3.5 w-3.5 text-amber-500" />
-                                Super Admin
+                                Owner de plataforma
                               </p>
-                              <p className="text-xs text-muted-foreground mt-0.5">Panel de administración</p>
+                              <p className="text-xs text-muted-foreground mt-0.5">Acceso total al panel. Otros roles se asignan al editar.</p>
                             </div>
                           </label>
                         </div>
@@ -667,21 +714,23 @@ export function AdminUsers() {
                           <p className="text-xs text-muted-foreground mt-1">Solo si deseas cambiarla</p>
                         </div>
                         <div>
-                          <label className="flex items-start gap-3 p-3 rounded-lg border border-border hover:border-amber-300 hover:bg-amber-50/30 cursor-pointer transition-colors">
-                            <input
-                              type="checkbox"
-                              checked={editForm.isSuperAdmin}
-                              onChange={(e) => setEditForm({ ...editForm, isSuperAdmin: e.target.checked })}
-                              className="h-4 w-4 mt-0.5 rounded border-border text-accent-500 focus:ring-accent-500"
-                            />
-                            <div>
-                              <p className="text-sm font-medium text-foreground flex items-center gap-1.5">
-                                <ShieldCheck className="h-3.5 w-3.5 text-amber-500" />
-                                Super Admin
-                              </p>
-                              <p className="text-xs text-muted-foreground mt-0.5">Panel de administración</p>
-                            </div>
+                          <label className="block text-sm font-medium text-foreground mb-1 flex items-center gap-1.5">
+                            <ShieldCheck className="h-3.5 w-3.5 text-amber-500" />
+                            Rol de plataforma
                           </label>
+                          <select
+                            value={editForm.platformRole}
+                            onChange={(e) => setEditForm({ ...editForm, platformRole: e.target.value as PlatformRole | "" })}
+                            className="w-full px-3 py-2.5 rounded-xl border border-border text-sm bg-background focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
+                          >
+                            <option value="">Sin acceso a la plataforma</option>
+                            {(Object.keys(PLATFORM_ROLE_LABELS) as PlatformRole[]).map((r) => (
+                              <option key={r} value={r}>{PLATFORM_ROLE_LABELS[r]}</option>
+                            ))}
+                          </select>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            {editForm.platformRole ? PLATFORM_ROLE_DESCRIPTIONS[editForm.platformRole] : "Es independiente del rol dentro de cada cuenta"}
+                          </p>
                         </div>
                       </div>
                     </div>
@@ -775,13 +824,19 @@ export function AdminUsers() {
                           const payload: Record<string, unknown> = {
                             name: editForm.name.trim(),
                             email: editForm.email.trim(),
-                            isSuperAdmin: editForm.isSuperAdmin,
                           };
                           if (editForm.password.trim()) payload.password = editForm.password.trim();
                           await api.put(`/users/${editingUser.id}`, payload);
+                          const currentRole = editingUser.platformRole ?? (editingUser.isSuperAdmin ? "platform_owner" : "");
+                          if (editForm.platformRole !== currentRole) {
+                            await api.put(`/admin/platform-roles/${editingUser.id}`, { platformRole: editForm.platformRole || null });
+                          }
                           setEditingUser(null);
                           fetchUsers();
-                        } catch {}
+                        } catch (err) {
+                          const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+                          toast.error(message || "No se pudo guardar el usuario");
+                        }
                       }}
                     >
                       Guardar cambios

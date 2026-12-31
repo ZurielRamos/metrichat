@@ -1,7 +1,8 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, LessThanOrEqual, Not, Repository } from 'typeorm';
+import { PaymentProvidersService } from '../payments/payment-providers.service';
 import { AutoRenewal } from './auto-renewal.entity';
 import { ExchangeRateService } from './exchange-rate.service';
 import { MercadoPagoService, type MpAuthorizedPayment, type MpPreapproval } from './mercadopago.service';
@@ -28,6 +29,7 @@ export class AutoRenewalService {
     private readonly subscriptions: SubscriptionsService,
     private readonly mp: MercadoPagoService,
     private readonly fx: ExchangeRateService,
+    @Optional() private readonly payments?: PaymentProvidersService,
   ) {}
 
   get enabled(): boolean {
@@ -124,7 +126,11 @@ export class AutoRenewalService {
       priceUsd: renewal.priceUsd, amountCop: ap.amount, exchangeRate: Math.round((ap.amount / renewal.priceUsd) * 10000) / 10000,
       paymentId: ap.paymentId, autoRenewalId: renewal.id, createdBy: renewal.createdBy,
     });
-    if (sub) this.logger.log(`Renovación automática ${renewal.id}: cobro ${ap.paymentId} aplicado a ${renewal.tenantId}`);
+    if (sub) {
+      this.logger.log(`Renovación automática ${renewal.id}: cobro ${ap.paymentId} aplicado a ${renewal.tenantId}`);
+      // La contabilidad consulta el pago (comisión y fecha) y lo registra.
+      this.payments?.paymentObserved({ provider: 'mercadopago', paymentId: ap.paymentId });
+    }
     return !!sub;
   }
 

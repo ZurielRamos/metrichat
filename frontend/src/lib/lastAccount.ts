@@ -1,3 +1,4 @@
+import { hasPlatformAccess, type PlatformRole } from "./platform";
 /**
  * Última cuenta (tenant o panel admin) usada por cada persona en este navegador.
  * Se consulta al iniciar sesión y al entrar a la raíz del sitio.
@@ -8,6 +9,7 @@ const keyFor = (userId: string) => `lastAccount:${userId}`;
 interface AccountUser {
   id: string;
   isSuperAdmin?: boolean;
+  platformRole?: PlatformRole | null;
   tenantRoles: Array<{ tenant: { slug: string } }>;
 }
 
@@ -15,7 +17,7 @@ interface AccountUser {
 export function rememberAccountFromPath(user: AccountUser, pathname: string): void {
   const first = pathname.split("/")[1];
   let value: string | null = null;
-  if (first === "admin") value = user.isSuperAdmin ? ADMIN : null;
+  if (first === "admin") value = hasPlatformAccess(user) ? ADMIN : null;
   else if (first && user.tenantRoles.some((tr) => tr.tenant.slug === first)) value = first;
   if (!value) return;
   try {
@@ -33,7 +35,7 @@ export function lastAccountPath(user: AccountUser, fallback: string): string {
   } catch {
     /* sin almacenamiento */
   }
-  if (saved === ADMIN && user.isSuperAdmin) return "/admin";
+  if (saved === ADMIN && hasPlatformAccess(user)) return "/admin";
   if (saved && user.tenantRoles.some((tr) => tr.tenant.slug === saved)) return `/${saved}`;
   return fallback;
 }

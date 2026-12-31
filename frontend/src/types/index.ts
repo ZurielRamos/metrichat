@@ -127,6 +127,8 @@ export interface ImportError {
   message: string;
   originalValue: string | null;
   suggestedValue: string | null;
+  /** Contacto existente con el que chocó la fila. */
+  recordId?: string | null;
   rowData: Record<string, any> | null;
   createdAt: string;
 }
@@ -181,4 +183,7 @@ export interface DeduplicatePreviewResult {
   isEstimate: boolean;
   sampleDupRate: number;
   duplicates: DeduplicatePreviewDuplicate[];
+  /** Filas que no se importarán: repetidas en el archivo o que chocan con otro contacto. */
+  rejectedCount?: number;
+  rejected?: { rowNumber: number; reason: string; value: string | null; existing: { id: string; name: string } | null }[];
 }

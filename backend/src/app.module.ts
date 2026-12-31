@@ -5,7 +5,11 @@ import { BullModule } from '@nestjs/bullmq';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { TrialLockInterceptor } from './auth/trial-lock.interceptor';
+import { PlatformActivityInterceptor } from './audit/platform-activity.interceptor';
 import { SubscriptionsModule } from './subscriptions/subscriptions.module';
+import { FinanceModule } from './finance/finance.module';
+import { PaymentsModule } from './payments/payments.module';
+import { UsageCostsModule } from './usage-costs/usage-costs.module';
 import { getDatabaseConfig } from './config/database.config';
 import { MediaModule } from './media/media.module';
 import { UploadModule } from './upload/upload.module';
@@ -33,7 +37,6 @@ import { WhatsAppFlowsModule } from './whatsapp-flows/whatsapp-flows.module';
 import { ConversationFlowsModule } from './conversation-flows/conversation-flows.module';
 import { LegalModule } from './legal/legal.module';
 import { AutomatizacionesModule } from './automatizaciones/automatizaciones.module';
-import { CompaniesModule } from './companies/companies.module';
 import { TrialModule } from './trial/trial.module';
 import { SignupModule } from './signup/signup.module';
 
@@ -99,10 +102,12 @@ import { SignupModule } from './signup/signup.module';
     ConversationFlowsModule,
     LegalModule,
     AutomatizacionesModule,
-    CompaniesModule,
     TrialModule,
     SignupModule,
+    PaymentsModule,
+    UsageCostsModule,
     SubscriptionsModule,
+    FinanceModule,
   ],
   providers: [
     {
@@ -111,6 +116,8 @@ import { SignupModule } from './signup/signup.module';
     },
     // Prueba gratis vencida: la cuenta queda en solo lectura en toda la API.
     { provide: APP_INTERCEPTOR, useClass: TrialLockInterceptor },
+    // Auditoría de todo lo que hace el personal de la plataforma dentro de las cuentas.
+    { provide: APP_INTERCEPTOR, useClass: PlatformActivityInterceptor },
   ],
 })
 export class AppModule {}

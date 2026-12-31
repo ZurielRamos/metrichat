@@ -1,11 +1,12 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
+import type { PlatformPermission, PlatformRole } from '@/lib/platform';
 import axios from 'axios';
+import { startAuthentication } from '@simplewebauthn/browser';
 import { lastAccountPath } from '@/lib/lastAccount';
 
 export interface TenantFeatures {
   dashboard?: boolean;
   contactos?: boolean;
-  companies?: boolean;
   projects?: boolean;
   comunicaciones?: boolean;
   automatizaciones?: boolean;
@@ -43,6 +44,21 @@ interface AuthUser {
   name: string;
   email: string;
   isSuperAdmin: boolean;
+  /** Rol de plataforma (equipo interno); independiente de los roles en cada cuenta. */
+  platformRole?: PlatformRole | null;
+  platformPermissions?: PlatformPermission[];
+  /**
+   * Verificación en dos pasos. `required`: tiene rol de plataforma. `verified`: esta sesión pasó el
+   * segundo paso (sin ella no hay permisos de plataforma). `setupRequired`: aún no la configuró.
+   */
+  twoFactor?: {
+    required: boolean;
+    enabled: boolean;
+    verified: boolean;
+    setupRequired: boolean;
+    /** Fecha límite para configurarla (ISO) mientras el plazo de gracia está vigente; null si no aplica. */
+    graceUntil?: string | null;
+  };
   needsPasswordSetup?: boolean;
   /** Se registró por su cuenta y falta el asistente (empresa, equipo, WhatsApp). */
   needsOnboarding?: boolean;
@@ -59,6 +75,59 @@ export interface SessionResponse {
   redirectTo: string;
 }
 
+/** La contraseña fue correcta pero falta el segundo paso (usuarios de plataforma). */
+export type TwoFactorMethod = 'passkey' | 'totp' | 'email' | 'whatsapp' | 'sms' | 'recovery';
+
+export interface TwoFactorChallengeResponse {
+  requires2fa: true;
+  challengeToken: string;
+  user: { name: string; email: string };
+  methods: TwoFactorMethod[];
+  preferred: TwoFactorMethod | null;
+}
+
+export const TWO_FACTOR_CHALLENGE_PATH = '/login/verificacion';
+export const TWO_FACTOR_SETUP_PATH = '/seguridad/verificacion';
+
+interface StoredChallenge {
+  token: string;
+  email: string;
+  name: string;
+  at: number;
+  methods: TwoFactorMethod[];
+  preferred: TwoFactorMethod | null;
+}
+
+const CHALLENGE_KEY = 'twoFactorChallenge';
+/** El desafío dura 5 minutos en el servidor. */
+const CHALLENGE_TTL_MS = 5 * 60 * 1000;
+
+function saveChallenge(c: StoredChallenge) {
+  try {
+    sessionStorage.setItem(CHALLENGE_KEY, JSON.stringify(c));
+  } catch {
+    /* sin almacenamiento */
+  }
+}
+
+/** Desafío pendiente del segundo paso, si sigue vigente. */
+export function readChallenge(): StoredChallenge | null {
+  try {
+    const c = JSON.parse(sessionStorage.getItem(CHALLENGE_KEY) ?? 'null') as StoredChallenge | null;
+    return c && Date.now() - c.at < CHALLENGE_TTL_MS ? c : null;
+  } catch {
+    return null;
+  }
+}
+
+function clearChallenge() {
+  try {
+    sessionStorage.removeItem(CHALLENGE_KEY);
+  } catch {
+    /* sin almacenamiento */
+  }
+}
+
 interface AuthContextType {
   user: AuthUser | null;
   token: string | null;
@@ -66,7 +135,11 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<string>;
   loginWithGoogle: (credential: string) => Promise<string>;
   /** Inicia la sesión con la respuesta del registro y devuelve a dónde llevar a la persona. */
-  applySession: (data: SessionResponse) => string;
+  applySession: (data: SessionResponse | TwoFactorChallengeResponse) => string;
+  /** Completa el segundo paso del inicio de sesión. Devuelve a dónde llevar a la persona. */
+  verifyTwoFactor: (code: string, method?: TwoFactorMethod) => Promise<string>;
+  verifyWithPasskey: () => Promise<string>;
+  sendTwoFactorCode: (method: 'email' | 'whatsapp' | 'sms') => Promise<{ sentTo: string; resendInSeconds: number }>;
   logout: () => void;
   acceptInvite: (tenantId: string) => Promise<void>;
   declineInvite: (tenantId: string) => void;
@@ -105,6 +178,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         name: data.name,
         email: data.email,
         isSuperAdmin: data.isSuperAdmin,
+        platformRole: data.platformRole ?? null,
+        platformPermissions: data.platformPermissions ?? [],
+        twoFactor: data.twoFactor,
         needsPasswordSetup: data.needsPasswordSetup,
         needsOnboarding: data.needsOnboarding ?? false,
         avatarPath: data.avatarPath ?? null,
@@ -176,37 +252,77 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  /**
+   * Guarda la sesión o, si la cuenta pide el segundo paso, el desafío (sin sesión todavía).
+   * Devuelve a dónde llevar a la persona.
+   */
+  function handleAuthResponse(data: SessionResponse | TwoFactorChallengeResponse): string {
+    if ('requires2fa' in data && data.requires2fa) {
+      saveChallenge({
+        token: data.challengeToken,
+        email: data.user.email,
+        name: data.user.name,
+        at: Date.now(),
+        methods: data.methods ?? ['totp', 'recovery'],
+        preferred: data.preferred ?? null,
+      });
+      return TWO_FACTOR_CHALLENGE_PATH;
+    }
+    const session = data as SessionResponse;
+    clearChallenge();
+    localStorage.setItem('token', session.access_token);
+    setToken(session.access_token);
+    setUser(session.user);
+    if (session.user.twoFactor?.setupRequired) return TWO_FACTOR_SETUP_PATH;
+    return lastAccountPath(session.user, session.redirectTo);
+  }
+
   async function login(email: string, password: string): Promise<string> {
     const { data } = await axios.post(`${API_BASE}/auth/login`, {
       email,
       password,
     });
-
-    localStorage.setItem('token', data.access_token);
-    setToken(data.access_token);
-    setUser(data.user);
-
-    return lastAccountPath(data.user, data.redirectTo);
+    return handleAuthResponse(data);
   }
 
   async function loginWithGoogle(credential: string): Promise<string> {
     const { data } = await axios.post(`${API_BASE}/auth/google`, { credential });
-
-    localStorage.setItem('token', data.access_token);
-    setToken(data.access_token);
-    setUser(data.user);
-
-    return lastAccountPath(data.user, data.redirectTo);
+    return handleAuthResponse(data);
   }
 
-  function applySession(data: SessionResponse): string {
-    localStorage.setItem('token', data.access_token);
-    setToken(data.access_token);
-    setUser(data.user);
-    return lastAccountPath(data.user, data.redirectTo);
+  function applySession(data: SessionResponse | TwoFactorChallengeResponse): string {
+    return handleAuthResponse(data);
+  }
+
+  function currentChallenge(): StoredChallenge {
+    const challenge = readChallenge();
+    if (!challenge) throw new Error('La verificación expiró. Vuelve a iniciar sesión.');
+    return challenge;
+  }
+
+  /** Segundo paso con un código: app, recuperación, correo o WhatsApp. */
+  async function verifyTwoFactor(code: string, method?: TwoFactorMethod): Promise<string> {
+    const { data } = await axios.post(`${API_BASE}/auth/2fa/verify`, { challengeToken: currentChallenge().token, code, method });
+    return handleAuthResponse(data);
+  }
+
+  /** Segundo paso con una llave de acceso: el navegador pide la huella, Face ID o la llave física. */
+  async function verifyWithPasskey(): Promise<string> {
+    const challengeToken = currentChallenge().token;
+    const { data: options } = await axios.post(`${API_BASE}/auth/2fa/passkey/options`, { challengeToken });
+    const response = await startAuthentication({ optionsJSON: options });
+    const { data } = await axios.post(`${API_BASE}/auth/2fa/passkey/verify`, { challengeToken, response });
+    return handleAuthResponse(data);
+  }
+
+  /** Envía el código de inicio de sesión por correo, WhatsApp o SMS. */
+  async function sendTwoFactorCode(method: 'email' | 'whatsapp' | 'sms'): Promise<{ sentTo: string; resendInSeconds: number }> {
+    const { data } = await axios.post(`${API_BASE}/auth/2fa/send`, { challengeToken: currentChallenge().token, method });
+    return data;
   }
 
   function logout() {
+    clearChallenge();
     localStorage.removeItem('token');
     setToken(null);
     setUser(null);
@@ -254,6 +370,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         login,
         loginWithGoogle,
         applySession,
+        verifyTwoFactor,
+        verifyWithPasskey,
+        sendTwoFactorCode,
         logout,
         acceptInvite,
         declineInvite,

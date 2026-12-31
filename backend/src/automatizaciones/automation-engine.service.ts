@@ -1,7 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { MailService } from '../mail/mail.service';
+import { OPENROUTER_USAGE, UsageCostsService, type AiUsage } from '../usage-costs/usage-costs.service';
 import { BillingService } from '../billing/billing.service';
 import { AutomationCrmService } from './automation-crm.service';
 import { automationContext } from './utils/automation-context';
@@ -114,6 +115,7 @@ export class AutomationEngine {
     private readonly mail: MailService,
     private readonly billing: BillingService,
     private readonly crm: AutomationCrmService,
+    @Optional() private readonly costs?: UsageCostsService,
   ) {}
 
   /**
@@ -516,10 +518,13 @@ export class AutomationEngine {
           ...(d.system ? [{ role: 'system', content: renderText(d.system, ctx) }] : []),
           { role: 'user', content: renderText(d.prompt, ctx) },
         ];
+        // Sin conexión propia se usa la clave de la plataforma: ese costo lo paga la plataforma.
+        const platformKey = !d.connectionId;
         const body = {
           model: (d.model as string) || 'openai/gpt-4o-mini',
           temperature: Number(d.temperature ?? 0.3),
           messages,
+          ...(platformKey ? OPENROUTER_USAGE : {}),
         };
         const res = await safeFetch('https://openrouter.ai/api/v1/chat/completions', {
           method: 'POST',
@@ -531,6 +536,15 @@ export class AutomationEngine {
           timeoutMs: 60000,
         });
         if (!res.ok) throw new Error(`IA respondió ${res.status}`);
+        if (platformKey) {
+          this.costs?.recordAi({
+            tenantId: state.automation.tenantId,
+            source: 'automation_ai',
+            model: body.model,
+            usage: getPath(res.body, 'usage') as AiUsage | undefined,
+            referenceId: state.automation.id,
+          });
+        }
         const text = getPath(res.body, 'choices[0].message.content');
         let parsed: unknown;
         if (d.parseJson && typeof text === 'string') {

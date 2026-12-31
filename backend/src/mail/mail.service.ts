@@ -306,6 +306,78 @@ export class MailService {
     }
   }
 
+  /** Código de un solo uso de la verificación en dos pasos (lanza si no se pudo enviar). */
+  async sendTwoFactorCode(params: { to: string; name: string; code: string; expiresInMinutes: number; purpose: 'login' | 'enroll' }): Promise<void> {
+    const { to, name, code, expiresInMinutes, purpose } = params;
+    const intro = purpose === 'login' ? 'Tu código para iniciar sesión en Metri.chat es:' : 'Tu código para activar el correo como método de verificación es:';
+    const html = `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 0;">
+        <div style="background: #454898; padding: 24px 32px; border-radius: 12px 12px 0 0;">
+          <img src="${this.logoUrl}" alt="Metri.chat" style="height: 28px;" />
+        </div>
+        <div style="background: #ffffff; padding: 32px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 12px 12px;">
+          <p style="color: #4b5563; font-size: 14px; line-height: 1.6; margin: 0 0 16px 0;">Hola <strong>${this.escapeHtml(name)}</strong>, ${intro}</p>
+          <p style="font-size: 32px; font-weight: 700; letter-spacing: 8px; color: #1a1a1a; margin: 0 0 16px 0;">${code}</p>
+          <p style="color: #6b7280; font-size: 13px; margin: 0 0 8px 0;">Vence en ${expiresInMinutes} minutos. No lo compartas con nadie: el equipo de Metri.chat nunca te lo pedirá.</p>
+          <p style="color: #b91c1c; font-size: 13px; margin: 0;">Si no intentaste entrar, alguien tiene tu contraseña: cámbiala de inmediato.</p>
+        </div>
+      </div>
+    `;
+    await this.transporter.sendMail({
+      from: this.from,
+      to,
+      subject: `${code} es tu código de Metri.chat`,
+      text: `${intro} ${code}. Vence en ${expiresInMinutes} minutos. Si no fuiste tú, cambia tu contraseña.`,
+      html,
+    });
+    this.logger.log(`2FA code (${purpose}) sent to ${to}`);
+  }
+
+  /**
+   * Aviso de seguridad: se activó, se reinició o se regeneraron los códigos de la verificación en dos
+   * pasos. Si no fue la persona, debe reaccionar (alguien tiene su contraseña).
+   */
+  async sendTwoFactorNotice(params: {
+    to: string;
+    name: string;
+    event: 'enabled' | 'reset' | 'recovery_regenerated' | 'recovery_used' | 'method_added' | 'method_removed' | 'method_changed';
+    by?: string;
+    /** Método afectado, p. ej. "Llave de acceso «YubiKey»" o "SMS (+57 ••• ••• 4567)". */
+    method?: string;
+  }): Promise<void> {
+    const { to, name, event, by } = params;
+    const method = this.escapeHtml(params.method ?? 'un método');
+    const texts = {
+      method_added: { subject: 'Agregaste un método de verificación', body: `Se agregó ${method} a la verificación en dos pasos de tu cuenta.` },
+      method_removed: { subject: 'Quitaste un método de verificación', body: `Se quitó ${method} de la verificación en dos pasos de tu cuenta.` },
+      method_changed: { subject: 'Cambió un método de verificación', body: `Se cambió ${method} en la verificación en dos pasos de tu cuenta.` },
+      enabled: { subject: 'Activaste la verificación en dos pasos', body: 'Se activó la verificación en dos pasos en tu cuenta de Metri.chat.' },
+      reset: { subject: 'Se reinició tu verificación en dos pasos', body: `${by ? this.escapeHtml(by) : 'Un administrador'} reinició la verificación en dos pasos de tu cuenta. La próxima vez que entres tendrás que configurarla de nuevo.` },
+      recovery_regenerated: { subject: 'Nuevos códigos de recuperación', body: 'Se generaron nuevos códigos de recuperación para tu cuenta. Los anteriores ya no sirven.' },
+      recovery_used: { subject: 'Se usó un código de recuperación', body: 'Alguien entró a tu cuenta con un código de recuperación de la verificación en dos pasos.' },
+    }[event];
+    const html = `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 0;">
+        <div style="background: #454898; padding: 24px 32px; border-radius: 12px 12px 0 0;">
+          <img src="${this.logoUrl}" alt="Metri.chat" style="height: 28px;" />
+        </div>
+        <div style="background: #ffffff; padding: 32px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 12px 12px;">
+          <h2 style="color: #1a1a1a; margin: 0 0 16px 0; font-size: 20px;">${texts.subject}</h2>
+          <p style="color: #4b5563; font-size: 14px; line-height: 1.6; margin: 0 0 16px 0;">Hola <strong>${this.escapeHtml(name)}</strong>, ${texts.body}</p>
+          <p style="color: #b91c1c; font-size: 13px; line-height: 1.6; margin: 0;">
+            Si no fuiste tú, cambia tu contraseña de inmediato y avisa al owner de la plataforma.
+          </p>
+        </div>
+      </div>
+    `;
+    try {
+      await this.transporter.sendMail({ from: this.from, to, subject: `Seguridad: ${texts.subject}`, text: `${texts.subject}. Si no fuiste tú, cambia tu contraseña de inmediato.`, html });
+      this.logger.log(`2FA notice (${event}) sent to ${to}`);
+    } catch (err) {
+      this.logger.error(`Failed to send 2FA notice to ${to}:`, err);
+    }
+  }
+
   async sendPasswordReset(params: {
     to: string;
     name: string;

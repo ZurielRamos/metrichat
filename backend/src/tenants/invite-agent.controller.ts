@@ -10,7 +10,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Not, Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { TenantAccessGuard } from '../auth/tenant-access.guard';
@@ -91,10 +91,11 @@ export class InviteAgentController {
     if (!tenant) throw new BadRequestException('Tenant no encontrado');
 
     // Check max agents limit (only count active + pending, not removed)
+    // `support` es personal de la plataforma: no ocupa un puesto del plan.
     const currentCount = await this.userTenantRepo.count({
       where: [
-        { tenantId, status: 'active' },
-        { tenantId, status: 'pending' },
+        { tenantId, status: 'active', role: Not(TenantRole.SUPPORT) },
+        { tenantId, status: 'pending', role: Not(TenantRole.SUPPORT) },
       ],
     });
     if (currentCount >= tenant.maxAgents) {

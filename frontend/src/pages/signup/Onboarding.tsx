@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, Building2, MessageCircle, Users } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { AppLoader } from '../../components/AppLoader';
+import { hasPlatformAccess } from '../../lib/platform';
 import { PHONE_COUNTRIES } from '../../lib/phoneCountries';
 import { completeOnboarding, errorMessage, salesWhatsappUrl } from '../../services/signup';
 import { FormError, SignupShell, Spinner } from './SignupShell';
@@ -49,7 +50,7 @@ export function Onboarding() {
 
   if (isLoading) return <AppLoader />;
   if (!user) return <Navigate to="/login" replace />;
-  if (user.isSuperAdmin) return <Navigate to="/admin" replace />;
+  if (hasPlatformAccess(user)) return <Navigate to="/admin" replace />;
   if (!user.needsOnboarding) {
     const first = user.tenantRoles[0]?.tenant.slug;
     return <Navigate to={first ? `/${first}` : '/pending'} replace />;

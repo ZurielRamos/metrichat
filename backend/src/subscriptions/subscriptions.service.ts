@@ -1,4 +1,7 @@
-import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, OnModuleInit, Optional } from '@nestjs/common';
+import { canManageBilling } from '../users/enums/tenant-role.enum';
+import { PaymentProvidersService } from '../payments/payment-providers.service';
+import { toProviderPayment } from './mercadopago.provider';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -9,7 +12,7 @@ import type { CreatePlanDto } from '../billing/dto';
 import { Tenant } from '../tenants/tenant.entity';
 import { TrialService } from '../trial/trial.service';
 import { ExchangeRateService } from './exchange-rate.service';
-import { MercadoPagoService } from './mercadopago.service';
+import { MercadoPagoService, type MpPayment } from './mercadopago.service';
 import { SettingsService } from './settings.service';
 import { SubscriptionPlan } from './subscription-plan.entity';
 import {
@@ -72,6 +75,7 @@ export class SubscriptionsService implements OnModuleInit {
     private readonly trial: TrialService,
     private readonly config: ConfigService,
     private readonly packages: CreditPackagesService,
+    @Optional() private readonly payments?: PaymentProvidersService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -290,6 +294,15 @@ export class SubscriptionsService implements OnModuleInit {
   async processPayment(paymentId: string, tenantId?: string) {
     if (!/^\d{1,30}$/.test(paymentId)) throw new BadRequestException('Pago inválido');
     const payment = await this.mp.getPayment(paymentId);
+    try {
+      return await this.applyPayment(payment, tenantId);
+    } finally {
+      // La contabilidad registra el pago (y sus reembolsos) después de aplicarlo, sin bloquearlo.
+      this.payments?.paymentObserved({ provider: 'mercadopago', paymentId: payment.id, payment: toProviderPayment(payment) });
+    }
+  }
+
+  private async applyPayment(payment: MpPayment, tenantId?: string) {
     if (!payment.externalReference) return { status: 'ignored' as const };
     // Compra de un paquete de créditos.
     if (payment.externalReference.startsWith(PACKAGE_REF_PREFIX)) {
@@ -387,7 +400,7 @@ export class SubscriptionsService implements OnModuleInit {
   }
 
   private async countMembers(tenantId: string): Promise<number> {
-    const [row] = await this.tenants.manager.query(`SELECT count(*)::int AS n FROM user_tenants WHERE tenant_id = $1 AND status = 'active'`, [tenantId]);
+    const [row] = await this.tenants.manager.query(`SELECT count(*)::int AS n FROM user_tenants WHERE tenant_id = $1 AND status = 'active' AND role <> 'support'`, [tenantId]);
     return row?.n ?? 0;
   }
 
@@ -395,7 +408,7 @@ export class SubscriptionsService implements OnModuleInit {
   assertCanBuy(user: { isSuperAdmin?: boolean; tenantRoles?: Array<{ tenantId: string; role?: string }> }, tenantId: string): void {
     if (user?.isSuperAdmin) return;
     const role = user?.tenantRoles?.find((tr) => tr.tenantId === tenantId)?.role;
-    if (role !== 'owner' && role !== 'admin') throw new ForbiddenException('Solo el propietario o un administrador puede comprar el plan');
+    if (!canManageBilling(role)) throw new ForbiddenException('Solo el propietario o un administrador puede comprar el plan');
   }
 
   // ─── Cron ────────────────────────────────────────────────

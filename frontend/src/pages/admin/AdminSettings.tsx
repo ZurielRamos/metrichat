@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { BadgePercent, CheckCircle2, Coins, CreditCard, Layers, Loader2, Pencil, Plus, Star, X } from "lucide-react";
+import { BadgePercent, CheckCircle2, Coins, CreditCard, Layers, Loader2, Pencil, Plug, Plus, Star, X } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { ProviderSettings } from "@/components/admin/ProviderSettings";
 import { CreditSettings } from "@/components/admin/CreditSettings";
 import { toast } from "sonner";
-import { HEADER_BG } from "@/lib/backgrounds";
 import { NumberField } from "@/components/ui/number-field";
 import {
   BILLING_PERIODS,
@@ -23,7 +24,10 @@ import {
 const SECTIONS = [
   { id: "planes", label: "Planes", icon: Layers },
   { id: "creditos", label: "Créditos", icon: Coins },
+  { id: "proveedores", label: "Proveedores", icon: Plug },
 ] as const;
+type SectionId = (typeof SECTIONS)[number]["id"];
+const isSection = (v: string | null): v is SectionId => SECTIONS.some((s) => s.id === v);
 
 const fieldClass =
   "w-full px-3 py-2.5 rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent";
@@ -83,7 +87,10 @@ function Toggle({ checked, onChange, label, hint }: { checked: boolean; onChange
 
 /** Configuración general de la plataforma (superadmin). Por ahora: planes, descuentos y pagos. */
 export function AdminSettings() {
-  const [section, setSection] = useState<(typeof SECTIONS)[number]["id"]>("planes");
+  // La sección va en la URL (?seccion=proveedores) para poder enlazarla y no perderla al recargar.
+  const [params, setParams] = useSearchParams();
+  const section: SectionId = isSection(params.get("seccion")) ? (params.get("seccion") as SectionId) : "planes";
+  const setSection = (id: SectionId) => setParams(id === "planes" ? {} : { seccion: id }, { replace: true });
   const [data, setData] = useState<AdminPlansResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [discounts, setDiscounts] = useState<Record<string, number | null>>({});
@@ -172,26 +179,26 @@ export function AdminSettings() {
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      <div className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl" style={{ backgroundImage: HEADER_BG, backgroundSize: "cover", backgroundPosition: "center" }}>
-        <h1 className="text-2xl font-bold text-white">Configuración</h1>
-        <p className="text-brand-300 text-sm mt-1">Configuración general de la plataforma</p>
+      <div className="shrink-0 px-1 pt-4 pb-2">
+        <h1 className="text-3xl font-extrabold tracking-tight text-foreground">Configuración</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Planes, créditos y proveedores de la plataforma.</p>
       </div>
 
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, delay: 0.1, ease: "easeOut" }}
-        className="py-6 flex-1 min-h-0 overflow-auto"
+        className="py-4 flex-1 min-h-0 overflow-auto"
       >
         <div className="flex flex-col gap-6 lg:flex-row">
-          <nav className="lg:w-52 shrink-0" aria-label="Secciones de configuración">
+          <nav className="flex shrink-0 gap-1 overflow-x-auto lg:w-56 lg:flex-col lg:self-start lg:rounded-3xl lg:border lg:border-border lg:bg-card lg:p-2 lg:shadow-sm" aria-label="Secciones de configuración">
             {SECTIONS.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => setSection(id)}
                 aria-current={section === id ? "page" : undefined}
-                className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium ${section === id ? "bg-brand-50 text-brand-700 dark:bg-brand-700/30 dark:text-brand-100" : "text-muted-foreground hover:bg-muted"}`}
+                className={`flex shrink-0 items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-sm font-semibold transition-colors lg:w-full ${section === id ? "bg-brand-600 text-white shadow-md shadow-brand-600/20" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
               >
                 <Icon className="h-4 w-4" /> {label}
               </button>
@@ -199,7 +206,9 @@ export function AdminSettings() {
           </nav>
 
           <div className="min-w-0 flex-1 space-y-6">
-            {section === "creditos" ? (
+            {section === "proveedores" ? (
+              <ProviderSettings />
+            ) : section === "creditos" ? (
               <CreditSettings />
             ) : loading ? (
               <div className="flex justify-center py-12">
@@ -208,7 +217,7 @@ export function AdminSettings() {
             ) : (
               <>
                 {/* Pagos y tasa */}
-                <div className="bg-card rounded-xl border border-border p-5">
+                <div className="rounded-3xl border border-border bg-card p-6 shadow-sm">
                   <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
                     <CreditCard className="h-4 w-4 text-muted-foreground" /> Pagos
                   </h3>
@@ -240,7 +249,7 @@ export function AdminSettings() {
                 </div>
 
                 {/* Descuentos */}
-                <div className="bg-card rounded-xl border border-border p-5">
+                <div className="rounded-3xl border border-border bg-card p-6 shadow-sm">
                   <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
                     <BadgePercent className="h-4 w-4 text-muted-foreground" /> Descuento por período
                   </h3>
@@ -268,7 +277,7 @@ export function AdminSettings() {
                 </div>
 
                 {/* Planes */}
-                <div className="bg-card rounded-xl border border-border p-5">
+                <div className="rounded-3xl border border-border bg-card p-6 shadow-sm">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">

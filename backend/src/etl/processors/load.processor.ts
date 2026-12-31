@@ -2,15 +2,27 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ClientRecord } from '../../records/record.entity';
-import { DuplicateMatch } from './deduplicate.processor';
+import { DuplicateMatch, contactDisplayName } from './deduplicate.processor';
 import { DeduplicateStrategy } from '../entities/import-job.entity';
-import { fullPhoneDigits, sqlFullPhone } from '../../common/phone.util';
+import { fullPhoneDigits } from '../../common/phone.util';
+import { emailKey } from '../../common/contact-identity';
 
 export interface LoadResult {
   created: number;
   updated: number;
   skipped: number;
   errors: { rowNumber: number; message: string }[];
+  /** Filas que no se guardaron, con el motivo (para el informe descargable). */
+  notLoaded: NotLoadedRow[];
+}
+
+export interface NotLoadedRow {
+  record: Record<string, unknown>;
+  rowNumber: number;
+  reason: string;
+  field: string | null;
+  value: string | null;
+  existing: ClientRecord | null;
 }
 
 @Injectable()
@@ -38,8 +50,20 @@ export class LoadProcessor {
     tenantId: string,
     defaultStatus?: string,
     chunkSize = 1000,
+    rowNumberOf: (record: Record<string, unknown>, index: number) => number = (_r, index) => index + 1,
   ): Promise<LoadResult> {
-    const result: LoadResult = { created: 0, updated: 0, skipped: 0, errors: [] };
+    const result: LoadResult = { created: 0, updated: 0, skipped: 0, errors: [], notLoaded: [] };
+    // Si la BD rechaza una fila por el índice único de teléfono (otro contacto se creó con ese
+    // número mientras tanto), queda en el informe en vez de perderse en silencio.
+    const phoneTaken = (record: Record<string, unknown>, index: number) =>
+      result.notLoaded.push({
+        record,
+        rowNumber: rowNumberOf(record, index),
+        reason: 'El teléfono o el email ya es de otro contacto.',
+        field: record.phone ? 'phone' : 'email',
+        value: record.phone ? `${String(record.countryCode ?? '')} ${String(record.phone ?? '')}`.trim() : String(record.email ?? ''),
+        existing: null,
+      });
 
     for (let i = 0; i < records.length; i += chunkSize) {
       const chunk = records.slice(i, i + chunkSize);
@@ -58,14 +82,22 @@ export class LoadProcessor {
           .into(ClientRecord)
           .values(entities)
           .orIgnore()
+          .returning(['id', 'phone', 'country_code', 'email'])
           .execute();
-        // `identifiers` sólo contiene las filas realmente insertadas (las
-        // ignoradas por conflicto quedan como undefined).
-        const inserted = Array.isArray(insertResult.identifiers)
-          ? insertResult.identifiers.filter((id) => id != null).length
-          : entities.length;
-        result.created += inserted;
-        result.skipped += entities.length - inserted;
+        // RETURNING solo trae las filas insertadas; las ignoradas por teléfono o email repetido no.
+        const rows: { phone: string | null; country_code: string | null; email: string | null }[] = Array.isArray(insertResult.raw) ? insertResult.raw : [];
+        const insertedPhones = new Set(rows.map((r) => fullPhoneDigits({ phone: r.phone, countryCode: r.country_code })).filter(Boolean));
+        const insertedEmails = new Set(rows.map((r) => emailKey(r.email)).filter(Boolean));
+        result.created += rows.length;
+        result.skipped += entities.length - rows.length;
+        if (rows.length < entities.length) {
+          chunk.forEach((record, j) => {
+            const full = fullPhoneDigits({ phone: record.phone as string, countryCode: record.countryCode as string });
+            const mail = emailKey(record.email as string);
+            const inserted = full ? insertedPhones.has(full) : mail ? insertedEmails.has(mail) : true;
+            if (!inserted) phoneTaken(record, i + j);
+          });
+        }
       } catch (error: any) {
         // Fallback: inserción individual, también ignorando conflictos
         for (let j = 0; j < entities.length; j++) {
@@ -81,10 +113,13 @@ export class LoadProcessor {
               ? one.identifiers.filter((id) => id != null).length
               : 1;
             if (ok > 0) result.created++;
-            else result.skipped++;
+            else {
+              result.skipped++;
+              phoneTaken(chunk[j], i + j);
+            }
           } catch (innerError: any) {
             result.errors.push({
-              rowNumber: i + j + 1,
+              rowNumber: rowNumberOf(chunk[j], i + j),
               message: innerError.message || 'Error al insertar registro',
             });
           }
@@ -97,8 +132,7 @@ export class LoadProcessor {
 
   /**
    * Actualiza registros existentes basándose en los duplicados resueltos.
-   * Para merge_non_empty y overwrite: actualiza TODOS los registros que coincidan
-   * con el mismo valor del matchField, no solo el primero encontrado.
+   * Actualiza solo el contacto con el que coincidió cada fila (por su id).
    */
   async loadDuplicateUpdates(
     duplicates: DuplicateMatch[],
@@ -106,30 +140,34 @@ export class LoadProcessor {
     overwriteFields?: string[],
     chunkSize = 200,
   ): Promise<LoadResult> {
-    const result: LoadResult = { created: 0, updated: 0, skipped: 0, errors: [] };
+    const result: LoadResult = { created: 0, updated: 0, skipped: 0, errors: [], notLoaded: [] };
+    const notLoaded = (dup: DuplicateMatch, reason: string) =>
+      result.notLoaded.push({
+        record: dup.incomingRecord,
+        rowNumber: dup.rowNumber,
+        reason,
+        field: dup.matchedOn[0] ?? null,
+        value: dup.matchedOn[0] === 'phone'
+          ? `${String(dup.incomingRecord.countryCode ?? '')} ${String(dup.incomingRecord.phone ?? '')}`.trim()
+          : dup.matchedOn[0] ? String(dup.incomingRecord[dup.matchedOn[0]] ?? '') : null,
+        existing: dup.existingRecord,
+      });
 
     if (strategy === 'keep_existing') {
       result.skipped = duplicates.length;
+      for (const dup of duplicates) {
+        notLoaded(dup, `Ya existe («${contactDisplayName(dup.existingRecord)}») y elegiste no modificar los contactos existentes.`);
+      }
       return result;
     }
 
-    // Group duplicates by their incoming data to avoid redundant updates
-    // (same incoming record may match multiple DB records with same value)
-    const seen = new Set<string>();
-
+    // Cada contacto existente llega una sola vez (la deduplicación rechaza las filas que apuntan
+    // a un contacto ya usado por otra fila), y se actualiza solo ese contacto, por su id.
     for (let i = 0; i < duplicates.length; i += chunkSize) {
       const chunk = duplicates.slice(i, i + chunkSize);
 
       for (const dup of chunk) {
         try {
-          // Build a unique key from match fields to avoid updating same group twice
-          const matchKey = dup.matchedOn.map((f) => `${f}:${this.existingMatchValue(dup.existingRecord, f).toLowerCase()}`).join('|');
-          if (seen.has(matchKey)) {
-            result.skipped++;
-            continue;
-          }
-          seen.add(matchKey);
-
           // Build SET clause based on strategy
           const setClauses: string[] = [];
           const params: any[] = [];
@@ -163,30 +201,12 @@ export class LoadProcessor {
 
           if (setClauses.length === 0) {
             result.skipped++;
+            notLoaded(dup, `Ya existe («${contactDisplayName(dup.existingRecord)}») y la fila no trae datos para actualizarlo.`);
             continue;
           }
 
-          // Build WHERE clause from matched fields
-          const whereClauses: string[] = [`tenant_id = $${paramIdx}`];
-          params.push(dup.existingRecord.tenantId);
-          paramIdx++;
-
-          for (const matchField of dup.matchedOn) {
-            const col = this.getColumnName(matchField);
-            if (!col) continue;
-            const matchVal = this.existingMatchValue(dup.existingRecord, matchField);
-            // El teléfono se compara completo (indicativo + número), no solo el número nacional.
-            whereClauses.push(
-              matchField === 'phone'
-                ? `${sqlFullPhone('clients')} = $${paramIdx}`
-                : `LOWER(TRIM(${col})) = LOWER($${paramIdx})`,
-            );
-            params.push(matchVal);
-            paramIdx++;
-          }
-
-          // Execute bulk UPDATE for all matching records
-          const query = `UPDATE clients SET ${setClauses.join(', ')}, updated_at = NOW() WHERE ${whereClauses.join(' AND ')}`;
+          params.push(dup.existingRecord.tenantId, dup.existingRecord.id);
+          const query = `UPDATE clients SET ${setClauses.join(', ')}, updated_at = NOW() WHERE tenant_id = $${paramIdx} AND id = $${paramIdx + 1}`;
           const updateResult = await this.recordRepo.query(query, params);
           const affected = updateResult[1] || 0;
           result.updated += affected;
@@ -202,11 +222,6 @@ export class LoadProcessor {
     return result;
   }
 
-  /** Valor del contacto existente con el que coincidió el archivo (el teléfono, completo y en dígitos). */
-  private existingMatchValue(record: ClientRecord, field: string): string {
-    if (field === 'phone') return fullPhoneDigits(record);
-    return String((record as any)[field] || '').trim();
-  }
   private getColumnName(field: string): string | null {
     const map: Record<string, string> = {
       firstName: 'first_name',

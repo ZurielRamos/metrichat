@@ -1,4 +1,6 @@
 import { Injectable, CanActivate, ExecutionContext, ForbiddenException } from '@nestjs/common';
+import { TenantRole } from '../users/enums/tenant-role.enum';
+import { noTenantAccess } from './two-factor/two-factor-errors';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -51,16 +53,19 @@ export class TenantAccessGuard implements CanActivate {
       return true;
     }
 
+    request.auditTenantId = tenantId;
     // Verificar que el usuario pertenezca a este tenant y que el tenant no esté eliminado
     const membership = user?.tenantRoles?.find(
       (tr: any) => tr.tenantId === tenantId,
     );
 
     if (!membership || !membership.tenant) {
-      throw new ForbiddenException('No tienes acceso a esta cuenta');
+      throw noTenantAccess(user);
     }
 
+    // El soporte de plataforma trabaja también en cuentas con la prueba vencida (para ayudar a resolverlo).
     if (
+      membership.role !== TenantRole.SUPPORT &&
       !SAFE_METHODS.has(String(request.method).toUpperCase()) &&
       !isPlanPurchasePath(String(request.path ?? request.url ?? '')) &&
       isTrialLocked(membership.tenant)

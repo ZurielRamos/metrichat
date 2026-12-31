@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   ConflictException,
+  BadRequestException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
@@ -12,6 +13,7 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { AssignTenantDto } from './dto/assign-tenant.dto';
 import { SyncTenantsDto } from './dto/sync-tenants.dto';
+import { PlatformRole, isPlatformRole, resolvePlatformRole } from '../auth/platform-permissions';
 
 @Injectable()
 export class UsersService {
@@ -57,6 +59,7 @@ export class UsersService {
       email: dto.email,
       password: hashedPassword,
       isSuperAdmin: dto.isSuperAdmin ?? false,
+      platformRole: dto.isSuperAdmin ? PlatformRole.OWNER : null,
     } as Partial<User>);
 
     const savedUser = await this.userRepo.save(user);
@@ -83,19 +86,86 @@ export class UsersService {
       dto.password = await bcrypt.hash(dto.password, 10);
     }
 
-    Object.assign(user, dto);
+    // El rol de plataforma solo se cambia por `setPlatformRole`; `isSuperAdmin` se traduce a él.
+    const { isSuperAdmin, ...rest } = dto;
+    delete (rest as { platformRole?: unknown }).platformRole;
+    Object.assign(user, rest);
     await this.userRepo.save(user);
+    if (isSuperAdmin !== undefined) {
+      const current = resolvePlatformRole(user);
+      if (isSuperAdmin) await this.setPlatformRole(id, PlatformRole.OWNER);
+      else if (current === PlatformRole.OWNER) await this.setPlatformRole(id, null);
+    }
     return this.findOne(id);
   }
 
   async remove(id: string): Promise<void> {
     const user = await this.findOne(id);
+    await this.assertNotLastOwner(user);
     await this.userRepo.remove(user);
+  }
+
+  // === Platform role management ===
+
+  /** Equipo de plataforma: usuarios con algún rol de plataforma. */
+  async listPlatformTeam() {
+    const users = await this.userRepo
+      .createQueryBuilder('user')
+      .where('user.platformRole IS NOT NULL OR user.isSuperAdmin = true')
+      .orderBy('user.createdAt', 'ASC')
+      .getMany();
+    return users.map((u) => ({
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      isActive: u.isActive,
+      platformRole: resolvePlatformRole(u),
+      twoFactorEnabled: !!u.twoFactorEnabledAt,
+    }));
+  }
+
+  /**
+   * Asigna o quita el rol de plataforma. Mantiene `isSuperAdmin` (legado) igual a
+   * "es platform_owner" y impide dejar la plataforma sin ningún owner.
+   */
+  async setPlatformRole(userId: string, role: PlatformRole | string | null): Promise<User> {
+    if (role !== null && !isPlatformRole(role)) {
+      throw new BadRequestException('Rol de plataforma inválido');
+    }
+    const user = await this.findOne(userId);
+    if (role !== PlatformRole.OWNER) await this.assertNotLastOwner(user);
+    // Al recibir (o perder) un rol de plataforma empieza de cero el plazo para configurar la verificación.
+    if (!resolvePlatformRole(user) !== !role) user.twoFactorGraceUntil = null;
+    user.platformRole = role;
+    user.isSuperAdmin = role === PlatformRole.OWNER;
+    await this.userRepo.save(user);
+    return this.findOne(userId);
+  }
+
+  /** `support` no se asigna por cuenta: lo da el rol de plataforma `platform_support`. */
+  private assertNotSupportRole(role: string | undefined): void {
+    if (role === 'support') {
+      throw new BadRequestException('El rol de soporte no se asigna por cuenta: se otorga con el rol de plataforma Soporte');
+    }
+  }
+
+  private async assertNotLastOwner(user: User): Promise<void> {
+    if (resolvePlatformRole(user) !== PlatformRole.OWNER) return;
+    const others = await this.userRepo
+      .createQueryBuilder('user')
+      .where('user.id != :id', { id: user.id })
+      .andWhere('(user.isSuperAdmin = true OR user.platformRole = :owner)', { owner: PlatformRole.OWNER })
+      .andWhere('user.isActive = true')
+      .getCount();
+    if (others === 0) {
+      throw new BadRequestException('Debe existir al menos un owner de plataforma activo');
+    }
   }
 
   // === Tenant role management ===
 
   async assignTenant(userId: string, dto: AssignTenantDto): Promise<UserTenant> {
+    this.assertNotSupportRole(dto.role);
     await this.findOne(userId); // validate user exists
 
     const existing = await this.userTenantRepo.findOne({
@@ -143,6 +213,7 @@ export class UsersService {
     // Deduplicar por tenantId (si llegan repetidos, gana el último) y validar.
     const desiredByTenant = new Map<string, string>();
     for (const r of dto.roles ?? []) {
+      this.assertNotSupportRole(r.role);
       if (!r.tenantId) continue;
       desiredByTenant.set(r.tenantId, r.role);
     }

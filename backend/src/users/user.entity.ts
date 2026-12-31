@@ -27,6 +27,14 @@ export class User {
   @Column({ name: 'is_super_admin', type: 'boolean', default: false })
   isSuperAdmin: boolean;
 
+  /**
+   * Rol de PLATAFORMA (equipo interno): platform_owner | platform_finance | platform_support | platform_viewer.
+   * Independiente de los roles dentro de un tenant. `isSuperAdmin` se mantiene como equivalente de
+   * platform_owner mientras haya rutas que aún lo usan.
+   */
+  @Column({ name: 'platform_role', type: 'varchar', length: 30, nullable: true })
+  platformRole: string | null;
+
   @Column({ name: 'is_active', type: 'boolean', default: true })
   isActive: boolean;
 
@@ -47,6 +55,52 @@ export class User {
   /** Token fijo para acceso a la API */
   @Column({ name: 'api_token', type: 'varchar', unique: true, nullable: true })
   apiToken: string;
+
+  // === Verificación en dos pasos (obligatoria para usuarios de plataforma) ===
+
+  /** Secreto TOTP cifrado (AES-256-GCM). Nunca se carga salvo que se pida. */
+  @Column({ name: 'two_factor_secret', type: 'varchar', length: 200, nullable: true, select: false })
+  twoFactorSecret: string | null;
+
+  /** Secreto generado al iniciar la configuración, hasta que la persona confirma un código. */
+  @Column({ name: 'two_factor_pending_secret', type: 'varchar', length: 200, nullable: true, select: false })
+  twoFactorPendingSecret: string | null;
+
+  @Column({ name: 'two_factor_enabled_at', type: 'timestamptz', nullable: true })
+  twoFactorEnabledAt: Date | null;
+
+  /** Huellas SHA-256 de los códigos de recuperación sin usar. */
+  @Column({ name: 'two_factor_recovery_codes', type: 'jsonb', nullable: true, select: false })
+  twoFactorRecoveryCodes: string[] | null;
+
+  /** Último paso de tiempo TOTP aceptado: impide reusar un código. */
+  @Column({ name: 'two_factor_last_step', type: 'bigint', nullable: true, select: false, transformer: { to: (v: number | null) => v, from: (v: string | null) => (v == null ? null : Number(v)) } })
+  twoFactorLastStep: number | null;
+
+  @Column({ name: 'two_factor_failed_attempts', type: 'int', default: 0, select: false })
+  twoFactorFailedAttempts: number;
+
+  @Column({ name: 'two_factor_locked_until', type: 'timestamptz', nullable: true, select: false })
+  twoFactorLockedUntil: Date | null;
+
+  /**
+   * Fin del plazo para configurar la verificación en dos pasos. Se fija la primera vez que se necesita
+   * (al recibir un rol de plataforma o, para quien ya lo tenía, en su primer ingreso). Al vencer, la
+   * sesión pierde los permisos de plataforma hasta configurarla.
+   */
+  @Column({ name: 'two_factor_grace_until', type: 'timestamptz', nullable: true })
+  twoFactorGraceUntil: Date | null;
+
+  /** Método que se ofrece primero al iniciar sesión: totp | passkey | email | whatsapp. */
+  @Column({ name: 'two_factor_preferred', type: 'varchar', length: 20, nullable: true })
+  twoFactorPreferred: string | null;
+
+  /** Desafío WebAuthn en curso (`reg:` o `auth:` + valor), de un solo uso. */
+  @Column({ name: 'two_factor_webauthn_challenge', type: 'varchar', length: 200, nullable: true, select: false })
+  twoFactorWebauthnChallenge: string | null;
+
+  @Column({ name: 'two_factor_webauthn_expires', type: 'timestamptz', nullable: true, select: false })
+  twoFactorWebauthnExpires: Date | null;
 
   /** Notification preferences: which notification types are enabled */
   @Column({ name: 'notification_preferences', type: 'jsonb', nullable: true })

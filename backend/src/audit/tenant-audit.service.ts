@@ -8,6 +8,11 @@ export interface TenantAuditParams {
   actorType: 'user' | 'surveyor' | 'system';
   actorId?: string | null;
   actorLabel?: string | null;
+  actorRole?: string | null;
+  viaPlatform?: boolean;
+  ip?: string | null;
+  userAgent?: string | null;
+  requestId?: string | null;
   action: string;
   targetType: string;
   targetId?: string | null;
@@ -34,6 +39,11 @@ export class TenantAuditService {
       actorType: params.actorType,
       actorId: params.actorId ?? null,
       actorLabel: params.actorLabel ?? null,
+      actorRole: params.actorRole ?? null,
+      viaPlatform: params.viaPlatform ?? false,
+      ip: params.ip ?? null,
+      userAgent: params.userAgent ?? null,
+      requestId: params.requestId ?? null,
       action: params.action,
       targetType: params.targetType,
       targetId: params.targetId ?? null,
@@ -45,7 +55,7 @@ export class TenantAuditService {
 
   async find(
     tenantId: string,
-    options: { scopeId?: string; targetType?: string; targetId?: string; limit?: number; offset?: number },
+    options: { scopeId?: string; targetType?: string; targetId?: string; viaPlatform?: boolean; limit?: number; offset?: number },
   ) {
     const limit = Math.min(Math.max(options.limit ?? 50, 1), 200);
     const offset = Math.max(options.offset ?? 0, 0);
@@ -54,6 +64,7 @@ export class TenantAuditService {
     if (options.scopeId) where.scopeId = options.scopeId;
     if (options.targetType) where.targetType = options.targetType;
     if (options.targetId) where.targetId = options.targetId;
+    if (options.viaPlatform !== undefined) where.viaPlatform = options.viaPlatform;
 
     const [data, total] = await this.repo.findAndCount({
       where,

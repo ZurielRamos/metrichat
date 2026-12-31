@@ -12,6 +12,9 @@ import { addConversationTiming } from './014-conversation-timing.migration';
 import { addConversationAssignment } from './015-conversation-assignment.migration';
 import { addConversionAttribution } from './016-conversion-attribution.migration';
 import { splitPhoneCountryCode } from './017-split-phone-country-code.migration';
+import { addPlatformRoles } from './018-platform-roles.migration';
+import { addTenantSupportRole } from './019-tenant-support-role.migration';
+import { addFinanceLedger } from './020-finance-ledger.migration';
 
 dotenv.config();
 
@@ -35,6 +38,9 @@ const MIGRATIONS: Array<{ id: string; run: (ds: DataSource) => Promise<void> }> 
   { id: '015', run: addConversationAssignment },
   { id: '016', run: addConversionAttribution },
   { id: '017', run: splitPhoneCountryCode },
+  { id: '018', run: addPlatformRoles },
+  { id: '019', run: addTenantSupportRole },
+  { id: '020', run: addFinanceLedger },
 ];
 
 function selectedMigrations() {

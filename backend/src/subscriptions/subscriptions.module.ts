@@ -5,6 +5,7 @@ import { Tenant } from '../tenants/tenant.entity';
 import { TrialModule } from '../trial/trial.module';
 import { ExchangeRateService } from './exchange-rate.service';
 import { MercadoPagoService } from './mercadopago.service';
+import { MercadoPagoProvider } from './mercadopago.provider';
 import { PlatformSetting } from './platform-setting.entity';
 import { SettingsService } from './settings.service';
 import { SubscriptionPlan } from './subscription-plan.entity';
@@ -21,7 +22,7 @@ import { TenantSubscription } from './tenant-subscription.entity';
 @Module({
   imports: [TypeOrmModule.forFeature([SubscriptionPlan, TenantSubscription, PlatformSetting, Tenant, CreditPackage, CreditPurchase, AutoRenewal]), BillingModule, TrialModule],
   controllers: [AdminPlansController, PublicPlansController, TenantSubscriptionController, MercadoPagoWebhookController, AdminCreditConfigController, TenantCreditsController],
-  providers: [SubscriptionsService, SettingsService, ExchangeRateService, MercadoPagoService, CreditPackagesService, AutoRenewalService],
-  exports: [SubscriptionsService, SettingsService],
+  providers: [SubscriptionsService, SettingsService, ExchangeRateService, MercadoPagoService, MercadoPagoProvider, CreditPackagesService, AutoRenewalService],
+  exports: [SubscriptionsService, SettingsService, ExchangeRateService],
 })
 export class SubscriptionsModule {}

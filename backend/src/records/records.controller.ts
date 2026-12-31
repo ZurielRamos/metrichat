@@ -4,6 +4,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { TenantAccessGuard } from '../auth/tenant-access.guard';
 import { RecordsService } from './records.service';
 import { parseRecordFilters } from './record-filters';
+import { AuditRead } from '../audit/audit-read.decorator';
 import { ReadAction, TenantRefs, TenantResource, TenantResourceGuard } from '../auth/tenant-resource.guard';
 
 @Controller('records')
@@ -270,7 +271,7 @@ export class RecordsController {
   }
 
   @Get(':id')
-
+  @AuditRead()
   @TenantResource('record')
   findOne(@Param('id') id: string) {
     return this.recordsService.findOneById(id);

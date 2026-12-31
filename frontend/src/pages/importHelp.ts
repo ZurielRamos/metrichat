@@ -194,7 +194,7 @@ export function unmappedHeaders(headers: string[], mapping: MappingConfig): stri
 /** Cómo corregir un error de validación, según el campo y el mensaje. */
 export function errorHint(field: string, message: string): string {
   const m = message.toLowerCase();
-  if (m.includes("indicativo")) return "Elige el indicativo por defecto en el paso «Asignar campos» o escribe el teléfono con + (ej. +57 300 123 4567).";
+  if (m.includes("indicativo")) return "El indicativo es obligatorio: asigna tu columna de indicativo o elige el país en el paso «Asignar campos». Si la fila trae un indicativo, revisa que sea válido (ej. +57).";
   if (field === "email" || m.includes("email")) {
     if (m.includes("requiere")) return "Cada contacto necesita al menos un teléfono o un email. Completa uno de los dos en el archivo.";
     return "Revisa que tenga @ y un dominio (ej. nombre@empresa.com), sin espacios.";
@@ -243,7 +243,7 @@ export const STRATEGIES = [
   {
     value: "keep_existing",
     label: "No tocar los existentes",
-    desc: "Los duplicados se saltan; solo se crean los nuevos.",
+    desc: "Los que ya existen no se tocan; solo se crean los nuevos. Los omitidos quedan en la lista descargable.",
     example: "Si el contacto ya existe, se deja igual y esa fila se omite.",
   },
   {

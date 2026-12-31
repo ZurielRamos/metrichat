@@ -1,6 +1,7 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { BillingService } from '../billing/billing.service';
+import { OPENROUTER_USAGE, UsageCostsService } from '../usage-costs/usage-costs.service';
 import { FlowLlmService } from './flow-llm.service';
 import type { FlowAgentConfig, FlowNodeData } from './conversation-flow.entity';
 import {
@@ -25,6 +26,13 @@ const FALLBACK_MODEL = 'openai/gpt-4o-mini';
 /** Un flujo no puede dejar al contacto esperando: pasado este tiempo se sigue sin IA. */
 const AI_TIMEOUT_MS = 15_000;
 const BILLING_SOURCE = 'flow_ai';
+/** Origen del costo de IA según la tarea (flow_ai_extraction, flow_ai_conversation...). */
+const COST_SOURCE: Record<string, string> = {
+  extracción: 'extraction',
+  conversación: 'conversation',
+  generación: 'generation',
+  transcripción: 'transcription',
+};
 /** Generar un texto largo o muchos datos tarda más que una extracción. */
 const GENERATE_TIMEOUT_MS = 25_000;
 /** Un turno de conversación puede encadenar varias rondas de herramientas del nodo. */
@@ -36,6 +44,8 @@ const OPENING_CUE =
 interface Usage {
   prompt_tokens?: number;
   completion_tokens?: number;
+  /** USD que cobró OpenRouter. */
+  cost?: number;
 }
 
 /**
@@ -54,6 +64,7 @@ export class FlowAiService {
     private readonly config: ConfigService,
     private readonly billing: BillingService,
     private readonly llm: FlowLlmService,
+    @Optional() private readonly costs?: UsageCostsService,
   ) {}
 
   private apiKey(): string | null {
@@ -98,6 +109,7 @@ export class FlowAiService {
           ],
           temperature: 0,
           max_tokens: 400,
+          ...OPENROUTER_USAGE,
         }),
         signal: AbortSignal.timeout(AI_TIMEOUT_MS),
       });
@@ -116,6 +128,7 @@ export class FlowAiService {
         params.flowId,
         json.usage,
         'extracción',
+        model,
       );
       return parseExtractionResponse(
         json.choices?.[0]?.message?.content || '',
@@ -160,6 +173,7 @@ export class FlowAiService {
         params.flowId,
         result.usage,
         'conversación',
+        result.model,
       );
       return interpretAgentTurn(config, result.content, result.flowCalls);
     } catch (err) {
@@ -200,6 +214,7 @@ export class FlowAiService {
           ],
           temperature: prompt.temperature,
           max_tokens: prompt.maxTokens,
+          ...OPENROUTER_USAGE,
         }),
         signal: AbortSignal.timeout(GENERATE_TIMEOUT_MS),
       });
@@ -218,6 +233,7 @@ export class FlowAiService {
         params.flowId,
         json.usage,
         'generación',
+        model,
       );
       const content = (json.choices?.[0]?.message?.content || '').trim();
       return content || null;
@@ -251,6 +267,7 @@ export class FlowAiService {
         flowId,
         result.usage ?? undefined,
         'transcripción',
+        result.model,
       );
       const text = (result.text || '').trim();
       // transcribeAudio devuelve este texto cuando no entendió el audio.
@@ -284,10 +301,12 @@ export class FlowAiService {
     flowId: string,
     usage: Usage | undefined,
     what: string,
+    model: string | null = null,
   ): Promise<void> {
     const prompt = usage?.prompt_tokens || 0;
     const completion = usage?.completion_tokens || 0;
     if (!prompt && !completion) return;
+    let creditsCharged = 0;
     try {
       const inputRate =
         (await this.billing.getEffectiveActionCost(
@@ -305,17 +324,29 @@ export class FlowAiService {
             (completion / 1_000_000) * outputRate) *
             100,
         ) / 100;
-      if (credits <= 0) return;
-      await this.billing.consume(tenantId, {
-        amount: credits,
-        source: BILLING_SOURCE,
-        referenceId: flowId,
-        description: `Flujo: ${what} con IA (${prompt} in / ${completion} out tokens)`,
-      });
+      if (credits > 0) {
+        await this.billing.consume(tenantId, {
+          amount: credits,
+          source: BILLING_SOURCE,
+          referenceId: flowId,
+          description: `Flujo: ${what} con IA (${prompt} in / ${completion} out tokens)`,
+        });
+        creditsCharged = credits;
+      }
     } catch (err) {
       this.logger.warn(
         `No se pudieron cobrar los créditos de IA del flujo ${flowId}: ${(err as Error)?.message || err}`,
       );
+    } finally {
+      // El costo para la plataforma existe aunque la cuenta no tenga tarifa o no se le haya podido cobrar.
+      this.costs?.recordAi({
+        tenantId,
+        source: `${BILLING_SOURCE}_${COST_SOURCE[what] ?? 'other'}`,
+        model,
+        usage,
+        creditsCharged,
+        referenceId: flowId,
+      });
     }
   }
 

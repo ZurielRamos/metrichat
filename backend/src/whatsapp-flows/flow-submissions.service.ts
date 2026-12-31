@@ -1,3 +1,4 @@
+import { cleanEmail, findIdentityConflict } from '../common/contact-identity';
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -171,11 +172,14 @@ export class FlowSubmissionsService {
 
     if (firstName && !record.firstName) record.firstName = firstName;
     if (lastName && !record.lastName) record.lastName = lastName;
-    if (email && !record.email) record.email = email;
+    // Email y teléfono solo se completan si no los tiene otro contacto (nunca quedan repetidos).
+    if (email && !record.email && !(await findIdentityConflict(this.recordRepo.manager, record.tenantId, { email }, record.id))) {
+      record.email = cleanEmail(email) as string;
+    }
     if (phone && !record.phone) {
       // Sin indicativo reconocible no se guarda en el contacto (la respuesta completa queda en custom_data).
       const resolved = tryResolveContactPhone({ phone });
-      if (resolved) {
+      if (resolved && !(await findIdentityConflict(this.recordRepo.manager, record.tenantId, resolved, record.id))) {
         record.phone = resolved.phone as string;
         record.countryCode = resolved.countryCode as string;
       }

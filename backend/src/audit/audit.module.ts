@@ -5,11 +5,12 @@ import { TenantAuditLog } from './tenant-audit-log.entity';
 import { AuditService } from './audit.service';
 import { TenantAuditService } from './tenant-audit.service';
 import { AuditController } from './audit.controller';
+import { TenantActivityController } from './tenant-activity.controller';
 
 @Global()
 @Module({
   imports: [TypeOrmModule.forFeature([AdminAuditLog, TenantAuditLog])],
-  controllers: [AuditController],
+  controllers: [AuditController, TenantActivityController],
   providers: [AuditService, TenantAuditService],
   exports: [AuditService, TenantAuditService],
 })

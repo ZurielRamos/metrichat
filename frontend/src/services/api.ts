@@ -43,6 +43,11 @@ api.interceptors.response.use(
         });
       } else if (data?.code === 'TRIAL_LIMIT') {
         toast.error('Límite de la prueba gratis', { description: data.message });
+      } else if (data?.code === 'TWO_FACTOR_REQUIRED') {
+        toast.error('Requiere verificación en dos pasos', {
+          description: data.message,
+          action: { label: 'Configurar', onClick: () => window.location.assign('/seguridad/verificacion') },
+        });
       } else {
         toast.error('Acceso denegado', {
           description: 'No tienes permisos para realizar esta acción.',
@@ -181,9 +186,20 @@ export async function getImportJob(jobId: string): Promise<ImportJob> {
   return data;
 }
 
-export async function getImportJobErrors(jobId: string, page = 1, limit = 50): Promise<{ data: ImportError[]; total: number }> {
-  const { data } = await api.get<{ data: ImportError[]; total: number }>(`/etl/jobs/${jobId}/errors`, { params: { page, limit } });
+export async function getImportJobErrors(jobId: string, page = 1, limit = 50, kind?: 'not-imported'): Promise<{ data: ImportError[]; total: number }> {
+  const { data } = await api.get<{ data: ImportError[]; total: number }>(`/etl/jobs/${jobId}/errors`, { params: { page, limit, kind } });
   return data;
+}
+
+/** Descarga el CSV con las filas que no se importaron (motivo, contacto existente y datos originales). */
+export async function downloadNotImportedCsv(jobId: string): Promise<void> {
+  const { data } = await api.get<Blob>(`/etl/jobs/${jobId}/not-imported.csv`, { responseType: 'blob' });
+  const url = URL.createObjectURL(data);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `filas-no-importadas-${jobId.slice(0, 8)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 export async function getImportHistory(tenantId: string, page = 1, limit = 20): Promise<{ data: ImportJob[]; total: number }> {

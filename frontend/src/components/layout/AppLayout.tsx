@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { TwoFactorGraceBanner } from "@/components/security/TwoFactorGraceBanner";
 import { Outlet } from "react-router-dom";
 import { Header } from "./Header";
 import { SearchModal } from "@/components/SearchModal";
@@ -26,6 +27,9 @@ export function AppLayout() {
       <Header />
       <div className="flex-1 min-w-0 min-h-0 flex flex-col">
         <TrialBanner />
+        <div className="overflow-hidden rounded-xl empty:hidden">
+          <TwoFactorGraceBanner />
+        </div>
         <main className="flex-1 min-w-0 min-h-0 rounded-2xl overflow-hidden">
           <Outlet />
         </main>

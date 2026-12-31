@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { BillingService } from '../billing/billing.service';
+import { OPENROUTER_USAGE } from '../usage-costs/usage-costs.service';
 
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 const FALLBACK_MODEL = 'openai/gpt-4o-mini';
@@ -8,7 +9,8 @@ const FALLBACK_MODEL = 'openai/gpt-4o-mini';
 export interface FlowAgentRun {
   content: string;
   flowCalls: { name: string; args: Record<string, any> }[];
-  usage: { prompt_tokens: number; completion_tokens: number };
+  /** `cost`: USD que cobró OpenRouter (suma de todas las rondas). */
+  usage: { prompt_tokens: number; completion_tokens: number; cost?: number };
   model: string;
 }
 
@@ -70,13 +72,15 @@ export class FlowLlmService {
       ],
       temperature: 0.4,
       max_tokens: 600,
+      ...OPENROUTER_USAGE,
     };
     if (params.flowTools.length) {
       body.tools = params.flowTools;
       body.tool_choice = 'auto';
     }
 
-    const usage = { prompt_tokens: 0, completion_tokens: 0 };
+    const usage: FlowAgentRun['usage'] = { prompt_tokens: 0, completion_tokens: 0 };
+    let costKnown = true;
     const call = async () => {
       const res = await fetch(OPENROUTER_URL, {
         method: 'POST',
@@ -94,6 +98,12 @@ export class FlowLlmService {
       const json = await res.json();
       usage.prompt_tokens += json.usage?.prompt_tokens || 0;
       usage.completion_tokens += json.usage?.completion_tokens || 0;
+      // Si alguna ronda no trae el costo, se deja sin costo para estimarlo con la tarifa del modelo.
+      if (typeof json.usage?.cost === 'number' && costKnown) usage.cost = (usage.cost ?? 0) + json.usage.cost;
+      else {
+        costKnown = false;
+        delete usage.cost;
+      }
       return json.choices?.[0]?.message || {};
     };
 
@@ -145,7 +155,7 @@ export class FlowLlmService {
   /** Transcribe una nota de voz a texto (modelo STT, con respaldo multimodal). */
   async transcribeAudio(
     audioUrl: string,
-  ): Promise<{ text: string; usage: { prompt_tokens: number; completion_tokens: number } | null }> {
+  ): Promise<{ text: string; model: string; usage: { prompt_tokens: number; completion_tokens: number; cost?: number } | null }> {
     const apiKey = this.config.get<string>('OPENROUTER_API_KEY');
     if (!apiKey) throw new Error('OPENROUTER_API_KEY no configurada');
 
@@ -173,13 +183,16 @@ export class FlowLlmService {
         ],
         max_tokens: 1000,
         temperature: 0,
+        ...OPENROUTER_USAGE,
       });
       return {
         text: response.content?.trim() || 'No se pudo transcribir el audio.',
+        model,
         usage: response.usage
           ? {
               prompt_tokens: response.usage.prompt_tokens || 0,
               completion_tokens: response.usage.completion_tokens || 0,
+              ...(typeof response.usage.cost === 'number' ? { cost: response.usage.cost } : {}),
             }
           : null,
       };

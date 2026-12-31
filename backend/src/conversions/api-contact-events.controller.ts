@@ -1,3 +1,4 @@
+import { cleanEmail, findIdByEmail, isIdentityViolation } from '../common/contact-identity';
 import { Controller, Post, Get, Body, Param, Query, UseGuards, Req } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -73,7 +74,7 @@ export class ApiContactEventsController {
   /**
    * Find a contact by phone, email, or document. If not found, create one.
    */
-  private async findOrCreateRecord(tenantId: string, data: { firstName?: string; lastName?: string; phone?: string; countryCode?: string; email?: string; documentNumber?: string }): Promise<string> {
+  private async findOrCreateRecord(tenantId: string, data: { firstName?: string; lastName?: string; phone?: string; countryCode?: string; email?: string; documentNumber?: string }, retry = true): Promise<string> {
     // El teléfono necesita su indicativo; se valida y se guarda separado del número.
     const contactPhone = resolveContactPhone({ phone: data.phone, countryCode: data.countryCode });
     // Try to match by phone
@@ -86,13 +87,8 @@ export class ApiContactEventsController {
     }
 
     // Try to match by email
-    if (data.email) {
-      const found = await this.tenantRepo.manager.query(
-        `SELECT id FROM clients WHERE tenant_id = $1 AND LOWER(email) = LOWER($2) LIMIT 1`,
-        [tenantId, data.email],
-      );
-      if (found?.[0]?.id) return found[0].id;
-    }
+    const byEmail = await findIdByEmail(this.tenantRepo.manager, tenantId, data.email);
+    if (byEmail) return byEmail;
 
     // Try to match by document number
     if (data.documentNumber) {
@@ -104,13 +100,19 @@ export class ApiContactEventsController {
     }
 
     // No match found — create new contact
-    const result = await this.tenantRepo.manager.query(
-      `INSERT INTO clients (id, tenant_id, first_name, last_name, phone, country_code, email, document_number, status, channel_source, created_at, updated_at)
-       VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, 'lead', 'api', now(), now())
-       RETURNING id`,
-      [tenantId, data.firstName || null, data.lastName || null, contactPhone.phone, contactPhone.countryCode, data.email || null, data.documentNumber || null],
-    );
-    return result[0].id;
+    try {
+      const result = await this.tenantRepo.manager.query(
+        `INSERT INTO clients (id, tenant_id, first_name, last_name, phone, country_code, email, document_number, status, channel_source, created_at, updated_at)
+         VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, 'lead', 'api', now(), now())
+         RETURNING id`,
+        [tenantId, data.firstName || null, data.lastName || null, contactPhone.phone, contactPhone.countryCode, cleanEmail(data.email), data.documentNumber || null],
+      );
+      return result[0].id;
+    } catch (err: any) {
+      // Dos envíos a la vez del mismo visitante: el otro ya lo creó; se usa ese contacto.
+      if (retry && isIdentityViolation(err)) return this.findOrCreateRecord(tenantId, data, false);
+      throw err;
+    }
   }
 
   /**

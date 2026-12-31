@@ -47,6 +47,10 @@ export class ImportError {
   @Column({ name: 'suggested_value', type: 'text', nullable: true })
   suggestedValue: string | null;
 
+  /** Contacto existente con el que chocó la fila (si aplica). */
+  @Column({ name: 'record_id', type: 'uuid', nullable: true })
+  recordId: string | null;
+
   // Row data snapshot for reference
   @Column({ name: 'row_data', type: 'jsonb', nullable: true })
   rowData: Record<string, any> | null;

@@ -1,12 +1,14 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { User, LogOut, Settings2, Coins, CreditCard, Users, Sun, Moon, Monitor } from "lucide-react";
-import { useAuth } from "@/context/AuthContext";
+import { User, LogOut, Settings2, Coins, CreditCard, Users, Sun, Moon, Monitor, ShieldCheck } from "lucide-react";
+import { TWO_FACTOR_SETUP_PATH, useAuth } from "@/context/AuthContext";
 import { useTheme, type ThemePreference } from "@/context/ThemeContext";
 import { api } from "@/services/api";
 import { PresenceIndicator } from "@/components/ui/PresenceIndicator";
 import { usePresence } from "@/hooks/usePresence";
+import { hasPlatformAccess } from "@/lib/platform";
+import { tenantRoleLabel } from "@/lib/tenantRoles";
 
 const THEME_OPTIONS: { value: ThemePreference; label: string; icon: typeof Sun }[] = [
   { value: "light", label: "Claro", icon: Sun },
@@ -25,7 +27,7 @@ export function UserMenu() {
   const menuRef = useRef<HTMLDivElement>(null);
 
   const isOnTenant = !!slug && !location.pathname.startsWith("/admin");
-  const isAdmin = user?.isSuperAdmin;
+  const isAdmin = hasPlatformAccess(user);
   const isOnAdmin = location.pathname.startsWith("/admin");
   const currentRole = user?.tenantRoles.find((tr) => tr.tenant.slug === slug);
   const tenantId = currentRole?.tenantId;
@@ -111,9 +113,9 @@ export function UserMenu() {
                 if (!currentRole) return null;
                 return (
                   <span className={`inline-block mt-1.5 text-[10px] px-2 py-0.5 rounded-full font-medium ${
-                    currentRole.role === "owner" ? "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300" : currentRole.role === "admin" ? "bg-purple-100 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300" : "bg-muted text-muted-foreground"
+                    currentRole.role === "owner" ? "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300" : currentRole.role === "admin" ? "bg-purple-100 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300" : currentRole.role === "support" ? "bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300" : "bg-muted text-muted-foreground"
                   }`}>
-                    {currentRole.role === "owner" ? "Propietario" : currentRole.role === "admin" ? "Administrador" : "Agente"}
+                    {tenantRoleLabel(currentRole.role)}
                   </span>
                 );
               })()}
@@ -148,6 +150,18 @@ export function UserMenu() {
                 <User className="h-4 w-4 text-muted-foreground" />
                 Perfil
               </button>
+              {user?.twoFactor?.required && (
+                <button
+                  onClick={() => {
+                    setOpen(false);
+                    navigate(TWO_FACTOR_SETUP_PATH);
+                  }}
+                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors rounded-xl"
+                >
+                  <ShieldCheck className="h-4 w-4 text-muted-foreground" />
+                  Seguridad y verificación
+                </button>
+              )}
               {isOnTenant && (
                 <button
                   onClick={() => {

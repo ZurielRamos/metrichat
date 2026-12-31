@@ -13,6 +13,7 @@ import { Reflector } from '@nestjs/core';
 import { DataSource } from 'typeorm';
 import { IS_PUBLIC_KEY } from './public.decorator';
 import { TenantRole } from '../users/enums/tenant-role.enum';
+import { noTenantAccess } from './two-factor/two-factor-errors';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -62,7 +63,7 @@ function ownersSql(kind: TenantResourceKind): string {
   return `SELECT id, tenant_id FROM ${DIRECT_TABLES[kind as keyof typeof DIRECT_TABLES]} WHERE id = ANY($1::uuid[])`;
 }
 
-type AuthUser = { isSuperAdmin?: boolean; tenantRoles?: Array<{ tenantId: string; role?: string; tenant?: unknown }> } | undefined;
+type AuthUser = { isSuperAdmin?: boolean; twoFactorGrace?: boolean; tenantRoles?: Array<{ tenantId: string; role?: string; tenant?: unknown }> } | undefined;
 
 /**
  * Averigua a qué cuenta pertenece un recurso. Sirve al guard y a los handlers
@@ -87,7 +88,7 @@ export class TenantResourceService {
     if (typeof tenantId !== 'string' || !UUID_RE.test(tenantId)) throw new BadRequestException('tenantId requerido');
     if (user?.isSuperAdmin) return tenantId;
     const membership = user?.tenantRoles?.find((tr) => tr.tenantId === tenantId);
-    if (!membership || !membership.tenant) throw new ForbiddenException('No tienes acceso a esta cuenta');
+    if (!membership || !membership.tenant) throw noTenantAccess(user);
     if (opts.write && membership.role === TenantRole.VIEWER) throw new ForbiddenException('Tu rol es de solo lectura en esta cuenta');
     return tenantId;
   }
@@ -202,11 +203,12 @@ export class TenantResourceGuard implements CanActivate {
       tenantId = await this.collectionTenant(request, context);
     }
 
+    request.auditTenantId = tenantId;
     if (user.isSuperAdmin) return true;
     const membership = user.tenantRoles?.find((tr: any) => tr.tenantId === tenantId);
     if (!membership || !membership.tenant) {
       if (byResource) throw new NotFoundException('Recurso no encontrado');
-      throw new ForbiddenException('No tienes acceso a esta cuenta');
+      throw noTenantAccess(user);
     }
     const readOnlyAction = this.reflector.getAllAndOverride<boolean>(READ_ACTION_KEY, [context.getHandler(), context.getClass()]);
     if (membership.role === TenantRole.VIEWER && !READ_METHODS.has(request.method) && !readOnlyAction) {

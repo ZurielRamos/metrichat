@@ -6,6 +6,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { isAdminRole } from '../users/enums/tenant-role.enum';
+import { noTenantAccess } from './two-factor/two-factor-errors';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -32,11 +33,12 @@ export class TenantAdminGuard implements CanActivate {
       throw new BadRequestException('tenantId inválido');
     }
 
+    request.auditTenantId = tenantId;
     if (user?.isSuperAdmin) return true;
 
     const membership = user?.tenantRoles?.find((tr: any) => tr.tenantId === tenantId);
     if (!membership || !isAdminRole(membership.role)) {
-      throw new ForbiddenException('Necesitas permisos de administrador en esta cuenta');
+      throw noTenantAccess(user, 'Necesitas permisos de administrador en esta cuenta');
     }
     return true;
   }

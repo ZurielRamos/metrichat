@@ -25,6 +25,7 @@ export function RecordFormModal({
   loading,
   saving,
   error,
+  duplicateOf,
   footerNote = "Podrás completar o editar los datos después.",
 }: {
   formId: string;
@@ -41,8 +42,11 @@ export function RecordFormModal({
   loading: boolean;
   saving: boolean;
   error: string;
+  /** Contacto que ya tiene ese teléfono o email (el servidor rechazó el duplicado). */
+  duplicateOf?: { id: string; name: string } | null;
   footerNote?: string;
 }) {
+  const errorRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !saving) onClose();
@@ -156,13 +160,23 @@ export function RecordFormModal({
             })
           )}
 
-          {error && (
-            <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
-              {error}
-            </p>
-          )}
         </form>
-
+        {/* Aviso fijo sobre el pie: siempre visible, sin bajar en el formulario */}
+        {error && (
+          <p ref={errorRef} role="alert" className="mx-6 mt-3 shrink-0 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
+            {error}
+            {duplicateOf && (
+              <a
+                href={`${window.location.pathname.split("/clients")[0]}/clients/${duplicateOf.id}`}
+                target="_blank"
+                rel="noreferrer"
+                className="ml-1 font-bold underline hover:no-underline"
+              >
+                Ver «{duplicateOf.name}»
+              </a>
+            )}
+          </p>
+        )}
         {/* Pie */}
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-border bg-card px-6 py-4">
           <p className="text-xs text-muted-foreground">{fields.some((f) => f.isRequired) ? "Los campos marcados con * son obligatorios." : footerNote}</p>

@@ -1,3 +1,4 @@
+import { assertUniqueIdentity, cleanEmail, findIdentityConflict, identityConflictException, isIdentityViolation } from '../common/contact-identity';
 import { Injectable, Logger, BadRequestException, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Not, IsNull, DataSource } from 'typeorm';
@@ -71,13 +72,16 @@ export class RecordsService {
   async createRecord(data: { tenantId: string; firstName?: string; lastName?: string; phone?: string; countryCode?: string; email?: string; status?: string; channelSource?: string; source?: string; attribution?: AttributionInput; tags?: string[]; customData?: Record<string, any> }): Promise<ClientRecord> {
     // Con teléfono, el indicativo es obligatorio: se valida y se guarda separado del número.
     const contactPhone = resolveContactPhone({ phone: data.phone, countryCode: data.countryCode });
+    const email = cleanEmail(data.email);
+    // Nunca dos contactos con el mismo teléfono o email en la cuenta (incluidos los de Eliminados).
+    await assertUniqueIdentity(this.dataSource.manager, data.tenantId, { ...contactPhone, email });
     const record = this.recordRepository.create({
       tenantId: data.tenantId,
       firstName: data.firstName || null,
       lastName: data.lastName || null,
       phone: contactPhone.phone,
       countryCode: contactPhone.countryCode,
-      email: data.email || null,
+      email,
       status: data.status || 'lead',
       channelSource: data.channelSource || 'manual',
       source: data.source || null,
@@ -91,20 +95,11 @@ export class RecordsService {
     try {
       saved = await this.recordRepository.save(record) as ClientRecord;
     } catch (err: any) {
-      // 23505 = unique_violation. Puede ocurrir por el teléfono duplicado dentro del tenant.
-      if (err?.code === '23505' && err?.constraint === 'uq_clients_tenant_phone') {
-        const existing = contactPhone.phone
-          ? await this.recordRepository
-              .createQueryBuilder('c')
-              .where('c.tenant_id = :tenantId', { tenantId: data.tenantId })
-              .andWhere(`${sqlFullPhone('c')} = :full`, { full: fullPhoneDigits(contactPhone) })
-              .getOne()
-          : null;
-        throw new ConflictException({
-          message: 'Ya existe un contacto con este número de teléfono en esta cuenta.',
-          code: 'DUPLICATE_PHONE',
-          existingId: existing?.id ?? null,
-        });
+      // Otro proceso creó el mismo teléfono o email entre la revisión y el guardado.
+      if (isIdentityViolation(err)) {
+        const conflict = await findIdentityConflict(this.dataSource.manager, data.tenantId, { ...contactPhone, email });
+        if (conflict) throw identityConflictException(conflict);
+        throw new ConflictException({ message: 'Ya existe un contacto con este teléfono o email.', code: 'DUPLICATE_CONTACT' });
       }
       throw err;
     }
@@ -142,6 +137,19 @@ export class RecordsService {
       );
       data = { ...data, phone: contactPhone.phone as any, countryCode: contactPhone.countryCode as any };
     }
+    if ('email' in data) data = { ...data, email: cleanEmail(data.email) as any };
+    // Si cambia el teléfono o el email, no puede quedar igual al de otro contacto.
+    const identity = {
+      phone: 'phone' in data ? (data.phone as string | null) : before?.phone,
+      countryCode: 'countryCode' in data ? (data.countryCode as string | null) : before?.countryCode,
+      email: 'email' in data ? (data.email as string | null) : before?.email,
+    };
+    if (before && ('phone' in data || 'countryCode' in data || 'email' in data)) {
+      await assertUniqueIdentity(this.dataSource.manager, before.tenantId, {
+        ...(('phone' in data || 'countryCode' in data) ? { phone: identity.phone, countryCode: identity.countryCode } : {}),
+        ...('email' in data ? { email: identity.email } : {}),
+      }, id);
+    }
     // TypeORM lanza error si el UPDATE queda sin columnas.
     if (Object.keys(data).length > 0) {
       if ('assignedTo' in data || 'assignedTeamId' in data) {
@@ -152,7 +160,15 @@ export class RecordsService {
           (m) => m.getRepository(ClientRecord).update(id, data as any),
         );
       } else {
-        await this.recordRepository.update(id, data as any);
+        try {
+          await this.recordRepository.update(id, data as any);
+        } catch (err: any) {
+          if (isIdentityViolation(err) && before) {
+            const conflict = await findIdentityConflict(this.dataSource.manager, before.tenantId, identity, id);
+            if (conflict) throw identityConflictException(conflict);
+          }
+          throw err;
+        }
       }
     }
     const updated = await this.recordRepository.findOne({ where: { id } }) as ClientRecord;
@@ -899,8 +915,9 @@ export class RecordsService {
     // customData keys are NOT entity columns, so Repository.update() would
     // silently drop them. We merge them into the custom_data jsonb instead.
     const { customData, ...columnUpdates } = updates as any;
-    // El teléfono no se cambia en masa. El indicativo sí, pero tiene que ser uno real.
+    // El teléfono y el email no se cambian en masa (quedarían repetidos). El indicativo sí, pero tiene que ser uno real.
     delete columnUpdates.phone;
+    delete columnUpdates.email;
     if ('countryCode' in columnUpdates) {
       const code = normalizeCountryCode(columnUpdates.countryCode);
       if (!code) throw new BadRequestException('El indicativo no es válido. Usa un formato como +57.');
@@ -921,7 +938,18 @@ export class RecordsService {
             (m) => m.getRepository(ClientRecord).update(batch, columnUpdates),
           );
         } else {
-          await this.recordRepository.update(batch, columnUpdates);
+          try {
+            await this.recordRepository.update(batch, columnUpdates);
+          } catch (err: any) {
+            // Cambiar el indicativo en masa puede dejar a dos contactos con el mismo teléfono completo.
+            if (isIdentityViolation(err)) {
+              throw new ConflictException({
+                message: 'Con ese cambio, algún contacto quedaría con el mismo teléfono que otro. No se aplicó; revisa esos contactos uno por uno.',
+                code: 'DUPLICATE_PHONE',
+              });
+            }
+            throw err;
+          }
         }
       }
       if (hasCustomData) {

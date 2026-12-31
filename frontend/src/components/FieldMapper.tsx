@@ -15,7 +15,6 @@ import { DroppableTarget } from "./DroppableTarget";
 import { TransformModal } from "./TransformModal";
 import { Button } from "./ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "./ui/card";
-import { Badge } from "./ui/badge";
 import type { TargetField, MappingConfig, FieldType, TransformsConfig } from "@/types";
 
 interface FieldMapperProps {
@@ -216,20 +215,6 @@ export function FieldMapper({
       onDragEnd={handleDragEnd}
     >
       <div className="flex flex-col h-full">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
-          <div>
-            <h3 className="text-base font-extrabold text-foreground tracking-tight">
-              Asigna tus columnas
-            </h3>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Arrastra cada columna de la izquierda y suéltala sobre el campo donde debe guardarse.
-            </p>
-          </div>
-          <Badge variant={mappedTargetCount > 0 ? "default" : "secondary"}>
-            {mappedTargetCount} {mappedTargetCount === 1 ? "campo asignado" : "campos asignados"}
-          </Badge>
-        </div>
-
         {/* Match field selector */}
         {onMatchFieldChange && (
           <div className="flex items-center gap-3 mx-5 mt-4 px-4 py-3 rounded-2xl bg-brand-50 border border-brand-100 shrink-0">
@@ -262,7 +247,7 @@ export function FieldMapper({
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 flex-1 min-h-0 p-5">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 flex-1 min-h-0 px-5 py-3">
           {/* Panel izquierdo: Columnas del archivo (draggables) */}
           <Card className="lg:col-span-1 overflow-hidden flex flex-col">
             <CardHeader className="pb-2 pt-4 shrink-0">
@@ -336,7 +321,10 @@ export function FieldMapper({
         </div>
 
         {/* Botón guardar */}
-        <div className="px-5 py-3 shrink-0 flex justify-end border-t border-border">
+        <div className="px-5 py-3 shrink-0 flex items-center justify-between gap-3 border-t border-border">
+          <span className="text-xs font-semibold text-muted-foreground">
+            {mappedTargetCount} {mappedTargetCount === 1 ? "campo asignado" : "campos asignados"}
+          </span>
           <Button
             onClick={() => onSubmit(transforms)}
             disabled={isLoading || mappedTargetCount === 0}

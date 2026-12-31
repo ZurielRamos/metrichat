@@ -19,6 +19,7 @@ import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { SuperAdminGuard } from '../auth/super-admin.guard';
+import { PlatformPermissionGuard, RequirePlatformPermission } from '../auth/platform-permission.guard';
 import { TenantAccessGuard } from '../auth/tenant-access.guard';
 import { TenantsService } from './tenants.service';
 import { CreateTenantDto } from './dto/create-tenant.dto';
@@ -54,31 +55,36 @@ export class TenantsController {
   ) {}
 
   @Get()
-  @UseGuards(SuperAdminGuard)
+  @UseGuards(PlatformPermissionGuard)
+  @RequirePlatformPermission('tenants.read')
   findAll() {
     return this.tenantsService.findAll();
   }
 
   @Get('stats')
-  @UseGuards(SuperAdminGuard)
+  @UseGuards(PlatformPermissionGuard)
+  @RequirePlatformPermission('tenants.read')
   getStats() {
     return this.tenantsService.getStats();
   }
 
   @Get('check-slug/:slug')
-  @UseGuards(SuperAdminGuard)
+  @UseGuards(PlatformPermissionGuard)
+  @RequirePlatformPermission('tenants.read')
   checkSlug(@Param('slug') slug: string) {
     return this.tenantsService.checkSlugAvailability(slug);
   }
 
   @Get(':id/members')
-  @UseGuards(SuperAdminGuard)
+  @UseGuards(PlatformPermissionGuard)
+  @RequirePlatformPermission('tenants.read')
   getMembers(@Param('id') id: string) {
     return this.tenantsService.getMembers(id);
   }
 
   @Get(':id')
-  @UseGuards(SuperAdminGuard)
+  @UseGuards(PlatformPermissionGuard)
+  @RequirePlatformPermission('tenants.read')
   findOne(@Param('id') id: string) {
     return this.tenantsService.findOne(id);
   }

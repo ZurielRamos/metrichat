@@ -8,6 +8,7 @@ import { TeamCard } from "@/components/settings/TeamCard";
 import { IntegrationsCard } from "@/components/settings/IntegrationsCard";
 import { TrackingConfigCard } from "@/components/settings/TrackingConfigCard";
 import { AdPlatformsCard } from "@/components/settings/AdPlatformsCard";
+import { ActivityCard } from "@/components/settings/ActivityCard";
 
 export function Settings() {
   const { slug } = useParams();
@@ -44,6 +45,7 @@ export function Settings() {
           <TrackingConfigCard />
           <AdPlatformsCard />
           <IntegrationsCard />
+          <ActivityCard />
         </div>
       </motion.div>
     </div>

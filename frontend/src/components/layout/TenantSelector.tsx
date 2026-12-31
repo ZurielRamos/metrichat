@@ -1,4 +1,6 @@
 import { useState, useRef, useEffect } from "react";
+import { hasPlatformAccess } from "@/lib/platform";
+import { tenantRoleLabel } from "@/lib/tenantRoles";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, Check, Search } from "lucide-react";
@@ -33,7 +35,7 @@ export function TenantSelector({ compact = false }: { compact?: boolean } = {}) 
   const currentTenant = tenants.find((tr) => tr.tenant.slug === slug);
 
   // Count total options (tenants + super admin if applicable)
-  const totalOptions = tenants.length + (user?.isSuperAdmin ? 1 : 0);
+  const totalOptions = tenants.length + (hasPlatformAccess(user) ? 1 : 0);
   const hasMultipleOptions = totalOptions > 1;
 
   const normalizedQuery = query.trim().toLowerCase();
@@ -42,7 +44,7 @@ export function TenantSelector({ compact = false }: { compact?: boolean } = {}) 
     : tenants;
   const adminLabel = `${branding.name} Admin`;
   const showAdmin =
-    !!user?.isSuperAdmin &&
+    hasPlatformAccess(user) &&
     (!normalizedQuery || adminLabel.toLowerCase().includes(normalizedQuery));
 
   // Reset search when closing
@@ -191,7 +193,7 @@ export function TenantSelector({ compact = false }: { compact?: boolean } = {}) 
                   )}
                   <div className="flex-1 text-left">
                     <p className="text-sm font-medium text-foreground">{tr.tenant.name}</p>
-                    <p className="text-xs text-muted-foreground">{tr.role === "owner" ? "Propietario" : tr.role === "admin" ? "Administrador" : "Agente"}</p>
+                    <p className="text-xs text-muted-foreground">{tenantRoleLabel(tr.role)}</p>
                   </div>
                   {tr.tenant.slug === slug && !isOnAdmin && (
                     <Check className="h-4 w-4 text-accent-500" />

@@ -2,6 +2,7 @@ import { Injectable, CanActivate, ExecutionContext, UnauthorizedException } from
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from '../users/user.entity';
+import { platformClaims } from './platform-permissions';
 
 /**
  * Guard que autentica usuarios mediante su API token fijo.
@@ -42,11 +43,14 @@ export class ApiTokenGuard implements CanActivate {
 
     // Attach user with active tenant roles
     const activeRoles = user.tenantRoles?.filter((tr) => tr.status === 'active' && tr.tenant) || [];
+    // El token de API no pasa por la verificación en dos pasos: nunca lleva privilegios de plataforma
+    // (ni `isSuperAdmin`). Solo da acceso a las cuentas de las que la persona es miembro.
     request.user = {
       id: user.id,
       name: user.name,
       email: user.email,
-      isSuperAdmin: user.isSuperAdmin,
+      isSuperAdmin: false,
+      ...platformClaims({ isSuperAdmin: false, platformRole: null }),
       tenantRoles: activeRoles.map((tr) => ({
         tenantId: tr.tenantId,
         role: tr.role,

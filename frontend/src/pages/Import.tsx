@@ -18,12 +18,11 @@ import {
   deduplicatePreview,
   executeImport,
   getImportJob,
-  getImportHistory,
+  getImportJobErrors,
+  downloadNotImportedCsv,
   cancelImportJob,
   type ImportEntity,
 } from "@/services/api";
-import { companiesImportApi } from "@/services/companies";
-import { TEMPLATE_CSV, suggestMapping } from "./empresas/importSupport";
 import { CONTACT_TEMPLATE_CSV, PHASE_LABELS, PHASE_ORDER, STRATEGIES, detectFileIssues, downloadCsv, errorHint, suggestContactMapping, unmappedHeaders } from "./importHelp";
 import { Callout, StepIntro } from "@/components/import/StepIntro";
 import type {
@@ -35,6 +34,7 @@ import type {
   DeduplicatePreviewResult,
   DeduplicateStrategy,
   ValidationRule,
+  ImportError,
 } from "@/types";
 import {
   CheckCircle,
@@ -57,15 +57,12 @@ import {
   ListChecks,
   Users,
   Sparkles,
-  Star,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CONTACT_COUNTRY_CODES, DEFAULT_CONTACT_COUNTRY_CODE } from "@/lib/phoneCountries";
 
 const DEFAULT_IMPORT_STATUS = "lead";
 
-/** Campos por los que se puede detectar una empresa que ya existe (los mismos que valida el servidor). */
-const COMPANY_MATCH_FIELDS = ["documentNumber", "name", "email", "phone1"];
 // Se usan solo si la cuenta no tiene estados configurados en el campo de sistema "status"
 const FALLBACK_STATUSES = [
   "lead", "contactado", "interesado", "oportunidad",
@@ -76,20 +73,21 @@ type Step = "upload" | "preview" | "map" | "validate" | "deduplicate" | "process
 
 /**
  * Asistente de importación de archivos (CSV o Excel): subir, revisar, mapear,
- * validar, detectar duplicados y cargar. Sirve a contactos y a empresas; lo que
- * cambia entre ambos es el destino de los datos, los campos y los textos.
+ * validar, detectar duplicados y cargar.
  */
-export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
-  const isCompanies = entity === "companies";
-  const noun = isCompanies ? "empresas" : "contactos";
-  // Concordancia: «1 contacto nuevo», «3 empresas nuevas».
-  const countNoun = (n: number) => `${n.toLocaleString("es-CO")} ${n === 1 ? (isCompanies ? "empresa" : "contacto") : noun}`;
-  const nuevo = (n: number) => (isCompanies ? (n === 1 ? "nueva" : "nuevas") : n === 1 ? "nuevo" : "nuevos");
+export function Import() {
+  const entity: ImportEntity = "contacts";
+  const noun = "contactos";
+  // Concordancia: «1 contacto nuevo», «3 contactos nuevos».
+  const countNoun = (n: number) => `${n.toLocaleString("es-CO")} ${n === 1 ? "contacto" : noun}`;
+  const nuevo = (n: number) => (n === 1 ? "nuevo" : "nuevos");
   const [step, setStep] = useState<Step>("upload");
   const [targetFields, setTargetFields] = useState<TargetField[]>([]);
   const [parseResult, setParseResult] = useState<ParseResult | null>(null);
   const [mapping, setMapping] = useState<MappingConfig>({});
+  // Teléfono y email se revisan siempre; aquí van solo los campos extra (documento, WhatsApp ID).
   const [matchFields, setMatchFields] = useState<string[]>([]);
+  const effectiveMatchFields = ["phone", "email", ...matchFields.filter((f) => f !== "phone" && f !== "email")];
   const [deduplicateStrategy, setDeduplicateStrategy] = useState<DeduplicateStrategy>("merge_non_empty");
   const [overwriteFields, setOverwriteFields] = useState<string[]>([]);
   const [initialTransforms, setInitialTransforms] = useState<Record<string, any>>({});
@@ -106,9 +104,20 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
   const [defaultCountryCode, setDefaultCountryCode] = useState<string>(DEFAULT_CONTACT_COUNTRY_CODE);
   const [statusOptions, setStatusOptions] = useState<string[]>(FALLBACK_STATUSES);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // Filas que no se importaron (para la pantalla final y la descarga).
+  const [notImported, setNotImported] = useState<{ data: ImportError[]; total: number } | null>(null);
+  const [downloading, setDownloading] = useState(false);
+  useEffect(() => {
+    if (step !== "success" || !importJob?.id) return;
+    let alive = true;
+    getImportJobErrors(importJob.id, 1, 50, "not-imported").then((r) => alive && setNotImported(r)).catch(() => undefined);
+    return () => { alive = false; };
+  }, [step, importJob?.id]);
+  // Evita lanzar la importación dos veces (doble clic o dos eventos antes de que cambie el paso).
+  const executingRef = useRef(false);
 
   const { slug } = useParams();
-  const backPath = `/${slug}/${isCompanies ? "empresas" : "clients"}`;
+  const backPath = `/${slug}/${"clients"}`;
   const navigate = useNavigate();
   const { user } = useAuth();
   const currentTenant = user?.tenantRoles.find((tr) => tr.tenant.slug === slug);
@@ -117,10 +126,6 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
   useEffect(() => {
     async function loadFields() {
       try {
-        if (isCompanies) {
-          if (tenantId) setTargetFields(await companiesImportApi.targetFields(tenantId));
-          return;
-        }
         const systemFields = await getTargetFields();
         if (tenantId) {
           const customFields = await getCustomFields(tenantId);
@@ -150,7 +155,7 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
       }
     }
     loadFields();
-  }, [tenantId, isCompanies]);
+  }, [tenantId]);
 
   // Check for active import jobs on mount
   const [activeJob, setActiveJob] = useState<ImportJob | null>(null);
@@ -178,6 +183,7 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
         setActiveJob(job);
         setImportJob(job);
         setStep("processing");
+        if (pollRef.current) clearInterval(pollRef.current);
         pollRef.current = setInterval(async () => {
           try {
             const updated = await getImportJob(job.id);
@@ -206,6 +212,7 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
         setActiveJob(job);
         setImportJob(job);
         setStep("processing");
+        if (pollRef.current) clearInterval(pollRef.current);
         pollRef.current = setInterval(async () => {
           try {
             const updated = await getImportJob(job.id);
@@ -247,6 +254,7 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
         setImportJob(job);
         setStep("processing");
         // Poll for completion
+        if (pollRef.current) clearInterval(pollRef.current);
         pollRef.current = setInterval(async () => {
           try {
             const updated = await getImportJob(job.id);
@@ -293,7 +301,7 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
         const template = await getTemplateByStructure(tenantId, parseResult.headers, entity);
         if (!template) {
           // Primera vez con estas columnas: se propone un mapeo por el nombre de cada una.
-          const suggested = isCompanies ? suggestMapping(parseResult.headers, targetFields) : suggestContactMapping(parseResult.headers, targetFields);
+          const suggested = suggestContactMapping(parseResult.headers, targetFields);
           setPreloadSource("suggested");
           let loaded = 0;
           for (const [field, sources] of Object.entries(suggested)) {
@@ -331,9 +339,7 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
     setIsLoading(true);
     setError(null);
     try {
-      const result = isCompanies
-        ? await companiesImportApi.validatePreview(tenantId, { fileId: parseResult.fileId, mapping, transforms })
-        : await validatePreview({ fileId: parseResult.fileId, tenantId, mapping, transforms, defaultCountryCode: defaultCountryCode || undefined });
+      const result = await validatePreview({ fileId: parseResult.fileId, tenantId, mapping, transforms, defaultCountryCode: defaultCountryCode || undefined });
       setValidationResult(result);
       setStep("validate");
     } catch (err: any) {
@@ -350,17 +356,10 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
 
   const handleGoToDeduplicate = async () => {
     if (!parseResult || !tenantId) return;
-    if (matchFields.length === 0) {
-      // Skip dedup, go directly to import
-      await handleExecuteImport();
-      return;
-    }
     setIsLoading(true);
     setError(null);
     try {
-      const result = isCompanies
-        ? await companiesImportApi.deduplicatePreview(tenantId, { fileId: parseResult.fileId, mapping, transforms: currentTransforms, matchFields })
-        : await deduplicatePreview({ fileId: parseResult.fileId, tenantId, mapping, transforms: currentTransforms, matchFields, defaultCountryCode: defaultCountryCode || undefined });
+      const result = await deduplicatePreview({ fileId: parseResult.fileId, tenantId, mapping, transforms: currentTransforms, matchFields: effectiveMatchFields, defaultCountryCode: defaultCountryCode || undefined });
       setDeduplicateResult(result);
       setStep("deduplicate");
     } catch (err: unknown) {
@@ -372,7 +371,8 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
   };
 
   const handleExecuteImport = async () => {
-    if (!parseResult || !tenantId) return;
+    if (!parseResult || !tenantId || executingRef.current) return;
+    executingRef.current = true;
     setIsLoading(true);
     setError(null);
     setStep("processing");
@@ -381,19 +381,18 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
         fileId: parseResult.fileId,
         mapping,
         transforms: currentTransforms,
-        matchFields: matchFields.length > 0 ? matchFields : undefined,
-        deduplicateStrategy: matchFields.length > 0 ? deduplicateStrategy : undefined,
+        matchFields: effectiveMatchFields,
+        deduplicateStrategy,
         overwriteFields: deduplicateStrategy === 'overwrite_selected' ? overwriteFields : undefined,
         headers: parseResult.headers,
         templateName: "auto",
       };
-      const job = isCompanies
-        ? await companiesImportApi.execute(tenantId, params)
-        : await executeImport({ tenantId, ...params, defaultStatus, defaultCountryCode: defaultCountryCode || undefined });
+      const job = await executeImport({ tenantId, ...params, defaultStatus, defaultCountryCode: defaultCountryCode || undefined });
       setImportJob(job);
 
       // If async (still pending/processing), poll for status
       if (!['completed', 'completed_with_errors', 'failed'].includes(job.status)) {
+        if (pollRef.current) clearInterval(pollRef.current);
         pollRef.current = setInterval(async () => {
           try {
             const updated = await getImportJob(job.id);
@@ -408,10 +407,12 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
       } else {
         setStep("success");
       }
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Error al ejecutar la importación";
+    } catch (err: any) {
+      // 409: el servidor ya tiene una importación de este archivo; no se vuelve a intentar sola.
+      const message = err?.response?.data?.message || (err instanceof Error ? err.message : "Error al ejecutar la importación");
       setError(message);
       setStep("validate");
+      if (err?.response?.status !== 409) executingRef.current = false;
     } finally {
       setIsLoading(false);
     }
@@ -419,6 +420,8 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
 
   const handleReset = async () => {
     if (pollRef.current) clearInterval(pollRef.current);
+    pollRef.current = null;
+    executingRef.current = false;
     // Cancel active job in backend if one exists
     if (activeJob && !['completed', 'failed', 'cancelled'].includes(activeJob.status)) {
       try { await cancelImportJob(activeJob.id); } catch {}
@@ -450,49 +453,52 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      {/* Encabezado y pasos */}
-      <div className="shrink-0 px-1 pt-4 pb-5">
-        <button
-          type="button"
-          onClick={() => navigate(backPath)}
-          className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" /> {isCompanies ? "Volver a empresas" : "Volver a contactos"}
-        </button>
-        <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-foreground">{isCompanies ? "Importar empresas" : "Importar contactos"}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Sube un archivo, revisa los datos, asigna los campos, valida, revisa duplicados y carga.</p>
-        <ol className="mt-5 flex flex-wrap items-center gap-2" aria-label="Pasos de la importación">
-          {steps.map((s, idx) => {
-            const Icon = s.icon;
-            const isActive = s.key === step || (step === "processing" && s.key === "success");
-            const isPast = currentStepIdx > idx;
-            return (
-              <li key={s.key} className="flex items-center gap-2" aria-current={isActive ? "step" : undefined}>
-                <span
-                  className={cn(
-                    "flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3.5 text-sm font-semibold transition-all",
-                    isActive
-                      ? "bg-brand-600 text-white shadow-md shadow-brand-600/25"
-                      : isPast
-                        ? "bg-accent-50 text-accent-700 dark:bg-accent-500/15 dark:text-accent-300"
-                        : "border border-border bg-card text-muted-foreground",
-                  )}
-                >
+      {/* Encabezado y pasos (compacto para dejar alto al contenido) */}
+      <div className="shrink-0 px-1 pt-2 pb-3">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+          <div className="min-w-0">
+            <button
+              type="button"
+              onClick={() => navigate(backPath)}
+              className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" /> Volver a contactos
+            </button>
+            <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight text-foreground">Importar contactos</h1>
+          </div>
+          <ol className="flex flex-wrap items-center gap-1.5" aria-label="Pasos de la importación">
+            {steps.map((s, idx) => {
+              const Icon = s.icon;
+              const isActive = s.key === step || (step === "processing" && s.key === "success");
+              const isPast = currentStepIdx > idx;
+              return (
+                <li key={s.key} className="flex items-center gap-1.5" aria-current={isActive ? "step" : undefined} title={s.label}>
                   <span
                     className={cn(
-                      "flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold",
-                      isActive ? "bg-white/20" : isPast ? "bg-accent-400 text-brand-900" : "bg-muted",
+                      "flex items-center gap-1.5 rounded-full py-1 pl-1 text-xs font-semibold transition-all",
+                      isActive
+                        ? "bg-brand-600 pr-3 text-white shadow-md shadow-brand-600/25"
+                        : isPast
+                          ? "bg-accent-50 pr-1 text-accent-700 lg:pr-3 dark:bg-accent-500/15 dark:text-accent-300"
+                          : "border border-border bg-card pr-1 text-muted-foreground lg:pr-3",
                     )}
                   >
-                    {isPast ? <Check className="h-3.5 w-3.5" /> : <Icon className="h-3.5 w-3.5" />}
+                    <span
+                      className={cn(
+                        "flex h-5 w-5 items-center justify-center rounded-full",
+                        isActive ? "bg-white/20" : isPast ? "bg-accent-400 text-brand-900" : "bg-muted",
+                      )}
+                    >
+                      {isPast ? <Check className="h-3 w-3" /> : <Icon className="h-3 w-3" />}
+                    </span>
+                    <span className={cn(!isActive && "hidden lg:inline")}>{s.label}</span>
                   </span>
-                  {s.label}
-                </span>
-                {idx < steps.length - 1 && <span className={cn("h-0.5 w-6 rounded-full", isPast ? "bg-accent-400" : "bg-border")} />}
-              </li>
-            );
-          })}
-        </ol>
+                  {idx < steps.length - 1 && <span className={cn("h-0.5 w-3 rounded-full", isPast ? "bg-accent-400" : "bg-border")} />}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       </div>
       {/* Light section - content */}
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.1 }} className="flex-1 min-h-0 flex flex-col pb-4 overflow-hidden">
@@ -514,7 +520,7 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
           {step === "upload" && (
             <div className="flex min-h-0 flex-1 flex-col overflow-auto">
               <StepIntro step={1} total={6} icon={Upload} title="Sube tu archivo">
-                Usa un archivo de Excel (.xlsx, .xls) o CSV con {isCompanies ? "una empresa" : "un contacto"} por fila. Antes de guardar nada te mostraremos los datos para que los revises, así que puedes probar con tranquilidad.
+                Usa un archivo de Excel (.xlsx, .xls) o CSV con {"un contacto"} por fila. Antes de guardar nada te mostraremos los datos para que los revises, así que puedes probar con tranquilidad.
               </StepIntro>
               <div className="grid flex-1 gap-6 p-6 lg:grid-cols-[minmax(0,1fr)_380px]">
                 <div className="flex flex-col justify-center">
@@ -527,19 +533,12 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
                       <ListChecks className="h-4 w-4 text-accent-600" /> Cómo preparar el archivo
                     </h3>
                     <ol className="mt-3 space-y-2.5 text-sm text-muted-foreground">
-                      {(isCompanies
-                        ? [
-                            <>La <strong className="text-foreground">primera fila</strong> lleva los títulos de las columnas (Nombre, NIT, Ciudad...).</>,
-                            <>Una <strong className="text-foreground">empresa por fila</strong>. Para sucursales, escribe el nombre de la empresa matriz en la columna «Matriz».</>,
-                            <>Incluye el <strong className="text-foreground">NIT o documento</strong> si lo tienes: es la forma más segura de no crear empresas repetidas.</>,
-                          ]
-                        : [
+                      {[
                             <>La <strong className="text-foreground">primera fila</strong> lleva los títulos de las columnas: Nombre, Teléfono, Email...</>,
                             <>Un <strong className="text-foreground">contacto por fila</strong>, y cada uno con al menos un <strong className="text-foreground">teléfono o un email</strong>.</>,
-                            <>Escribe los teléfonos con su <strong className="text-foreground">indicativo</strong> (+57 300 123 4567) o elígelo para todos en el paso 3.</>,
+                            <>El <strong className="text-foreground">indicativo</strong> se guarda aparte del número y es obligatorio: ponlo en su propia columna (+57) o elige el país para todos en el paso 3.</>,
                             <>Las <strong className="text-foreground">etiquetas</strong> van en una sola columna, separadas por punto y coma (vip;festival).</>,
-                          ]
-                      ).map((t, i) => (
+                          ].map((t, i) => (
                         <li key={i} className="flex gap-2.5">
                           <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent-50 text-[11px] font-bold text-accent-700 dark:bg-accent-500/15 dark:text-accent-300">{i + 1}</span>
                           <span>{t}</span>
@@ -548,7 +547,7 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
                     </ol>
                     <button
                       type="button"
-                      onClick={() => (isCompanies ? downloadCsv(TEMPLATE_CSV, "plantilla-empresas.csv") : downloadCsv(CONTACT_TEMPLATE_CSV, "plantilla-contactos.csv"))}
+                      onClick={() => downloadCsv(CONTACT_TEMPLATE_CSV, "plantilla-contactos.csv")}
                       className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full border border-border bg-card px-4 py-2.5 text-sm font-semibold text-foreground shadow-sm transition hover:border-brand-300 hover:bg-muted"
                     >
                       <Download className="h-4 w-4" /> Descargar plantilla de ejemplo
@@ -561,13 +560,10 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
                     <div className="mt-3 overflow-hidden rounded-xl border border-border bg-card text-[11px]">
                       <table className="w-full">
                         <thead className="bg-muted text-muted-foreground">
-                          <tr>{(isCompanies ? ["Nombre", "NIT", "Ciudad"] : ["Nombre", "Teléfono", "Email"]).map((h) => <th key={h} className="px-2.5 py-1.5 text-left font-bold">{h}</th>)}</tr>
+                          <tr>{["Nombre", "Indicativo", "Teléfono"].map((h) => <th key={h} className="px-2.5 py-1.5 text-left font-bold">{h}</th>)}</tr>
                         </thead>
                         <tbody className="text-foreground">
-                          {(isCompanies
-                            ? [["La 14", "900123456", "Cali"], ["Éxito Norte", "890900608", "Medellín"]]
-                            : [["Laura", "+57 300 123 4567", "laura@gmail.com"], ["Carlos", "+52 55 1234 5678", ""]]
-                          ).map((r, i) => (
+                          {[["Laura", "+57", "300 123 4567"], ["Carlos", "+52", "55 1234 5678"]].map((r, i) => (
                             <tr key={i} className="border-t border-border">{r.map((c, j) => <td key={j} className="px-2.5 py-1.5">{c || <span className="text-muted-foreground/50">vacío</span>}</td>)}</tr>
                           ))}
                         </tbody>
@@ -625,6 +621,10 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
           {/* Step: Map */}
           {step === "map" && parseResult && (() => {
             const unmapped = unmappedHeaders(parseResult.headers, mapping);
+            const phoneMapped = (mapping.phone?.length ?? 0) > 0;
+            const countryColumns = mapping.countryCode ?? [];
+            const countryLabel = targetFields.find((f) => f.field === "countryCode")?.label ?? "Indicativo del país";
+            const shownUnmapped = unmapped.slice(0, 4).map((h) => `«${h}»`).join(", ") + (unmapped.length > 4 ? ` y ${unmapped.length - 4} más` : "");
             return (
             <div className="flex-1 min-h-0 flex flex-col overflow-auto">
               <StepIntro
@@ -632,76 +632,70 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
                 total={6}
                 icon={GitCompareArrows}
                 title="Indica qué contiene cada columna"
+                tipsOpenByDefault={false}
                 tips={[
-                  "Arrastra una columna de la izquierda y suéltala sobre el campo donde debe guardarse. Para quitarla, toca la ✕.",
-                  isCompanies
-                    ? "Los campos con * son obligatorios. El nombre de la empresa es imprescindible."
-                    : "Los campos con * son obligatorios. Cada contacto necesita al menos un teléfono o un email.",
+                  "Para quitar una columna de un campo, toca la ✕ que tiene al lado.",
+                  "Los campos con * son obligatorios. Cada contacto necesita al menos un teléfono o un email.",
                   "El botón del rayo, junto a cada campo, transforma el valor antes de guardarlo: unir nombre y apellido, separar textos, cambiar mayúsculas...",
                 ]}
               >
-                Tus columnas pueden llamarse como quieras. Aquí decides en qué campo de Metri.chat se guarda cada una. Las columnas que no asignes no se importan.
+                Arrastra cada columna de tu archivo (izquierda) al campo de Metri.chat donde debe guardarse (derecha). Las columnas que no asignes no se importan.
               </StepIntro>
               {(preloadedFields > 0 || unmapped.length > 0) && (
-                <div className="shrink-0 space-y-2 px-6 pt-4">
+                <div className="flex shrink-0 flex-wrap gap-2 px-5 pt-3 text-xs">
                   {preloadedFields > 0 && (
-                    <Callout
-                      tone="success"
-                      icon={Sparkles}
-                      title={
-                        preloadSource === "template"
-                          ? `Usamos lo que asignaste la última vez con estas mismas columnas (${preloadedFields} ${preloadedFields === 1 ? "campo" : "campos"}).`
-                          : `Sugerimos ${preloadedFields} ${preloadedFields === 1 ? "campo" : "campos"} por el nombre de tus columnas.`
-                      }
-                    >
-                      Revísalos antes de seguir: puedes quitar cualquiera con la ✕ y arrastrar otra columna.
-                    </Callout>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1.5 font-medium text-green-800 dark:bg-green-500/10 dark:text-green-300">
+                      <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                      {preloadSource === "template"
+                        ? `Usamos lo que asignaste la última vez con estas columnas (${preloadedFields} ${preloadedFields === 1 ? "campo" : "campos"}). Revísalo antes de seguir.`
+                        : `Sugerimos ${preloadedFields} ${preloadedFields === 1 ? "campo" : "campos"} por el nombre de tus columnas. Revísalos antes de seguir.`}
+                    </span>
                   )}
                   {unmapped.length > 0 && (
-                    <Callout tone="info" icon={Info} title={unmapped.length === 1 ? "1 columna no se importará" : `${unmapped.length} columnas no se importarán`}>
-                      {unmapped.map((h) => `«${h}»`).join(", ")}. Si alguna te sirve, arrástrala a un campo.
-                    </Callout>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-3 py-1.5 font-medium text-sky-800 dark:bg-sky-500/10 dark:text-sky-300" title={unmapped.join(", ")}>
+                      <Info className="h-3.5 w-3.5 shrink-0" />
+                      {shownUnmapped} no {unmapped.length === 1 ? "se importará" : "se importarán"}. Arrástrala{unmapped.length === 1 ? "" : "s"} a un campo si te sirve{unmapped.length === 1 ? "" : "n"}.
+                    </span>
                   )}
                 </div>
               )}
-              {!isCompanies && (
-                <div className="grid shrink-0 gap-3 px-6 pt-4 lg:grid-cols-2">
-                  <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3">
+              {(
+                <div className="grid shrink-0 gap-2 px-5 pt-3 lg:grid-cols-2">
+                  <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-3.5 py-2">
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-bold text-foreground">Estado de los contactos nuevos</p>
-                      <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                        La etapa en la que quedan los contactos que se creen, por ejemplo «lead» si todavía no te han comprado.
-                        Si asignas una columna al campo Estado, se usa la de tu archivo.
-                      </p>
+                      <p className="text-xs leading-snug text-muted-foreground">Se usa si no asignas una columna al campo Estado.</p>
                     </div>
                     <DropdownSelect
-                      className="w-48"
+                      className="w-40 shrink-0"
                       value={defaultStatus}
                       onChange={setDefaultStatus}
                       options={statusOptions.map((s) => ({ value: s, label: s }))}
                     />
                   </div>
-                  <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-bold text-foreground">Indicativo para teléfonos que no lo traen</p>
-                      <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                        Si tus teléfonos vienen sin + (300 123 4567), les ponemos este indicativo. Los que ya empiezan con + quedan igual.
-                        Con «Ninguno», las filas con teléfono sin indicativo no se importan.
-                      </p>
+                  {phoneMapped && (
+                    <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-3.5 py-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-bold text-foreground">
+                          {countryLabel} <span className="text-red-500">*</span>
+                        </p>
+                        <p className="text-xs leading-snug text-muted-foreground">
+                          {countryColumns.length > 0
+                            ? `Se toma de tu columna «${countryColumns.join(", ")}». Este país solo se usa donde venga vacía.`
+                            : `Obligatorio y aparte del número. Se pone a los teléfonos que no traigan uno (los que empiezan con + conservan el suyo).`}
+                        </p>
+                      </div>
+                      <DropdownSelect
+                        className="w-52 shrink-0"
+                        value={defaultCountryCode}
+                        onChange={setDefaultCountryCode}
+                        options={CONTACT_COUNTRY_CODES.map((c) => ({ value: c.code, label: `${c.name} (${c.code})` }))}
+                      />
                     </div>
-                    <DropdownSelect
-                      className="w-60"
-                      value={defaultCountryCode}
-                      onChange={setDefaultCountryCode}
-                      options={[
-                        { value: "", label: "Ninguno (exigirlo en cada fila)" },
-                        ...CONTACT_COUNTRY_CODES.map((c) => ({ value: c.code, label: `${c.name} (${c.code})` })),
-                      ]}
-                    />
-                  </div>
+                  )}
                 </div>
               )}
-              <div className="flex min-h-[600px] flex-1 flex-col">
+              <div className="flex min-h-[420px] flex-1 flex-col">
                 <FieldMapper
                   targetFields={targetFields}
                   sourceHeaders={parseResult.headers}
@@ -723,9 +717,9 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
             const isSample = sample < validationResult.totalRows;
             const warnings = validationResult.warnings ?? [];
             const fieldLabel = (key: string) => targetFields.find((f) => f.field === key)?.label ?? key;
-            const recommendedMatch = isCompanies ? ["documentNumber"] : ["email", "phone", "documentNumber", "whatsappId"];
+            const recommendedMatch = ["email", "phone", "documentNumber", "whatsappId"];
             const matchOptions = targetFields.filter(
-              (f) => (mapping[f.field]?.length ?? 0) > 0 && (!isCompanies || COMPANY_MATCH_FIELDS.includes(f.field)),
+              (f) => (mapping[f.field]?.length ?? 0) > 0 && recommendedMatch.includes(f.field),
             );
             const chip = (active: boolean) =>
               cn(
@@ -847,33 +841,40 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
                   {/* Cómo reconocer registros que ya existen */}
                   <section className="rounded-3xl border border-border bg-card p-5 shadow-sm">
                     <h3 className="flex items-center gap-2 text-base font-extrabold tracking-tight text-foreground">
-                      <Users className="h-4 w-4 text-accent-600" /> {isCompanies ? "¿Cómo reconocemos las empresas que ya tienes?" : "¿Cómo reconocemos los contactos que ya tienes?"}
+                      <Users className="h-4 w-4 text-accent-600" /> {"¿Cómo reconocemos los contactos que ya tienes?"}
                     </h3>
                     <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-                      {isCompanies
-                        ? "Si una fila tiene el mismo valor que una empresa que ya existe en el campo que elijas, no se crea otra igual. Te recomendamos el NIT o documento: es único para cada empresa."
-                        : "Si una fila tiene el mismo valor que un contacto que ya existe en el campo que elijas, no se crea otro igual. Te recomendamos el email, el teléfono o el documento: son únicos para cada persona. Evita el nombre, porque dos personas pueden llamarse igual."}
+                      {"Si una fila tiene el mismo teléfono, email o documento que un contacto que ya tienes, no se crea otro: se actualiza el existente según lo que elijas abajo."}
                     </p>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      <button type="button" onClick={() => setMatchFields([])} className={chip(matchFields.length === 0)}>
-                        No revisar duplicados
-                      </button>
-                      {matchOptions.map((f) => (
-                        <button key={f.field} type="button" onClick={() => setMatchFields([f.field])} className={chip(matchFields[0] === f.field)}>
-                          {f.label}
-                          {recommendedMatch.includes(f.field) && <Star className={cn("h-3.5 w-3.5", matchFields[0] === f.field ? "fill-white" : "fill-accent-400 text-accent-500")} />}
-                        </button>
+                    <div className="mt-4 flex flex-wrap items-center gap-2">
+                      {["Teléfono", "Email"].map((label) => (
+                        <span key={label} className={cn(chip(true), "cursor-default")} title="Siempre se revisa">
+                          <Check className="h-3.5 w-3.5" /> {label}
+                        </span>
                       ))}
+                      {matchOptions
+                        .filter((f) => f.field !== "phone" && f.field !== "email")
+                        .map((f) => {
+                          const on = matchFields.includes(f.field);
+                          return (
+                            <button
+                              key={f.field}
+                              type="button"
+                              onClick={() => setMatchFields(on ? matchFields.filter((x) => x !== f.field) : [...matchFields, f.field])}
+                              className={chip(on)}
+                            >
+                              {on && <Check className="h-3.5 w-3.5" />} {f.label}
+                            </button>
+                          );
+                        })}
                     </div>
                     <p className="mt-2 text-xs text-muted-foreground">
-                      {matchFields.length === 0
-                        ? `Con «No revisar duplicados» todas las filas se crean como ${noun} ${nuevo(2)}, aunque ya existan.`
-                        : <>Solo aparecen los campos que asignaste. <Star className="inline h-3 w-3 fill-accent-400 text-accent-500" /> recomendado.</>}
+                      Teléfono y email se revisan siempre: nunca habrá dos contactos con el mismo teléfono o el mismo email. Las filas que choquen no se importan y al final podrás descargarlas.
                     </p>
 
-                    {matchFields.length > 0 && (
+                    {(
                       <div className="mt-5 border-t border-border pt-5">
-                        <p className="text-sm font-bold text-foreground">{isCompanies ? "Si una empresa ya existe, ¿qué hacemos?" : "Si un contacto ya existe, ¿qué hacemos?"}</p>
+                        <p className="text-sm font-bold text-foreground">{"Si un contacto ya existe, ¿qué hacemos?"}</p>
                         <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                           {STRATEGIES.map((opt) => {
                             const active = deduplicateStrategy === opt.value;
@@ -906,7 +907,7 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
                             <p className="text-xs text-muted-foreground">Los demás campos de los registros que ya existen no se tocan.</p>
                             <div className="mt-3 flex flex-wrap gap-2">
                               {targetFields
-                                .filter((f) => mapping[f.field]?.length > 0 && !matchFields.includes(f.field))
+                                .filter((f) => mapping[f.field]?.length > 0 && !effectiveMatchFields.includes(f.field))
                                 .map((f) => {
                                   const isSelected = overwriteFields.includes(f.field);
                                   return (
@@ -942,16 +943,16 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
                 </Button>
                 <div className="flex items-center gap-3">
                   <p className="hidden text-xs text-muted-foreground sm:block">
-                    {matchFields.length > 0 ? "Primero verás cuántos ya existen; todavía no se guarda nada." : "Se importará ahora, sin revisar duplicados."}
+                    Primero verás cuántos ya existen y cuáles no se importarán; todavía no se guarda nada.
                   </p>
                   <Button
                     onClick={handleGoToDeduplicate}
-                    disabled={isLoading || (matchFields.length > 0 && deduplicateStrategy === "overwrite_selected" && overwriteFields.length === 0)}
+                    disabled={isLoading || (deduplicateStrategy === "overwrite_selected" && overwriteFields.length === 0)}
                     size="lg"
                     className="gap-2 rounded-full bg-accent-400 px-6 font-bold text-brand-900 shadow-md shadow-accent-500/25 hover:bg-accent-300"
                   >
                     {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-                    {matchFields.length > 0 ? "Buscar duplicados" : "Importar ahora"}
+                    Buscar duplicados
                     <ArrowRight className="h-4 w-4" />
                   </Button>
                 </div>
@@ -975,23 +976,24 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
             const strategyLabel = STRATEGIES.find((s) => s.value === deduplicateStrategy)?.label;
             // Esta cuenta incluye las filas con errores, que al importar se saltan.
             const upTo = (validationResult?.invalid ?? 0) > 0;
+            const rejectedCount = deduplicateResult.rejectedCount ?? 0;
             return (
             <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
               <div className="flex-1 min-h-0 overflow-auto">
                 <StepIntro step={5} total={6} icon={Copy} title="Esto es lo que va a pasar">
                   {deduplicateResult.isEstimate
-                    ? <>Comparamos {deduplicateResult.totalSample} filas de tu archivo (del inicio, la mitad y el final) con tus {noun} por <strong className="text-foreground">{matchFields.map(fieldLabel).join(", ")}</strong>. Por eso los números son aproximados: la revisión exacta se hace al importar.</>
-                    : <>Comparamos tu archivo con tus {noun} por <strong className="text-foreground">{matchFields.map(fieldLabel).join(", ")}</strong>. Todavía no se ha guardado nada.</>}
+                    ? <>Comparamos {deduplicateResult.totalSample} filas de tu archivo (del inicio, la mitad y el final) con tus {noun} por <strong className="text-foreground">{effectiveMatchFields.map(fieldLabel).join(", ")}</strong>. Por eso los números son aproximados: la revisión exacta se hace al importar.</>
+                    : <>Comparamos tu archivo con tus {noun} por <strong className="text-foreground">{effectiveMatchFields.map(fieldLabel).join(", ")}</strong>. Todavía no se ha guardado nada.</>}
                 </StepIntro>
                 <div className="space-y-6 p-6">
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                     <div className="rounded-3xl border border-border bg-card p-5 text-center shadow-sm">
                       <p className="text-3xl font-extrabold tracking-tight text-foreground">{deduplicateResult.totalRows.toLocaleString("es-CO")}</p>
                       <p className="mt-1 text-xs font-semibold text-foreground">Filas en tu archivo</p>
                     </div>
                     <div className="rounded-3xl border border-green-200 bg-green-50 p-5 text-center dark:border-green-500/25 dark:bg-green-500/10">
                       <p className="text-3xl font-extrabold tracking-tight text-green-600 dark:text-green-400">{deduplicateResult.isEstimate ? "~" : ""}{deduplicateResult.new.toLocaleString("es-CO")}</p>
-                      <p className="mt-1 text-xs font-semibold text-green-800 dark:text-green-300">{isCompanies ? "Empresas nuevas" : "Contactos nuevos"}</p>
+                      <p className="mt-1 text-xs font-semibold text-green-800 dark:text-green-300">{"Contactos nuevos"}</p>
                       <p className="text-[11px] text-green-700/80 dark:text-green-300/80">{upTo ? "Como máximo: las filas con errores no se crean" : "Se crearán"}</p>
                     </div>
                     <div className="rounded-3xl border border-amber-200 bg-amber-50 p-5 text-center dark:border-amber-500/25 dark:bg-amber-500/10">
@@ -999,17 +1001,54 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
                       <p className="mt-1 text-xs font-semibold text-amber-800 dark:text-amber-300">Ya existen</p>
                       <p className="text-[11px] text-amber-700/80 dark:text-amber-300/80">{strategyLabel}</p>
                     </div>
+                    <div className="rounded-3xl border border-red-200 bg-red-50 p-5 text-center dark:border-red-500/25 dark:bg-red-500/10">
+                      <p className="text-3xl font-extrabold tracking-tight text-red-600 dark:text-red-400">{deduplicateResult.isEstimate ? "~" : ""}{rejectedCount.toLocaleString("es-CO")}</p>
+                      <p className="mt-1 text-xs font-semibold text-red-800 dark:text-red-300">No se importarán</p>
+                      <p className="text-[11px] text-red-700/80 dark:text-red-300/80">Repetidas o en conflicto</p>
+                    </div>
                   </div>
 
                   <Callout tone="info" icon={ListChecks} title="En resumen">
                     {deduplicateResult.new > 0
                       ? <>Se {deduplicateResult.new === 1 && !approx && !upTo ? "creará" : "crearán"} {upTo ? "hasta " : approx}{countNoun(deduplicateResult.new)} {nuevo(deduplicateResult.new)}.</>
-                      : <>No se creará {isCompanies ? "ninguna empresa nueva" : "ningún contacto nuevo"}.</>}{" "}
+                      : <>No se creará {"ningún contacto nuevo"}.</>}{" "}
                     {deduplicateResult.duplicatesCount === 0
-                      ? <>No encontramos {isCompanies ? "ninguna" : "ninguno"} que ya tengas{deduplicateResult.isEstimate ? " en las filas que revisamos" : ""}.</>
+                      ? <>No encontramos {"ninguno"} que ya tengas{deduplicateResult.isEstimate ? " en las filas que revisamos" : ""}.</>
                       : <>{approx ? "Unos " : ""}{deduplicateResult.duplicatesCount.toLocaleString("es-CO")} {dupNoun}: {effect}.</>}
-                    {" "}Las filas con errores se saltan.
+                    {rejectedCount > 0 && <>{" "}{approx ? "Unas " : ""}{rejectedCount.toLocaleString("es-CO")} {rejectedCount === 1 ? "fila no se importará porque repetiría" : "filas no se importarán porque repetirían"} un teléfono o email.</>}
+                    {" "}Las filas con errores se saltan. Al terminar podrás descargar la lista de lo que no se importó.
                   </Callout>
+
+                  {(deduplicateResult.rejected?.length ?? 0) > 0 && (
+                    <section>
+                      <h3 className="flex items-center gap-2 text-base font-extrabold tracking-tight text-foreground">
+                        <XCircle className="h-4 w-4 text-red-500" /> Filas que no se importarán
+                      </h3>
+                      <p className="mt-0.5 text-xs text-muted-foreground">Nunca se crean dos contactos con el mismo teléfono o email. Estas filas chocan con otra fila o con un contacto que ya tienes.</p>
+                      <div className="mt-3 overflow-x-auto rounded-2xl border border-red-100 dark:border-red-500/25">
+                        <table className="w-full text-xs">
+                          <thead className="bg-red-50 dark:bg-red-500/10">
+                            <tr>{["Fila", "Motivo", "Valor", "Contacto existente"].map((h) => <th key={h} className="px-3 py-2 text-left font-bold text-muted-foreground">{h}</th>)}</tr>
+                          </thead>
+                          <tbody>
+                            {deduplicateResult.rejected!.map((r, idx) => (
+                              <tr key={idx} className="border-t border-red-50 align-top dark:border-red-500/15">
+                                <td className="px-3 py-2 font-mono text-muted-foreground">{r.rowNumber}</td>
+                                <td className="px-3 py-2 text-foreground">{r.reason}</td>
+                                <td className="px-3 py-2 font-mono text-muted-foreground">{r.value || "—"}</td>
+                                <td className="px-3 py-2">
+                                  {r.existing ? <a href={`/${slug}/clients/${r.existing.id}`} target="_blank" rel="noreferrer" className="font-semibold text-brand-600 hover:underline dark:text-brand-300">{r.existing.name}</a> : "—"}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      {rejectedCount > deduplicateResult.rejected!.length && (
+                        <p className="mt-2 text-center text-xs text-muted-foreground">Mostramos {deduplicateResult.rejected!.length} de {approx}{rejectedCount.toLocaleString("es-CO")}. La lista completa queda para descargar al terminar.</p>
+                      )}
+                    </section>
+                  )}
 
                   {deduplicateResult.duplicates.length > 0 && (
                     <section>
@@ -1029,31 +1068,19 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
                             <div className="grid grid-cols-2 gap-3 text-xs">
                               <div>
                                 <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">En tu archivo</p>
-                                {isCompanies ? (
-                                  <>
-                                    <p className="text-foreground">{String(dup.incoming.name || "—")}</p>
-                                    <p className="font-mono text-muted-foreground">{String(dup.incoming.documentNumber || dup.incoming.phone || dup.incoming.email || "—")}</p>
-                                  </>
-                                ) : (
-                                  <>
+                                                                  <>
                                     <p className="text-foreground">{String(dup.incoming.firstName || "")} {String(dup.incoming.lastName || "")}</p>
                                     <p className="font-mono text-muted-foreground">{String((dup.incoming.phone ? `${dup.incoming.countryCode || ""} ${dup.incoming.phone}`.trim() : "") || dup.incoming.email || "—")}</p>
                                   </>
-                                )}
+
                               </div>
                               <div>
                                 <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Ya en Metri.chat</p>
-                                {isCompanies ? (
-                                  <>
-                                    <p className="text-foreground">{dup.existing.name}{dup.existing.city ? ` · ${dup.existing.city}` : ""}</p>
-                                    <p className="font-mono text-muted-foreground">{dup.existing.documentNumber || dup.existing.phone || dup.existing.email || "—"}</p>
-                                  </>
-                                ) : (
-                                  <>
+                                                                  <>
                                     <p className="text-foreground">{dup.existing.firstName} {dup.existing.lastName}</p>
                                     <p className="font-mono text-muted-foreground">{(dup.existing.phone ? `${dup.existing.countryCode || ""} ${dup.existing.phone}`.trim() : "") || dup.existing.email || "—"}</p>
                                   </>
-                                )}
+
                               </div>
                             </div>
                           </div>
@@ -1142,8 +1169,8 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
               updated > 0 && `se ${updated === 1 ? "actualizó" : "actualizaron"} ${countNoun(updated)} que ya ${updated === 1 ? "existía" : "existían"}`,
             ].filter(Boolean) as string[];
             return (
-            <div className="flex flex-1 items-center justify-center overflow-auto p-6">
-              <div className="w-full max-w-xl text-center">
+            <div className="flex flex-1 items-start justify-center overflow-auto p-6 sm:items-center">
+              <div className="w-full max-w-2xl text-center">
                 {failed ? (
                   <>
                     <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400">
@@ -1182,14 +1209,50 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
                         <p className="mt-1 text-xs font-semibold text-muted-foreground">Sin importar</p>
                       </div>
                     </div>
-                    {skipped > 0 && (
-                      <p className="mt-3 text-left text-xs leading-relaxed text-muted-foreground">
-                        <strong className="text-foreground">Sin importar</strong> son filas que no se guardaron:
-                        {(importJob.errorRows ?? 0) > 0 && ` ${importJob.errorRows} con errores (por ejemplo, sin teléfono ni email o con un dato mal escrito)`}
-                        {(importJob.errorRows ?? 0) > 0 && (importJob.skippedRecords ?? 0) > 0 && " y"}
-                        {(importJob.skippedRecords ?? 0) > 0 && ` ${importJob.skippedRecords} que se omitieron, como los duplicados que elegiste no tocar`}
-                        . Si las necesitas, corrígelas en tu archivo y vuelve a importarlo: {isCompanies ? "las empresas" : "los contactos"} que ya entraron no se duplicarán si revisas duplicados.
-                      </p>
+                    {notImported && notImported.total > 0 && (
+                      <section className="mt-5 text-left">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h3 className="flex items-center gap-2 text-sm font-extrabold tracking-tight text-foreground">
+                            <XCircle className="h-4 w-4 text-red-500" /> Lo que no se importó
+                          </h3>
+                          <Button
+                            onClick={async () => {
+                              setDownloading(true);
+                              try { await downloadNotImportedCsv(importJob.id); } finally { setDownloading(false); }
+                            }}
+                            disabled={downloading}
+                            variant="outline"
+                            size="sm"
+                            className="gap-2 rounded-full font-semibold"
+                          >
+                            {downloading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} Descargar lista (CSV)
+                          </Button>
+                        </div>
+                        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                          Nunca se crean dos contactos con el mismo teléfono o email: estas filas chocaban con otra fila del archivo o con un contacto que ya tienes, o tenían errores. La descarga trae el motivo, el contacto con el que chocan y los datos originales de cada fila.
+                        </p>
+                        <div className="mt-3 max-h-64 overflow-auto rounded-2xl border border-border">
+                          <table className="w-full text-xs">
+                            <thead className="sticky top-0 bg-muted">
+                              <tr>{["Fila", "Motivo", "Contacto existente"].map((h) => <th key={h} className="px-3 py-2 text-left font-bold text-muted-foreground">{h}</th>)}</tr>
+                            </thead>
+                            <tbody>
+                              {notImported.data.map((r) => (
+                                <tr key={r.id} className="border-t border-border align-top">
+                                  <td className="px-3 py-2 font-mono text-muted-foreground">{r.rowNumber}</td>
+                                  <td className="px-3 py-2 text-foreground">{r.message}{r.originalValue && <span className="ml-1 font-mono text-muted-foreground">({r.originalValue})</span>}</td>
+                                  <td className="px-3 py-2">
+                                    {r.recordId ? <a href={`/${slug}/clients/${r.recordId}`} target="_blank" rel="noreferrer" className="font-semibold text-brand-600 hover:underline dark:text-brand-300">{r.suggestedValue || "Ver contacto"}</a> : "—"}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                        {notImported.total > notImported.data.length && (
+                          <p className="mt-2 text-center text-xs text-muted-foreground">Mostramos {notImported.data.length} de {notImported.total.toLocaleString("es-CO")}. Descarga la lista para verlas todas.</p>
+                        )}
+                      </section>
                     )}
                   </>
                 )}
@@ -1204,13 +1267,13 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
                   <Button onClick={handleReset} variant="outline" size="lg" className="gap-2 rounded-full px-6 font-semibold">
                     <Upload className="h-4 w-4" /> {failed ? "Intentar de nuevo" : "Importar otro archivo"}
                   </Button>
-                  {!failed && !isCompanies && (
+                  {!failed && (
                     <Button onClick={() => navigate(`/${slug}/comunicaciones/campanas`)} variant="outline" size="lg" className="rounded-full px-6 font-semibold">
                       Enviarles una campaña
                     </Button>
                   )}
                   <Button onClick={() => navigate(backPath)} size="lg" className="gap-2 rounded-full bg-accent-400 px-6 font-bold text-brand-900 shadow-md shadow-accent-500/25 hover:bg-accent-300">
-                    {isCompanies ? "Ver empresas" : "Ver contactos"} <ArrowRight className="h-4 w-4" />
+                    {"Ver contactos"} <ArrowRight className="h-4 w-4" />
                   </Button>
                 </div>
               </div>

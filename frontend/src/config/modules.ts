@@ -30,12 +30,6 @@ export const TENANT_MODULES: ModuleDef[] = [
     path: "clients",
   },
   {
-    key: "companies",
-    label: "Empresas",
-    description: "Empresas y establecimientos, con sucursales y contactos vinculados",
-    path: "empresas",
-  },
-  {
     key: "automatizaciones",
     label: "Automatizaciones",
     description: "Canvas de flujos automatizados con disparadores e integraciones",

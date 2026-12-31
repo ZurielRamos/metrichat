@@ -12,6 +12,7 @@ import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, Index } from 
 @Index(['tenantId', 'createdAt'])
 @Index(['tenantId', 'scopeId', 'createdAt'])
 @Index(['tenantId', 'targetType', 'targetId'])
+@Index(['tenantId', 'viaPlatform', 'createdAt'])
 export class TenantAuditLog {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -29,6 +30,24 @@ export class TenantAuditLog {
   /** Etiqueta legible del actor (p. ej. email) para mostrar sin joins. */
   @Column({ name: 'actor_label', type: 'varchar', length: 255, nullable: true })
   actorLabel: string | null;
+
+  /** Rol con el que actuó: rol del tenant (`support`, `admin`...) o de plataforma (`platform_owner`). */
+  @Column({ name: 'actor_role', type: 'varchar', length: 30, nullable: true })
+  actorRole: string | null;
+
+  /** true si la acción la hizo personal de la plataforma (soporte u owner), no una persona de la cuenta. */
+  @Column({ name: 'via_platform', type: 'boolean', default: false })
+  viaPlatform: boolean;
+
+  @Column({ type: 'varchar', length: 64, nullable: true })
+  ip: string | null;
+
+  @Column({ name: 'user_agent', type: 'varchar', length: 255, nullable: true })
+  userAgent: string | null;
+
+  /** Identificador de la petición (cabecera x-request-id si llega) para correlacionar con otros registros. */
+  @Column({ name: 'request_id', type: 'varchar', length: 64, nullable: true })
+  requestId: string | null;
 
   /** p. ej. reclutamiento.profile.activate */
   @Column({ type: 'varchar', length: 100 })

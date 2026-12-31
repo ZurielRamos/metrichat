@@ -7,7 +7,6 @@ import { getClient, getConversationsByRecord, getNotes, deleteNote, getActivitie
 import type { ClientRecord, ConversationRecord, NoteRecord, ActivityRecord, ContactEventRecord, CustomField, FlowSubmissionRecord } from "@/services/api";
 import { FlowSubmissionModal } from "@/components/flow-builder/FlowSubmissionModal";
 import { ContactOriginCard } from "@/components/ContactOriginCard";
-import { ContactCompanies } from "@/pages/empresas/ContactCompanies";
 import { ATTRIBUTION_FIELD_KEYS, ATTRIBUTION_GROUP, isUuid } from "@/lib/attribution-fields";
 import { useAuth } from "@/context/AuthContext";
 import { AddNoteModal } from "./AddNoteModal";
@@ -619,7 +618,6 @@ export function ClientDetail() {
                 </Card>
 
                 <ContactOriginCard client={client} tenantId={tenantId} />
-                {slug && id && <ContactCompanies slug={slug} tenantId={tenantId} recordId={id} />}
 
                 <Card title="Respuestas de Flows" icon={Workflow}>
                   {flowSubsLoading ? (

@@ -40,6 +40,7 @@ suite('Planes pagados (PostgreSQL real)', () => {
   let mp: Record<string, any>;
   let renewals: AutoRenewalService;
   let rate = RATE;
+  let paymentsBus: { paymentObserved: jest.Mock };
 
   beforeAll(async () => {
     db = await openTestDb();
@@ -72,11 +73,13 @@ suite('Planes pagados (PostgreSQL real)', () => {
       getAuthorizedPayment: jest.fn(),
     };
     rate = RATE;
+    paymentsBus = { paymentObserved: jest.fn() };
     const settings = new SettingsService(ds.getRepository(PlatformSetting));
     svc = new SubscriptionsService(
       ds.getRepository(SubscriptionPlan), ds.getRepository(TenantSubscription), ds.getRepository(Tenant),
       settings, { usdToCop: async () => rate } as any, mp as any, billing, trial, config,
       { applyPayment: jest.fn(), cancelStale: jest.fn(), history: jest.fn(async () => []) } as any,
+      paymentsBus as any,
     );
     await billing.onModuleInit();
     await svc.onModuleInit();
@@ -139,6 +142,12 @@ suite('Planes pagados (PostgreSQL real)', () => {
     expect((await tenantRow(t.id)).planStatus).toBe('trial');
     mp.getPayment.mockResolvedValue({ id: '999', status: 'approved', statusDetail: 'accredited', externalReference: out.subscriptionId, amount: 100000, currency: 'COP' });
     expect(await svc.processPayment('999')).toMatchObject({ status: 'active' });
+    // Avisa a la contabilidad con el pago ya normalizado.
+    expect(paymentsBus.paymentObserved).toHaveBeenCalledWith({
+      provider: 'mercadopago',
+      paymentId: '999',
+      payment: expect.objectContaining({ provider: 'mercadopago', status: 'approved', grossAmount: 100000, currency: 'COP' }),
+    });
     expect((await tenantRow(t.id)).planStatus).toBe('active');
     expect(await balance(t.id)).toBe(3000);
     // La misma notificación repetida no vuelve a activar ni a dar créditos.
@@ -160,6 +169,8 @@ suite('Planes pagados (PostgreSQL real)', () => {
     // Un pago de otra cuenta no se puede confirmar desde esta.
     const other = await ds.getRepository(Tenant).save(ds.getRepository(Tenant).create({ name: 'Otra', slug: 'otra', maxAgents: 1 }));
     await expect(svc.processPayment('2', other.id)).rejects.toThrow(/no encontrado/);
+    // Aunque el procesamiento falle, la contabilidad igual recibe el aviso (decide ella si aplica).
+    expect(paymentsBus.paymentObserved).toHaveBeenLastCalledWith(expect.objectContaining({ paymentId: '2' }));
   });
 
   it('una cuenta con más usuarios que los del plan puede comprarlo y conserva a todos sus miembros', async () => {

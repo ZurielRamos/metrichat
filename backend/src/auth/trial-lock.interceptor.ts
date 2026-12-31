@@ -9,12 +9,14 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
  * registro, notificaciones, solicitudes de borrado de datos y la compra de un plan.
  */
 const ALLOWED_PREFIXES = ['/api/auth/', '/api/signup/', '/api/notifications', '/api/devices', '/api/data-deletion-requests', '/api/payments/'];
-type MembershipLike = { tenant?: { planStatus?: string | null; trialEndsAt?: Date | string | null } | null };
+type MembershipLike = { role?: string; tenant?: { planStatus?: string | null; trialEndsAt?: Date | string | null } | null };
 
 /** Todas las cuentas de la persona tienen la prueba vencida (y tiene al menos una). */
 export function allMembershipsLocked(user: { isSuperAdmin?: boolean; tenantRoles?: MembershipLike[] } | undefined): boolean {
   if (!user || user.isSuperAdmin) return false;
   const roles = (user.tenantRoles ?? []).filter((tr) => tr?.tenant);
+  // El soporte de plataforma no queda bloqueado por la prueba vencida de las cuentas.
+  if (roles.some((tr) => tr.role === 'support')) return false;
   return roles.length > 0 && roles.every((tr) => isTrialLocked(tr.tenant));
 }
 

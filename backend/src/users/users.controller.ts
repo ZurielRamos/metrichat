@@ -1,4 +1,6 @@
 import {
+  ForbiddenException,
+  Req,
   Controller,
   Get,
   Post,
@@ -15,6 +17,16 @@ import { SyncTenantsDto } from './dto/sync-tenants.dto';
 import { UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { SuperAdminGuard } from '../auth/super-admin.guard';
+import { blockedByTwoFactorGrace, hasPlatformPermission } from '../auth/platform-permissions';
+
+/** Dar o quitar el rol de owner (`isSuperAdmin`) es gestionar roles: exige ese permiso y la verificación en dos pasos. */
+function assertCanManageRoles(user: any) {
+  if (hasPlatformPermission(user, 'platform.roles.manage')) return;
+  if (blockedByTwoFactorGrace(user, 'platform.roles.manage')) {
+    throw new ForbiddenException({ statusCode: 403, code: 'TWO_FACTOR_REQUIRED', message: 'Esta acción requiere la verificación en dos pasos. Configúrala para continuar.' });
+  }
+  throw new ForbiddenException('No tienes permisos para cambiar roles de plataforma');
+}
 
 @Controller('users')
 @UseGuards(JwtAuthGuard, SuperAdminGuard)
@@ -47,12 +59,14 @@ export class UsersController {
   }
 
   @Post()
-  create(@Body() dto: CreateUserDto) {
+  create(@Body() dto: CreateUserDto, @Req() req: any) {
+    if (dto?.isSuperAdmin) assertCanManageRoles(req.user);
     return this.usersService.create(dto);
   }
 
   @Put(':id')
-  update(@Param('id') id: string, @Body() dto: UpdateUserDto) {
+  update(@Param('id') id: string, @Body() dto: UpdateUserDto, @Req() req: any) {
+    if (dto?.isSuperAdmin !== undefined) assertCanManageRoles(req.user);
     return this.usersService.update(id, dto);
   }
 

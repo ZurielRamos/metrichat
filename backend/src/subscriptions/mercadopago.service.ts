@@ -55,6 +55,28 @@ export interface MpPayment {
   externalReference: string | null;
   amount: number;
   currency: string;
+  /** Comisiones que paga el vendedor (fee_details con fee_payer = collector). */
+  feeAmount?: number;
+  /** Impuestos que Mercado Pago retiene al vendedor (charges_details de tipo tax). */
+  taxWithheldAmount?: number;
+  /** Lo que recibe el vendedor (transaction_details.net_received_amount). */
+  netAmount?: number | null;
+  approvedAt?: Date | null;
+  refunds?: { id: string; amount: number; date: Date | null }[];
+  payerEmail?: string | null;
+}
+
+const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+
+/** Comisiones e impuestos a cargo del vendedor, a partir de la respuesta de /v1/payments. */
+export function mpDeductions(data: any): { fee: number; tax: number } {
+  const fee = (Array.isArray(data?.fee_details) ? data.fee_details : [])
+    .filter((f: any) => !f?.fee_payer || f.fee_payer === 'collector')
+    .reduce((s: number, f: any) => s + num(f?.amount), 0);
+  const tax = (Array.isArray(data?.charges_details) ? data.charges_details : [])
+    .filter((c: any) => c?.type === 'tax' && (!c?.accounts?.from || c.accounts.from === 'collector'))
+    .reduce((s: number, c: any) => s + num(c?.amounts?.original) - num(c?.amounts?.refunded), 0);
+  return { fee: Math.round(fee * 100) / 100, tax: Math.round(tax * 100) / 100 };
 }
 
 /**
@@ -125,6 +147,7 @@ export class MercadoPagoService {
 
   async getPayment(id: string): Promise<MpPayment> {
     const data = await this.call(`/v1/payments/${encodeURIComponent(id)}`);
+    const { fee, tax } = mpDeductions(data);
     return {
       id: String(data.id),
       status: String(data.status),
@@ -132,6 +155,16 @@ export class MercadoPagoService {
       externalReference: data.external_reference ? String(data.external_reference) : null,
       amount: Number(data.transaction_amount),
       currency: String(data.currency_id),
+      feeAmount: fee,
+      taxWithheldAmount: tax,
+      netAmount: data.transaction_details?.net_received_amount != null ? Number(data.transaction_details.net_received_amount) : null,
+      approvedAt: data.date_approved ? new Date(data.date_approved) : null,
+      refunds: (Array.isArray(data.refunds) ? data.refunds : []).map((r: any) => ({
+        id: String(r.id),
+        amount: num(r.amount),
+        date: r.date_created ? new Date(r.date_created) : null,
+      })),
+      payerEmail: data.payer?.email ? String(data.payer.email) : null,
     };
   }
 

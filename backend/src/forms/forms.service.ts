@@ -1,3 +1,4 @@
+import { cleanEmail, findIdByEmail, findIdentityConflict, isIdentityViolation } from '../common/contact-identity';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -147,9 +148,9 @@ export class FormsService {
     const contactId = contactData.email || contactData.phone || `form-${Date.now()}`;
     let record: ClientRecord | null = null;
 
-    if (contactData.email) {
-      record = await this.clientRecordRepo.findOne({ where: { email: contactData.email, tenantId: form.tenantId } });
-    }
+    // El email se busca sin distinguir mayúsculas ni espacios (igual que el índice único).
+    const byEmail = await findIdByEmail(this.clientRecordRepo.manager, form.tenantId, contactData.email);
+    if (byEmail) record = await this.clientRecordRepo.findOne({ where: { id: byEmail } });
     // El teléfono siempre necesita su indicativo (+57 300...). Sin él se rechaza el envío: nunca se asume un país.
     const contactPhone = contactData.phone ? tryResolveContactPhone({ phone: contactData.phone }) : null;
     if (contactData.phone && !contactPhone) {
@@ -171,7 +172,7 @@ export class FormsService {
         tenantId: form.tenantId,
         firstName: contactData.firstName || null,
         lastName: contactData.lastName || null,
-        email: contactData.email || null,
+        email: cleanEmail(contactData.email),
         phone: contactPhone?.phone ?? null,
         countryCode: contactPhone?.countryCode ?? null,
         status: 'active',
@@ -182,13 +183,26 @@ export class FormsService {
         lastContactAt: new Date(),
         customData: Object.keys(customData).length > 0 ? customData : null,
       } as Partial<ClientRecord>);
-      record = await this.clientRecordRepo.save(record);
+      try {
+        record = await this.clientRecordRepo.save(record);
+      } catch (err: any) {
+        // Otro envío creó el mismo contacto a la vez: se usa ese.
+        if (!isIdentityViolation(err)) throw err;
+        const id = (await findIdByEmail(this.clientRecordRepo.manager, form.tenantId, contactData.email))
+          ?? (await findIdentityConflict(this.clientRecordRepo.manager, form.tenantId, { ...contactPhone }))?.existing.id;
+        const existing = id ? await this.clientRecordRepo.findOne({ where: { id } }) : null;
+        if (!existing) throw err;
+        record = existing;
+      }
     } else {
       // Update existing record
       if (contactData.firstName) record.firstName = contactData.firstName;
       if (contactData.lastName) record.lastName = contactData.lastName;
-      if (contactData.email && !record.email) record.email = contactData.email;
-      if (contactPhone && !record.phone) {
+      // Email y teléfono solo se completan si no los tiene otro contacto.
+      if (contactData.email && !record.email && !(await findIdentityConflict(this.clientRecordRepo.manager, form.tenantId, { email: contactData.email }, record.id))) {
+        record.email = cleanEmail(contactData.email) as string;
+      }
+      if (contactPhone && !record.phone && !(await findIdentityConflict(this.clientRecordRepo.manager, form.tenantId, contactPhone, record.id))) {
         record.phone = contactPhone.phone as string;
         record.countryCode = contactPhone.countryCode as string;
       }

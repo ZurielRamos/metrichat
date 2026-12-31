@@ -10,7 +10,9 @@ import {
   UseInterceptors,
   UseGuards,
   Req,
+  Res,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -23,7 +25,8 @@ import { AuthOnly, ReadAction, TenantResource, TenantResourceGuard } from '../au
 
 /** Tipo de importación pedido por el cliente; cualquier valor desconocido es contactos. */
 function toEntity(value?: string): ImportEntity {
-  return value === 'companies' ? 'companies' : 'contacts';
+  void value;
+  return 'contacts';
 }
 
 @Controller('etl')
@@ -178,8 +181,19 @@ export class EtlController {
     @Param('id') id: string,
     @Query('page') page = '1',
     @Query('limit') limit = '50',
+    @Query('kind') kind?: string,
   ) {
-    return this.etlService.getJobErrors(id, +page, +limit);
+    return this.etlService.getJobErrors(id, +page, +limit, kind === 'not-imported');
+  }
+
+  /** Filas del archivo que no se importaron (con el motivo y su contenido original), en CSV. */
+  @Get('jobs/:id/not-imported.csv')
+  @TenantResource('importJob')
+  async downloadNotImported(@Param('id') id: string, @Res() res: Response) {
+    const csv = await this.etlService.notImportedCsv(id);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="filas-no-importadas-${id.slice(0, 8)}.csv"`);
+    res.send(csv);
   }
 
   @Get('jobs')

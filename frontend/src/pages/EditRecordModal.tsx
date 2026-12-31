@@ -66,6 +66,7 @@ export function EditRecordModal({ tenantId, client, onClose, onUpdated }: Props)
   const [formData, setFormData] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [duplicateOf, setDuplicateOf] = useState<{ id: string; name: string } | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -95,6 +96,7 @@ export function EditRecordModal({ tenantId, client, onClose, onUpdated }: Props)
     }
     setSaving(true);
     setError("");
+    setDuplicateOf(null);
     try {
       const payload: any = {};
       const customData: Record<string, any> = { ...(client.customData || {}) };
@@ -121,6 +123,9 @@ export function EditRecordModal({ tenantId, client, onClose, onUpdated }: Props)
       onUpdated(updated);
     } catch (err: any) {
       const backendMsg = err?.response?.data?.message;
+      // 409: ya hay otro contacto con ese teléfono o email; se ofrece abrirlo.
+      const dup = err?.response?.data;
+      setDuplicateOf(dup?.existingId ? { id: dup.existingId, name: dup.existingName || "el contacto" } : null);
       setError(
         typeof backendMsg === "string" && backendMsg
           ? backendMsg
@@ -147,6 +152,7 @@ export function EditRecordModal({ tenantId, client, onClose, onUpdated }: Props)
       loading={loading}
       saving={saving}
       error={error}
+      duplicateOf={duplicateOf}
       footerNote="Los cambios quedan en la ficha del contacto."
     />
   );

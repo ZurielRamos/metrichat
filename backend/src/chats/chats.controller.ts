@@ -11,6 +11,8 @@ import { WebhookForwarderService } from './webhook-forwarder.service';
 import { handleMetaWebhook } from './meta-webhook.handler';
 import { ConversationAccessGuard, ConversationAccessService } from './conversation-access';
 import { TenantResourceService } from '../auth/tenant-resource.guard';
+import { effectiveSenderId } from '../auth/platform-permissions';
+import { AuditRead } from '../audit/audit-read.decorator';
 import { AuthOnly, TenantRefs, TenantResource, TenantResourceGuard } from '../auth/tenant-resource.guard';
 
 /** Normaliza el query param de asignación a un valor válido. */
@@ -337,7 +339,7 @@ export class ChatsController {
     @Body() body: { templateName: string; languageCode: string; category?: string; components?: any[]; senderId?: string; renderedContent?: string; templateComponents?: any[] },
     @Req() req: any,
   ) {
-    return this.chatsService.sendTemplateMessage(id, body.templateName, body.languageCode, body.components, body.senderId, body.renderedContent, body.templateComponents, body.category, req.user?.id);
+    return this.chatsService.sendTemplateMessage(id, body.templateName, body.languageCode, body.components, effectiveSenderId(req.user, body.senderId), body.renderedContent, body.templateComponents, body.category, req.user?.id);
   }
 
   // === CONVERSATIONS ===
@@ -501,6 +503,7 @@ export class ChatsController {
   }
 
   @Get('conversations/:id/messages')
+  @AuditRead()
   @TenantResource('conversation')
   getMessages(
     @Param('id') id: string,
@@ -522,20 +525,21 @@ export class ChatsController {
   sendMessage(
     @Param('id') id: string,
     @Body() body: { content: string; messageType?: string; senderId?: string; replyToExternalId?: string; clientMessageId?: string },
+    @Req() req: any,
   ) {
     const clientMessageId =
       typeof body.clientMessageId === 'string' && body.clientMessageId.length > 0
         ? body.clientMessageId.slice(0, 64)
         : undefined;
-    return this.chatsService.sendMessage(id, body.content, body.messageType || 'text', body.senderId, body.replyToExternalId, {
+    return this.chatsService.sendMessage(id, body.content, body.messageType || 'text', effectiveSenderId(req.user, body.senderId), body.replyToExternalId, {
       clientMessageId,
     });
   }
 
   @Post('conversations/:id/note')
   @TenantResource('conversation')
-  createNote(@Param('id') id: string, @Body() body: { content: string; senderId?: string }) {
-    return this.chatsService.createNote(id, body.content, body.senderId);
+  createNote(@Param('id') id: string, @Body() body: { content: string; senderId?: string }, @Req() req: any) {
+    return this.chatsService.createNote(id, body.content, effectiveSenderId(req.user, body.senderId));
   }
 
   @Post('conversations/upload')
@@ -554,7 +558,7 @@ export class ChatsController {
       typeof body.clientMessageId === 'string' && body.clientMessageId.length > 0
         ? body.clientMessageId.slice(0, 64)
         : undefined;
-    return this.chatsService.sendMediaMessage(body.conversationId, file, body.senderId, body.caption, clientMessageId);
+    return this.chatsService.sendMediaMessage(body.conversationId, file, effectiveSenderId(req.user, body.senderId), body.caption, clientMessageId);
   }
 
   @Post('media/upload')

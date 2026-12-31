@@ -123,6 +123,7 @@ export class AccountController {
     if (existing) {
       // El propietario no se modifica desde aquí (ni para degradarlo ni para reactivarlo con otro rol).
       if (existing.role === TenantRole.OWNER) throw new ForbiddenException('No se puede cambiar el rol del propietario de la cuenta');
+      if (existing.role === TenantRole.SUPPORT) throw new ForbiddenException('El acceso de soporte lo gestiona la plataforma');
       existing.role = role;
       existing.status = 'active';
       return this.userTenantRepo.save(existing);
@@ -149,6 +150,7 @@ export class AccountController {
     });
     if (ut) {
       if (ut.role === TenantRole.OWNER) throw new ForbiddenException('No se puede quitar al propietario de la cuenta');
+      if (ut.role === TenantRole.SUPPORT) throw new ForbiddenException('El acceso de soporte lo gestiona la plataforma');
       await this.userTenantRepo.remove(ut);
     }
     return { success: true };

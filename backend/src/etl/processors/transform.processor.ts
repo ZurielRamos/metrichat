@@ -25,7 +25,7 @@ export class TransformProcessor {
     { field: 'documentNumber', label: 'Número de documento', required: false, type: 'text', allowMultiple: false, category: 'Identificación' },
     { field: 'phone', label: 'Teléfono', required: false, type: 'text', allowMultiple: false, category: 'Contacto' },
     { field: 'whatsappId', label: 'WhatsApp ID (BSUID)', required: false, type: 'text', allowMultiple: false, category: 'Contacto' },
-    { field: 'countryCode', label: 'Código de país', required: false, type: 'text', allowMultiple: false, category: 'Contacto' },
+    { field: 'countryCode', label: 'Indicativo del país', required: false, type: 'text', allowMultiple: false, category: 'Contacto' },
     { field: 'email', label: 'Email', required: false, type: 'text', allowMultiple: false, category: 'Contacto' },
     { field: 'gender', label: 'Género', required: false, type: 'list', allowMultiple: false, category: 'Demografía' },
     { field: 'birthDate', label: 'Fecha de nacimiento', required: false, type: 'date', allowMultiple: false, category: 'Demografía' },

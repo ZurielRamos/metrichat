@@ -1,3 +1,4 @@
+import { cleanEmail, findIdByEmail, isIdentityViolation } from '../common/contact-identity';
 import { normalizeTemplateCategory } from '../billing/template-billing';
 import { withMessagingAccount } from './whatsapp-messaging-account.util';
 import { withOtpButtonComponents } from './whatsapp-otp-button.util';
@@ -8228,9 +8229,9 @@ export class ChatsService {
       .getOne();
 
     if (!record && email) {
-      record = await this.clientRecordRepo.findOne({
-        where: { tenantId, email },
-      });
+      // Sin distinguir mayúsculas ni espacios, igual que el índice único de email.
+      const id = await findIdByEmail(this.clientRecordRepo.manager, tenantId, email);
+      if (id) record = await this.clientRecordRepo.findOne({ where: { id } });
     }
 
     if (!record) {
@@ -8239,13 +8240,21 @@ export class ChatsService {
         tenantId,
         firstName: nameParts[0] || null,
         lastName: nameParts.slice(1).join(' ') || null,
-        email: email || null,
+        email: cleanEmail(email),
         status: 'active',
         channelSource: 'chat',
         lastContactAt: new Date(),
         customData: { chatVisitorId: visitorId },
       } as Partial<ClientRecord>);
-      record = await this.clientRecordRepo.save(record);
+      try {
+        record = await this.clientRecordRepo.save(record);
+      } catch (err: any) {
+        // El mismo email llegó a la vez por otra vía: se usa ese contacto.
+        const id = isIdentityViolation(err) ? await findIdByEmail(this.clientRecordRepo.manager, tenantId, email) : null;
+        const existing = id ? await this.clientRecordRepo.findOne({ where: { id } }) : null;
+        if (!existing) throw err;
+        record = existing;
+      }
     }
 
     return record;

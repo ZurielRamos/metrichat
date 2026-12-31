@@ -1,8 +1,9 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
 import { lastAccountPath, rememberAccountFromPath } from "@/lib/lastAccount";
+import { hasPlatformAccess, canPlatform, type PlatformPermission } from "@/lib/platform";
 import { Toaster } from "sonner";
-import { AuthProvider, useAuth } from "./context/AuthContext";
+import { AuthProvider, TWO_FACTOR_CHALLENGE_PATH, TWO_FACTOR_SETUP_PATH, useAuth } from "./context/AuthContext";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { PendingInvites } from "./components/PendingInvites";
 import { AppLoader } from "./components/AppLoader";
@@ -27,10 +28,6 @@ const Integraciones = lazy(() => import("./pages/Integraciones").then((m) => ({ 
 const Webhooks = lazy(() => import("./pages/Webhooks").then((m) => ({ default: m.Webhooks })));
 const WooCommerceIntegration = lazy(() => import("./pages/WooCommerceIntegration").then((m) => ({ default: m.WooCommerceIntegration })));
 const ApiReference = lazy(() => import("./pages/ApiReference").then((m) => ({ default: m.ApiReference })));
-const EmpresasLayout = lazy(() => import("./pages/empresas/EmpresasLayout").then((m) => ({ default: m.EmpresasLayout })));
-const Empresas = lazy(() => import("./pages/empresas/Empresas").then((m) => ({ default: m.Empresas })));
-const ImportEmpresas = lazy(() => import("./pages/empresas/ImportEmpresas").then((m) => ({ default: m.ImportEmpresas })));
-const EmpresaDetail = lazy(() => import("./pages/empresas/EmpresaDetail").then((m) => ({ default: m.EmpresaDetail })));
 const ComunicacionesLayout = lazy(() => import("./pages/comunicaciones/ComunicacionesLayout").then((m) => ({ default: m.ComunicacionesLayout })));
 const Conversaciones = lazy(() => import("./pages/comunicaciones/chat").then((m) => ({ default: m.Conversaciones })));
 const Etiquetas = lazy(() => import("./pages/comunicaciones/Etiquetas").then((m) => ({ default: m.Etiquetas })));
@@ -64,7 +61,9 @@ const AdminAccounts = lazy(() => import("./pages/admin/AdminAccounts").then((m) 
 const AdminAccountDetail = lazy(() => import("./pages/admin/AdminAccountDetail").then((m) => ({ default: m.AdminAccountDetail })));
 const AdminUsers = lazy(() => import("./pages/admin/AdminUsers").then((m) => ({ default: m.AdminUsers })));
 const AdminBilling = lazy(() => import("./pages/admin/AdminBilling").then((m) => ({ default: m.AdminBilling })));
-const AdminProviders = lazy(() => import("./pages/admin/AdminProviders").then((m) => ({ default: m.AdminProviders })));
+const TwoFactorChallenge = lazy(() => import("./pages/TwoFactorChallenge").then((m) => ({ default: m.TwoFactorChallenge })));
+const TwoFactorSetup = lazy(() => import("./pages/TwoFactorSetup").then((m) => ({ default: m.TwoFactorSetup })));
+const AdminFinance = lazy(() => import("./pages/admin/AdminFinance").then((m) => ({ default: m.AdminFinance })));
 const AdminSettings = lazy(() => import("./pages/admin/AdminSettings").then((m) => ({ default: m.AdminSettings })));
 const PlanPage = lazy(() => import("./pages/PlanPage").then((m) => ({ default: m.PlanPage })));
 const Credits = lazy(() => import("./pages/Credits").then((m) => ({ default: m.Credits })));
@@ -101,10 +100,12 @@ function RootRedirect() {
   const { user, isLoading } = useAuth();
   if (isLoading) return <AppLoader />;
   if (!user) return <Navigate to="/login" replace />;
+  // Equipo de la plataforma sin verificación en dos pasos configurada: primero la configura.
+  if (user.twoFactor?.setupRequired) return <Navigate to={TWO_FACTOR_SETUP_PATH} replace />;
   const first = user.tenantRoles[0]?.tenant.slug;
   // Se registró por su cuenta y falta el asistente: lo retoma donde quedó.
-  if (user.needsOnboarding && !user.isSuperAdmin && !first) return <Navigate to="/onboarding" replace />;
-  const fallback = user.isSuperAdmin ? "/admin" : first ? `/${first}` : "/pending";
+  if (user.needsOnboarding && !hasPlatformAccess(user) && !first) return <Navigate to="/onboarding" replace />;
+  const fallback = hasPlatformAccess(user) ? "/admin" : first ? `/${first}` : "/pending";
   return <Navigate to={lastAccountPath(user, fallback)} replace />;
 }
 /** Redirige una dirección anterior a la actual (`:param` se reemplaza con los parámetros de la ruta). */
@@ -137,10 +138,22 @@ function ProtectedAppLayout() {
   );
 }
 
+/** Muestra la página del admin solo con el permiso de plataforma; si no, lleva a la primera sección disponible. */
+function AdminPage({ permission, children }: { permission: PlatformPermission; children: ReactNode }) {
+  const { user } = useAuth();
+  if (canPlatform(user, permission)) return <>{children}</>;
+  const fallback = canPlatform(user, "finance.read") ? "/admin/finance" : canPlatform(user, "tenants.read") ? "/admin/accounts" : "/login";
+  return <Navigate to={fallback} replace />;
+}
 function ProtectedAdminLayout() {
   const { user } = useAuth();
   useRememberAccount();
-  if (user && !user.isSuperAdmin) {
+  // Usuario de plataforma cuya sesión no pasó el segundo paso y no está dentro del plazo para
+  // configurarlo: el servidor no le da permisos de plataforma; se le lleva a configurarlo o a volver a entrar.
+  if (user?.twoFactor?.required && !user.twoFactor.verified && !user.twoFactor.graceUntil) {
+    return <Navigate to={TWO_FACTOR_SETUP_PATH} replace />;
+  }
+  if (user && !hasPlatformAccess(user)) {
     return <Navigate to="/login" replace />;
   }
   return (
@@ -183,6 +196,8 @@ function App() {
             {/* Public routes */}
             <Route path="/login" element={<Login />} />
             <Route path="/login/continue" element={<LoginContinue />} />
+            <Route path={TWO_FACTOR_CHALLENGE_PATH} element={<TwoFactorChallenge />} />
+            <Route path={TWO_FACTOR_SETUP_PATH} element={<ProtectedRoute><TwoFactorSetup /></ProtectedRoute>} />
             {/* El registro vive en el sitio web; los enlaces viejos a /register llevan allá. */}
             <Route path="/register/*" element={<SignupRedirect />} />
             <Route path="/onboarding" element={<Onboarding />} />
@@ -200,13 +215,15 @@ function App() {
 
             {/* Admin routes */}
             <Route element={<ProtectedAdminLayout />}>
-              <Route path="/admin" element={<AdminDashboard />} />
-              <Route path="/admin/accounts" element={<AdminAccounts />} />
-              <Route path="/admin/accounts/:tenantId" element={<AdminAccountDetail />} />
-              <Route path="/admin/users" element={<AdminUsers />} />
-              <Route path="/admin/billing" element={<AdminBilling />} />
-              <Route path="/admin/providers" element={<AdminProviders />} />
-              <Route path="/admin/settings" element={<AdminSettings />} />
+              <Route path="/admin" element={<AdminPage permission="tenants.manage"><AdminDashboard /></AdminPage>} />
+              <Route path="/admin/accounts" element={<AdminPage permission="tenants.read"><AdminAccounts /></AdminPage>} />
+              <Route path="/admin/accounts/:tenantId" element={<AdminPage permission="tenants.read"><AdminAccountDetail /></AdminPage>} />
+              <Route path="/admin/users" element={<AdminPage permission="platform.roles.manage"><AdminUsers /></AdminPage>} />
+              <Route path="/admin/billing" element={<AdminPage permission="settings.manage"><AdminBilling /></AdminPage>} />
+              {/* Proveedores ahora es una sección de Configuración; la ruta vieja lleva allí. */}
+              <Route path="/admin/providers" element={<Navigate to="/admin/settings?seccion=proveedores" replace />} />
+              <Route path="/admin/finance" element={<AdminPage permission="finance.read"><AdminFinance /></AdminPage>} />
+              <Route path="/admin/settings" element={<AdminPage permission="settings.manage"><AdminSettings /></AdminPage>} />
             </Route>
 
             {/* Email builder — fullscreen, fuera del layout */}
@@ -223,11 +240,6 @@ function App() {
               <Route path="/:slug/clients/schema" element={<ClientSchema />} />
               <Route path="/:slug/clients/deleted" element={<DeletedContacts />} />
               <Route path="/:slug/clients/:id" element={<ClientDetail />} />
-              <Route path="/:slug/empresas" element={<EmpresasLayout />}>
-                <Route index element={<Empresas />} />
-                <Route path="importar" element={<ImportEmpresas />} />
-                <Route path=":companyId" element={<EmpresaDetail />} />
-              </Route>
               <Route path="/:slug/campaigns" element={<Campaigns />} />
               <Route path="/:slug/campaigns/:id" element={<CampaignDetail />} />
               <Route path="/:slug/comunicaciones" element={<ComunicacionesLayout />}>
