@@ -393,17 +393,17 @@ export function AdminAccountDetail() {
               <MoreVertical className="h-4 w-4 text-white" />
             </button>
             {showMore && (
-              <div className="absolute right-0 top-11 w-52 bg-popover text-popover-foreground rounded-lg shadow-lg border border-border py-1 z-50 animate-in fade-in zoom-in-95 duration-100">
+              <div className="absolute right-0 top-11 w-52 bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100">
                 <button
                   onClick={openConfigModal}
-                  className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"
+                  className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors rounded-xl"
                 >
                   <Wrench className="h-4 w-4 text-muted-foreground" />
                   Configurar cuenta
                 </button>
                 <button
                   onClick={openCostModal}
-                  className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"
+                  className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors rounded-xl"
                 >
                   <Settings2 className="h-4 w-4 text-muted-foreground" />
                   Configurar consumos

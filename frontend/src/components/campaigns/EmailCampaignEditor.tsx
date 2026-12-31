@@ -240,14 +240,14 @@ export function EmailCampaignEditor({
           </button>
         </div>
         {showVars && (
-          <div className="absolute right-0 top-full mt-1 z-20 w-56 max-h-56 overflow-y-auto bg-card border border-border rounded-lg shadow-lg p-1">
+          <div className="absolute right-0 top-full mt-1 z-20 w-56 max-h-56 overflow-y-auto bg-card border border-border rounded-2xl shadow-xl p-1">
             {(variables?.length ?? 0) > 0 ? (
               variables!.map((v) => (
                 <button
                   key={v.field}
                   type="button"
                   onClick={() => insertVariable(v.field)}
-                  className="w-full text-left px-2.5 py-1.5 rounded-md text-xs text-foreground hover:bg-muted"
+                  className="w-full text-left px-2.5 py-1.5 rounded-xl text-xs text-foreground hover:bg-muted"
                 >
                   {v.label} <span className="text-muted-foreground">{`{{${v.field}}}`}</span>
                 </button>

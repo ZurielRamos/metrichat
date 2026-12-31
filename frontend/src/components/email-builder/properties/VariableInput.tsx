@@ -127,14 +127,14 @@ export function VariableInput({ value, onChange, variables, placeholder, classNa
         if (filtered.length === 0) return null;
         return createPortal(
           <div
-            className="fixed z-[9999] bg-popover text-popover-foreground rounded-lg shadow-xl border border-border w-[220px] max-h-[180px] overflow-y-auto py-1"
+            className="fixed z-[9999] bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border w-[220px] max-h-[180px] overflow-y-auto p-1.5"
             style={{ top: coords.top, left: Math.min(coords.left, window.innerWidth - 230) }}
           >
             {filtered.map((v, i) => (
               <button
                 key={v.field}
                 onMouseDown={(e) => { e.preventDefault(); selectVariable(v); }}
-                className={`w-full text-left px-3 py-1.5 text-xs transition-colors flex items-center gap-2 ${
+                className={`w-full text-left px-3 py-1.5 text-xs transition-colors flex items-center gap-2 rounded-xl ${
                   i === autocompleteIndex ? "bg-brand-50 text-brand-700" : "text-foreground hover:bg-muted"
                 }`}
               >

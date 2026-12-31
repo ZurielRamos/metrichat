@@ -97,7 +97,7 @@ export function UserMenu() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: -4 }}
             transition={{ duration: 0.15, ease: "easeOut" }}
-            className="absolute left-full bottom-0 ml-2 w-64 bg-popover text-popover-foreground rounded-xl shadow-lg border border-border py-2 z-50 origin-bottom-left"
+            className="absolute left-full bottom-0 ml-2 w-64 bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border p-2 z-50 origin-bottom-left"
           >
             {/* User info */}
             <div className="px-4 py-3 border-b border-border">
@@ -127,7 +127,7 @@ export function UserMenu() {
                   setOpen(false);
                   navigate(`/${slug}/creditos`);
                 }}
-                className="w-full px-4 py-2.5 border-b border-border flex items-center gap-2 text-left hover:bg-muted transition-colors"
+                className="w-full px-4 py-2.5 border-b border-border flex items-center gap-2 text-left hover:bg-muted transition-colors rounded-xl"
               >
                 <Coins className="h-4 w-4 text-amber-500" />
                 <span className="text-sm font-medium text-foreground">{Math.round(credits).toLocaleString("es-CO")}</span>
@@ -143,7 +143,7 @@ export function UserMenu() {
                   setOpen(false);
                   navigate(`/${slug}/profile`);
                 }}
-                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors"
+                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors rounded-xl"
               >
                 <User className="h-4 w-4 text-muted-foreground" />
                 Perfil
@@ -154,7 +154,7 @@ export function UserMenu() {
                     setOpen(false);
                     navigate(`/${slug}/plan`);
                   }}
-                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors"
+                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors rounded-xl"
                 >
                   <CreditCard className="h-4 w-4 text-muted-foreground" />
                   Plan y pagos
@@ -166,7 +166,7 @@ export function UserMenu() {
                     setOpen(false);
                     navigate(`/${slug}/creditos`);
                   }}
-                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors"
+                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors rounded-xl"
                 >
                   <Coins className="h-4 w-4 text-muted-foreground" />
                   Créditos y consumo
@@ -178,7 +178,7 @@ export function UserMenu() {
                     setOpen(false);
                     navigate(`/${slug}/settings`);
                   }}
-                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors"
+                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors rounded-xl"
                 >
                   <Settings2 className="h-4 w-4 text-muted-foreground" />
                   Configurar cuenta
@@ -190,7 +190,7 @@ export function UserMenu() {
                     setOpen(false);
                     navigate(`/${slug}/team`);
                   }}
-                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors"
+                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors rounded-xl"
                 >
                   <Users className="h-4 w-4 text-muted-foreground" />
                   Administrar equipo
@@ -202,7 +202,7 @@ export function UserMenu() {
                     setOpen(false);
                     navigate("/admin/billing?config=1");
                   }}
-                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors"
+                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors rounded-xl"
                 >
                   <Coins className="h-4 w-4 text-muted-foreground" />
                   Configurar consumos
@@ -238,7 +238,7 @@ export function UserMenu() {
 
               <button
                 onClick={handleLogout}
-                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors border-t border-border"
+                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors border-t border-border rounded-xl"
               >
                 <LogOut className="h-4 w-4 text-red-400" />
                 Cerrar sesión

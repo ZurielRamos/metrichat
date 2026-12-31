@@ -64,7 +64,7 @@ export function Combobox({ value, onChange, options, placeholder = "Seleccionar.
       {open && createPortal(
         <div
           ref={dropdownRef}
-          className="fixed z-[9999] bg-card border border-border rounded-lg shadow-xl overflow-hidden"
+          className="fixed z-[9999] bg-card border border-border rounded-2xl shadow-xl overflow-hidden"
           style={{ top: coords.top, left: coords.left, width: coords.width, minWidth: 180 }}
         >
           <div className="p-2 border-b border-border">
@@ -91,7 +91,7 @@ export function Combobox({ value, onChange, options, placeholder = "Seleccionar.
                     setSearch("");
                   }}
                   className={cn(
-                    "flex items-center gap-2 w-full px-3 py-1.5 text-sm rounded-md text-left transition-colors",
+                    "flex items-center gap-2 w-full px-3 py-1.5 text-sm rounded-xl text-left transition-colors",
                     option === value
                       ? "bg-brand-50 text-brand-700"
                       : "text-foreground hover:bg-muted"

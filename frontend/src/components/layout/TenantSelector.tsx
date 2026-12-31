@@ -127,7 +127,7 @@ export function TenantSelector({ compact = false }: { compact?: boolean } = {}) 
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: -4 }}
             transition={{ duration: 0.15, ease: "easeOut" }}
-            className="absolute left-full top-0 ml-2 w-72 bg-popover text-popover-foreground rounded-xl shadow-lg border border-border py-2 z-50 origin-top-left"
+            className="absolute left-full top-0 ml-2 w-72 bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border p-2 z-50 origin-top-left"
           >
             <div className="px-4 py-2 border-b border-border">
               <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
@@ -160,7 +160,7 @@ export function TenantSelector({ compact = false }: { compact?: boolean } = {}) 
               {showAdmin && (
                 <button
                   onClick={handleSelectAdmin}
-                  className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-muted transition-colors"
+                  className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-muted transition-colors rounded-xl"
                 >
                   <img src={iconSvg} alt={`${branding.name} Admin`} className="h-8 w-8 object-contain" />
                   <div className="flex-1 text-left">
@@ -176,7 +176,7 @@ export function TenantSelector({ compact = false }: { compact?: boolean } = {}) 
                 <button
                   key={tr.tenantId}
                   onClick={() => handleSelect(tr.tenant.slug)}
-                  className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-muted transition-colors"
+                  className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-muted transition-colors rounded-xl"
                 >
                   {tr.tenant.iconPath ? (
                     <img

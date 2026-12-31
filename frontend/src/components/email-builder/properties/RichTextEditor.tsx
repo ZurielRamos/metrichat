@@ -101,7 +101,7 @@ function VariablesDropdown({ variables, onSelect }: { variables: Variable[]; onS
       {open && createPortal(
         <div
           ref={popoverRef}
-          className="fixed z-[9999] bg-card rounded-xl shadow-xl border border-border w-[210px] overflow-hidden"
+          className="fixed z-[9999] bg-card rounded-2xl shadow-xl border border-border w-[210px] overflow-hidden"
           style={{ top: coords.top, left: coords.left }}
         >
           <div className="px-2 pt-2 pb-1">
@@ -125,7 +125,7 @@ function VariablesDropdown({ variables, onSelect }: { variables: Variable[]; onS
                   <button
                     key={v.field}
                     onClick={() => { onSelect(v); setOpen(false); }}
-                    className="w-full text-left px-3 py-1.5 text-xs text-foreground hover:bg-brand-50 hover:text-brand-700 transition-colors flex items-center gap-2"
+                    className="w-full text-left px-3 py-1.5 text-xs text-foreground hover:bg-brand-50 hover:text-brand-700 transition-colors flex items-center gap-2 rounded-xl"
                   >
                     <Braces className="h-3 w-3 text-muted-foreground shrink-0" />
                     <span className="truncate">{v.label}</span>
@@ -381,7 +381,7 @@ export function RichTextEditor({ value, onChange, variables, minHeight = "120px"
         return createPortal(
           <div
             ref={autocompleteRef}
-            className="fixed z-[9999] bg-popover text-popover-foreground rounded-lg shadow-xl border border-border w-[220px] max-h-[180px] overflow-y-auto py-1"
+            className="fixed z-[9999] bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border w-[220px] max-h-[180px] overflow-y-auto p-1.5"
             style={{
               top: editorRect.top + autocomplete.coords.top,
               left: Math.min(editorRect.left + autocomplete.coords.left, window.innerWidth - 230),
@@ -391,7 +391,7 @@ export function RichTextEditor({ value, onChange, variables, minHeight = "120px"
               <button
                 key={v.field}
                 onMouseDown={(e) => { e.preventDefault(); selectAutocomplete(v); }}
-                className={`w-full text-left px-3 py-1.5 text-xs transition-colors flex items-center gap-2 ${
+                className={`w-full text-left px-3 py-1.5 text-xs transition-colors flex items-center gap-2 rounded-xl ${
                   i === autocompleteIndex ? "bg-brand-50 text-brand-700" : "text-foreground hover:bg-muted"
                 }`}
               >

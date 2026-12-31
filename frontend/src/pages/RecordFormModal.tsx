@@ -249,11 +249,11 @@ export function SelectInput({ value, onChange, options, placeholder }: { value: 
         <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div className="absolute left-0 right-0 top-full z-50 mt-1.5 max-h-56 overflow-auto rounded-xl border border-border bg-popover py-1.5 text-popover-foreground shadow-xl">
+        <div className="absolute left-0 right-0 top-full z-50 mt-1.5 max-h-56 overflow-auto rounded-2xl border border-border bg-popover p-1.5 text-popover-foreground shadow-xl">
           <button
             type="button"
             onClick={() => { onChange(""); setOpen(false); }}
-            className={`w-full px-3 py-2 text-sm text-left transition-colors ${!value ? "bg-muted text-muted-foreground italic" : "text-muted-foreground hover:bg-muted"}`}
+            className={`w-full px-3 py-2 text-sm text-left transition-colors rounded-xl ${!value ? "bg-muted text-muted-foreground italic" : "text-muted-foreground hover:bg-muted"}`}
           >
             {placeholder}
           </button>
@@ -262,7 +262,7 @@ export function SelectInput({ value, onChange, options, placeholder }: { value: 
               key={opt}
               type="button"
               onClick={() => { onChange(opt); setOpen(false); }}
-              className={`w-full px-3 py-2 text-sm text-left transition-colors capitalize ${value === opt ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium" : "text-foreground hover:bg-muted"}`}
+              className={`w-full px-3 py-2 text-sm text-left transition-colors capitalize rounded-xl ${value === opt ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium" : "text-foreground hover:bg-muted"}`}
             >
               {opt}
             </button>

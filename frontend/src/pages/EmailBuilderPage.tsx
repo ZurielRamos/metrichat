@@ -336,7 +336,7 @@ function LanguageDropdown({
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute top-full left-0 mt-1 w-48 bg-white rounded-xl shadow-lg border border-gray-200 py-1 z-50 animate-in fade-in slide-in-from-top-1 duration-150">
+          <div className="absolute top-full left-0 mt-1 w-48 bg-popover rounded-2xl shadow-xl border border-border p-1.5 z-50 animate-in fade-in slide-in-from-top-1 duration-150">
             {/* Existing translations */}
             {existingLangs.map((lang) => {
               const opt = LANGUAGE_OPTIONS.find((o) => o.code === lang);
@@ -344,7 +344,7 @@ function LanguageDropdown({
                 <button
                   key={lang}
                   onClick={() => { onLanguageChange(lang); setOpen(false); }}
-                  className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left transition-colors ${
+                  className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left transition-colors rounded-xl ${
                     lang === currentLanguage
                       ? "bg-brand-50 text-brand-700 font-medium"
                       : "text-gray-700 hover:bg-gray-50"
@@ -367,7 +367,7 @@ function LanguageDropdown({
                   <button
                     key={opt.code}
                     onClick={() => { onLanguageChange(opt.code); setOpen(false); }}
-                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-left text-gray-500 hover:bg-gray-50 transition-colors"
+                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-left text-gray-500 hover:bg-gray-50 transition-colors rounded-xl"
                   >
                     <Plus className="h-3 w-3 text-gray-400" />
                     <span>{opt.label}</span>

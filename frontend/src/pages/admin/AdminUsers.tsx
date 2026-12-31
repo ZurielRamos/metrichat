@@ -302,7 +302,7 @@ export function AdminUsers() {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.75 }}
               transition={{ duration: 0.15, ease: [0.4, 0, 0.2, 1] }}
-              className="fixed z-[100] bg-popover text-popover-foreground rounded-lg shadow-lg border border-border py-1 w-48 origin-top-left"
+              className="fixed z-[100] bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border p-1.5 w-48 origin-top-left"
               style={{ top: contextMenu.y, left: contextMenu.x }}
               onClick={(e) => e.stopPropagation()}
             >
@@ -311,14 +311,14 @@ export function AdminUsers() {
                 <p className="text-xs text-muted-foreground truncate">{contextMenu.user.email}</p>
               </div>
               <button
-                className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"
+                className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors rounded-xl"
                 onClick={() => setContextMenu(null)}
               >
                 <Info className="h-4 w-4 text-brand-500" />
                 Ver detalles
               </button>
               <button
-                className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"
+                className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors rounded-xl"
                 onClick={() => {
                   setEditingUser(contextMenu.user);
                   setEditForm({
@@ -334,7 +334,7 @@ export function AdminUsers() {
                 Editar
               </button>
               <button
-                className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"
+                className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors rounded-xl"
                 onClick={() => {
                   setTenantsModal(contextMenu.user);
                   setContextMenu(null);
@@ -343,16 +343,16 @@ export function AdminUsers() {
                 <Building2 className="h-4 w-4 text-accent-500" />
                 Administrar cuentas
               </button>
-              <div className="border-t border-border my-1" />
+              <div className="border-t border-border my-1.5" />
               <button
-                className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-amber-700 hover:bg-amber-50 transition-colors"
+                className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-amber-700 hover:bg-amber-50 transition-colors rounded-xl"
                 onClick={() => setContextMenu(null)}
               >
                 <Ban className="h-4 w-4" />
                 {contextMenu.user.isActive ? "Inhabilitar" : "Habilitar"}
               </button>
               <button
-                className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors rounded-xl"
                 onClick={() => setContextMenu(null)}
               >
                 <Archive className="h-4 w-4" />
@@ -1008,7 +1008,7 @@ function TenantAutocomplete({
       </button>
 
       {open && (
-        <div className="absolute z-50 bottom-full left-0 mb-1 w-full bg-card border border-border rounded-lg shadow-lg overflow-hidden">
+        <div className="absolute z-50 bottom-full left-0 mb-1 w-full bg-card border border-border rounded-2xl shadow-xl overflow-hidden">
           <div className="p-2 border-b border-border">
             <input
               type="text"
@@ -1028,7 +1028,7 @@ function TenantAutocomplete({
                   key={t.id}
                   type="button"
                   onClick={() => { onChange(t.id); setOpen(false); setSearch(""); }}
-                  className={`flex items-center gap-2 w-full px-3 py-1.5 text-sm rounded-md text-left transition-colors ${
+                  className={`flex items-center gap-2 w-full px-3 py-1.5 text-sm rounded-xl text-left transition-colors ${
                     t.id === value ? "bg-brand-50 text-brand-700" : "text-foreground hover:bg-muted"
                   }`}
                 >
@@ -1082,13 +1082,13 @@ function RoleSelector({
       </button>
 
       {open && (
-        <div className="absolute z-50 bottom-full right-0 mb-1 w-40 bg-card border border-border rounded-lg shadow-lg overflow-hidden p-1">
+        <div className="absolute z-50 bottom-full right-0 mb-1 w-40 bg-card border border-border rounded-2xl shadow-xl overflow-hidden p-1">
           {roles.map((r) => (
             <button
               key={r.value}
               type="button"
               onClick={() => { onChange(r.value); setOpen(false); }}
-              className={`flex items-center gap-2 w-full px-3 py-2 text-sm rounded-md text-left transition-colors ${
+              className={`flex items-center gap-2 w-full px-3 py-2 text-sm rounded-xl text-left transition-colors ${
                 r.value === value ? r.color : "text-foreground hover:bg-muted"
               }`}
             >

@@ -207,7 +207,7 @@ export const ChatInput = memo(function ChatInput({
                   <Smile className="h-4.5 w-4.5" />
                 </button>
                 {showEmojiPicker && (
-                  <div className="absolute bottom-full left-0 mb-2 p-2 bg-popover rounded-xl shadow-lg border border-border grid grid-cols-10 gap-1 w-64 z-50">
+                  <div className="absolute bottom-full left-0 mb-2 p-2 bg-popover rounded-2xl shadow-xl border border-border grid grid-cols-10 gap-1 w-64 z-50">
                     {QUICK_EMOJIS.map((emoji) => (
                       <button key={emoji} onClick={() => insertEmoji(emoji)} className="h-8 w-8 flex items-center justify-center rounded hover:bg-muted text-lg transition-colors">
                         {emoji}

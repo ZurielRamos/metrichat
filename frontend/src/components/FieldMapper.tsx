@@ -247,12 +247,12 @@ export function FieldMapper({
                 <svg className={`h-3.5 w-3.5 text-muted-foreground transition-transform ${matchSelectorOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
               </button>
               {matchSelectorOpen && (
-                <div className="absolute right-0 top-full mt-1 w-48 bg-popover text-popover-foreground rounded-lg border border-border shadow-lg py-1 z-50 max-h-48 overflow-auto">
-                  <button onClick={() => { onMatchFieldChange("none"); setMatchSelectorOpen(false); }} className={`w-full px-3 py-1.5 text-xs text-left transition-colors ${matchField === "none" ? "bg-brand-50 text-brand-700 font-medium" : "text-foreground hover:bg-muted"}`}>
+                <div className="absolute right-0 top-full mt-1 w-48 bg-popover text-popover-foreground rounded-2xl border border-border shadow-xl p-1.5 z-50 max-h-48 overflow-auto">
+                  <button onClick={() => { onMatchFieldChange("none"); setMatchSelectorOpen(false); }} className={`w-full px-3 py-1.5 text-xs text-left transition-colors rounded-xl ${matchField === "none" ? "bg-brand-50 text-brand-700 font-medium" : "text-foreground hover:bg-muted"}`}>
                     No actualizar (crear nuevos)
                   </button>
                   {targetFields.map((f) => (
-                    <button key={f.field} onClick={() => { onMatchFieldChange(f.field); setMatchSelectorOpen(false); }} className={`w-full px-3 py-1.5 text-xs text-left transition-colors ${matchField === f.field ? "bg-brand-50 text-brand-700 font-medium" : "text-foreground hover:bg-muted"}`}>
+                    <button key={f.field} onClick={() => { onMatchFieldChange(f.field); setMatchSelectorOpen(false); }} className={`w-full px-3 py-1.5 text-xs text-left transition-colors rounded-xl ${matchField === f.field ? "bg-brand-50 text-brand-700 font-medium" : "text-foreground hover:bg-muted"}`}>
                       {f.label} <span className="text-muted-foreground font-mono">({f.field})</span>
                     </button>
                   ))}

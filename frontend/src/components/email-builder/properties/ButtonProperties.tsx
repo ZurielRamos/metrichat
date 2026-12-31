@@ -68,7 +68,7 @@ function InlineVariablesButton({ onSelect }: { onSelect: (v: Variable) => void }
       {open && createPortal(
         <div
           ref={popoverRef}
-          className="fixed z-[9999] bg-card rounded-xl shadow-xl border border-border w-[210px] overflow-hidden"
+          className="fixed z-[9999] bg-card rounded-2xl shadow-xl border border-border w-[210px] overflow-hidden"
           style={{ top: coords.top, left: coords.left }}
         >
           <div className="px-2 pt-2 pb-1">
@@ -92,7 +92,7 @@ function InlineVariablesButton({ onSelect }: { onSelect: (v: Variable) => void }
                   <button
                     key={v.field}
                     onClick={() => { onSelect(v); setOpen(false); }}
-                    className="w-full text-left px-3 py-1.5 text-xs text-foreground hover:bg-brand-50 hover:text-brand-700 transition-colors flex items-center gap-2"
+                    className="w-full text-left px-3 py-1.5 text-xs text-foreground hover:bg-brand-50 hover:text-brand-700 transition-colors flex items-center gap-2 rounded-xl"
                   >
                     <Braces className="h-3 w-3 text-muted-foreground shrink-0" />
                     <span className="truncate">{v.label}</span>

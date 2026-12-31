@@ -193,10 +193,10 @@ function EditFieldInput({ field, value, onChange }: { field: any; value: any; on
             <svg className={`h-4 w-4 text-muted-foreground transition-transform ${selectOpen ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
           </button>
           {selectOpen && (
-            <div className="absolute left-0 right-0 top-full mt-1 bg-popover text-popover-foreground rounded-lg border border-border shadow-lg py-1 z-50 max-h-48 overflow-auto">
-              <button type="button" onClick={() => { onChange(""); setSelectOpen(false); }} className="w-full px-3 py-2 text-sm text-left text-muted-foreground hover:bg-muted italic">Ninguno</button>
+            <div className="absolute left-0 right-0 top-full mt-1 bg-popover text-popover-foreground rounded-2xl border border-border shadow-xl p-1.5 z-50 max-h-48 overflow-auto">
+              <button type="button" onClick={() => { onChange(""); setSelectOpen(false); }} className="w-full px-3 py-2 text-sm text-left text-muted-foreground hover:bg-muted italic rounded-xl">Ninguno</button>
               {field.options.map((opt: string) => (
-                <button key={opt} type="button" onClick={() => { onChange(opt); setSelectOpen(false); }} className={`w-full px-3 py-2 text-sm text-left transition-colors capitalize ${value === opt ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium" : "text-foreground hover:bg-muted"}`}>{opt}</button>
+                <button key={opt} type="button" onClick={() => { onChange(opt); setSelectOpen(false); }} className={`w-full px-3 py-2 text-sm text-left transition-colors capitalize rounded-xl ${value === opt ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium" : "text-foreground hover:bg-muted"}`}>{opt}</button>
               ))}
             </div>
           )}

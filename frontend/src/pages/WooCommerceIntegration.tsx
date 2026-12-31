@@ -69,7 +69,7 @@ function Dropdown({ value, options, onChange, placeholder = "Seleccionar...", cl
         <ChevronDown className={`h-4 w-4 text-muted-foreground shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div className="absolute left-0 right-0 bottom-full mb-1 bg-popover text-popover-foreground rounded-xl border border-border shadow-lg py-1 z-50 max-h-56 overflow-y-auto">
+        <div className="absolute left-0 right-0 bottom-full mb-1 bg-popover text-popover-foreground rounded-2xl border border-border shadow-xl p-1.5 z-50 max-h-56 overflow-y-auto">
           {options.map((opt) => {
             const isSelected = opt.value === value;
             return (
@@ -77,7 +77,7 @@ function Dropdown({ value, options, onChange, placeholder = "Seleccionar...", cl
                 key={opt.value}
                 type="button"
                 onClick={() => { onChange(opt.value); setOpen(false); }}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 text-left text-sm transition-colors ${isSelected ? "bg-brand-50 text-brand-800" : "hover:bg-muted text-foreground"}`}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 text-left text-sm transition-colors rounded-xl ${isSelected ? "bg-brand-50 text-brand-800" : "hover:bg-muted text-foreground"}`}
               >
                 {opt.icon && <opt.icon className={`h-4 w-4 shrink-0 ${isSelected ? "text-brand-600" : "text-muted-foreground"}`} />}
                 <div className="flex-1 min-w-0">

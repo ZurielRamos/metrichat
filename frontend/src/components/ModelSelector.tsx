@@ -101,7 +101,7 @@ export function ModelSelector({ value, onChange, className }: ModelSelectorProps
       </button>
 
       {open && (
-        <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-popover text-popover-foreground rounded-xl shadow-lg border border-border overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150">
+        <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150">
           <div className="px-3 py-2 border-b border-border">
             <div className="relative">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
@@ -128,7 +128,7 @@ export function ModelSelector({ value, onChange, className }: ModelSelectorProps
                   key={m.id}
                   type="button"
                   onClick={() => handleSelect(m)}
-                  className={`w-full flex items-center gap-2 px-3 py-2.5 text-left transition-colors border-b border-gray-50 last:border-0 ${m.id === value ? "bg-brand-50" : "hover:bg-muted"}`}
+                  className={`w-full flex items-center gap-2 px-3 py-2.5 text-left transition-colors border-b border-gray-50 last:border-0 rounded-xl ${m.id === value ? "bg-brand-50" : "hover:bg-muted"}`}
                 >
                   <Check className={`h-3.5 w-3.5 shrink-0 ${m.id === value ? "text-brand-600" : "text-transparent"}`} />
                   <div className="flex-1 min-w-0">

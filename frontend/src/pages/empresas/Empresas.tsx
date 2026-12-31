@@ -226,14 +226,14 @@ export function Empresas() {
               <ChevronDown className="h-3.5 w-3.5" />
             </button>
             {menuOpen && (
-              <div className="absolute right-0 top-full mt-2 w-56 bg-popover text-popover-foreground rounded-lg shadow-lg border border-border py-1 z-50 animate-in fade-in slide-in-from-top-1 duration-150">
+              <div className="absolute right-0 top-full mt-2 w-56 bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border p-1.5 z-50 animate-in fade-in slide-in-from-top-1 duration-150">
                 <button
                   type="button"
                   onClick={() => {
                     setMenuOpen(false);
                     navigate(`/${slug}/empresas/importar`);
                   }}
-                  className="flex items-center gap-2 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"
+                  className="flex items-center gap-2 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors rounded-xl"
                 >
                   <Upload className="h-4 w-4 text-muted-foreground" />
                   Importar datos
@@ -246,7 +246,7 @@ export function Empresas() {
                       setMenuOpen(false);
                       previewMigration();
                     }}
-                    className="flex items-center gap-2 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors disabled:opacity-50"
+                    className="flex items-center gap-2 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors disabled:opacity-50 rounded-xl"
                   >
                     <Users className="h-4 w-4 text-muted-foreground" />
                     Traer desde contactos

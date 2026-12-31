@@ -148,9 +148,9 @@ export function BulkActionBar({ count, allSelected, total, fields, onClear, onSe
                       <ChevronDown className="h-3 w-3 text-muted-foreground" />
                     </button>
                     {valueOpen && (
-                      <div className="absolute left-0 right-0 bottom-full mb-1 bg-popover text-popover-foreground rounded-lg border border-border shadow-lg py-1 max-h-36 overflow-auto z-10">
+                      <div className="absolute left-0 right-0 bottom-full mb-1 bg-popover text-popover-foreground rounded-2xl border border-border shadow-xl p-1.5 max-h-36 overflow-auto z-10">
                         {selectedField.options.map((opt) => (
-                          <button key={opt} onClick={() => { setFieldValue(opt); setValueOpen(false); }} className={`w-full px-3 py-1.5 text-xs text-left capitalize transition-colors ${fieldValue === opt ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium" : "text-foreground hover:bg-muted"}`}>{opt}</button>
+                          <button key={opt} onClick={() => { setFieldValue(opt); setValueOpen(false); }} className={`w-full px-3 py-1.5 text-xs text-left capitalize transition-colors rounded-xl ${fieldValue === opt ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium" : "text-foreground hover:bg-muted"}`}>{opt}</button>
                         ))}
                       </div>
                     )}

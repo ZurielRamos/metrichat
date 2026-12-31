@@ -283,7 +283,7 @@ export function Equipos() {
       {teamContextMenu && (
         <div
           ref={teamContextRef}
-          className="fixed z-50 w-44 bg-popover text-popover-foreground rounded-lg shadow-lg border border-border py-1 animate-in fade-in zoom-in-95 duration-100"
+          className="fixed z-50 w-44 bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border p-1.5 animate-in fade-in zoom-in-95 duration-100"
           style={{ top: teamContextMenu.y, left: teamContextMenu.x }}
         >
           <button
@@ -293,15 +293,15 @@ export function Equipos() {
               setEditDesc(teamContextMenu.team.description || "");
               setTeamContextMenu(null);
             }}
-            className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"
+            className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors rounded-xl"
           >
             <Pencil className="h-4 w-4 text-muted-foreground" />
             Editar
           </button>
-          <div className="border-t border-border my-1" />
+          <div className="border-t border-border my-1.5" />
           <button
             onClick={() => { handleDeleteTeam(teamContextMenu.team); setTeamContextMenu(null); }}
-            className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+            className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors rounded-xl"
           >
             <Trash2 className="h-4 w-4 text-red-400" />
             Eliminar

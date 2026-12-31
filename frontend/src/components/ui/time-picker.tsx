@@ -60,7 +60,7 @@ export function TimePicker({ value, onChange }: TimePickerProps) {
       </button>
 
       {open && (
-        <div className="absolute z-50 top-full left-0 mt-1 bg-card border border-border rounded-xl shadow-lg p-3 w-[220px]">
+        <div className="absolute z-50 top-full left-0 mt-1 bg-card border border-border rounded-2xl shadow-xl p-3 w-[220px]">
           <div className="flex gap-2">
             {/* Hours */}
             <div className="flex-1">

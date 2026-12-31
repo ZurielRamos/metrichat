@@ -181,12 +181,12 @@ export function SmsTemplateModal({ open, onClose, onSave, translations, defaultL
               {langDropdownOpen && (
                 <>
                   <div className="fixed inset-0 z-40" onClick={() => setLangDropdownOpen(false)} />
-                  <div className="absolute top-full left-0 mt-1 w-44 bg-popover text-popover-foreground rounded-xl shadow-lg border border-border py-1 z-50 animate-in fade-in slide-in-from-top-1 duration-150">
+                  <div className="absolute top-full left-0 mt-1 w-44 bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border p-1.5 z-50 animate-in fade-in slide-in-from-top-1 duration-150">
                     {existingLangs.map((lang) => (
                       <button
                         key={lang}
                         onClick={() => handleLanguageChange(lang)}
-                        className={`w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left transition-colors ${
+                        className={`w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left transition-colors rounded-xl ${
                           lang === currentLanguage ? "bg-brand-50 text-brand-700 font-medium" : "text-foreground hover:bg-muted"
                         }`}
                       >
@@ -196,7 +196,7 @@ export function SmsTemplateModal({ open, onClose, onSave, translations, defaultL
                     ))}
                     {availableLangs.length > 0 && (
                       <>
-                        <div className="border-t border-border my-1" />
+                        <div className="border-t border-border my-1.5" />
                         <div className="px-3 py-1">
                           <p className="text-[9px] text-muted-foreground font-medium uppercase">Agregar idioma</p>
                         </div>
@@ -204,7 +204,7 @@ export function SmsTemplateModal({ open, onClose, onSave, translations, defaultL
                           <button
                             key={opt.code}
                             onClick={() => handleLanguageChange(opt.code)}
-                            className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left text-muted-foreground hover:bg-muted transition-colors"
+                            className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left text-muted-foreground hover:bg-muted transition-colors rounded-xl"
                           >
                             <Plus className="h-3 w-3 text-muted-foreground" />
                             <span>{opt.label}</span>
@@ -285,14 +285,14 @@ export function SmsTemplateModal({ open, onClose, onSave, translations, defaultL
               const pos = getCaretCoords();
               return createPortal(
                 <div
-                  className="fixed z-[9999] bg-popover text-popover-foreground rounded-lg shadow-xl border border-border w-[220px] max-h-[180px] overflow-y-auto py-1"
+                  className="fixed z-[9999] bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border w-[220px] max-h-[180px] overflow-y-auto p-1.5"
                   style={{ top: pos.top, left: Math.min(pos.left, window.innerWidth - 230) }}
                 >
                   {filtered.map((v, i) => (
                     <button
                       key={v.field}
                       onMouseDown={(e) => { e.preventDefault(); selectVariable(v); }}
-                      className={`w-full text-left px-3 py-1.5 text-xs transition-colors flex items-center gap-2 ${
+                      className={`w-full text-left px-3 py-1.5 text-xs transition-colors flex items-center gap-2 rounded-xl ${
                         i === autocompleteIndex ? "bg-brand-50 text-brand-700" : "text-foreground hover:bg-muted"
                       }`}
                     >

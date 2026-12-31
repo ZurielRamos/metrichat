@@ -48,7 +48,7 @@ export function GlassSelect({ value, onChange, options, label }: Props) {
         <div
           role="listbox"
           aria-label={label}
-          className="absolute right-0 top-full mt-2 w-48 bg-popover text-popover-foreground rounded-lg shadow-lg border border-border py-1 z-50 animate-in fade-in slide-in-from-top-1 duration-150"
+          className="absolute right-0 top-full mt-2 w-48 bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border p-1.5 z-50 animate-in fade-in slide-in-from-top-1 duration-150"
         >
           {options.map((o) => (
             <button
@@ -60,7 +60,7 @@ export function GlassSelect({ value, onChange, options, label }: Props) {
                 onChange(o.value);
                 setOpen(false);
               }}
-              className="flex items-center gap-2 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"
+              className="flex items-center gap-2 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors rounded-xl"
             >
               <Check className={`h-3.5 w-3.5 shrink-0 ${o.value === value ? "opacity-100" : "opacity-0"}`} />
               {o.label}

@@ -125,7 +125,7 @@ function ColumnAddSelector({ available, onAdd }: { available: ColumnDef[]; onAdd
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
-            className="absolute left-0 right-0 top-full mt-1 bg-popover text-popover-foreground rounded-lg border border-border shadow-lg py-1 z-50 max-h-52 overflow-auto"
+            className="absolute left-0 right-0 top-full mt-1 bg-popover text-popover-foreground rounded-2xl border border-border shadow-xl p-1.5 z-50 max-h-52 overflow-auto"
           >
             {systemAvailable.length > 0 && (
               <>
@@ -134,7 +134,7 @@ function ColumnAddSelector({ available, onAdd }: { available: ColumnDef[]; onAdd
                   <button
                     key={col.key}
                     onClick={() => { onAdd(col.key); setOpen(false); }}
-                    className="w-full px-3 py-2 text-left text-xs text-foreground hover:bg-muted transition-colors flex items-center justify-between"
+                    className="w-full px-3 py-2 text-left text-xs text-foreground hover:bg-muted transition-colors flex items-center justify-between rounded-xl"
                   >
                     <span>{col.label}</span>
                     <span className="text-[10px] text-muted-foreground font-mono">{col.key}</span>
@@ -149,7 +149,7 @@ function ColumnAddSelector({ available, onAdd }: { available: ColumnDef[]; onAdd
                   <button
                     key={col.key}
                     onClick={() => { onAdd(col.key); setOpen(false); }}
-                    className="w-full px-3 py-2 text-left text-xs text-foreground hover:bg-muted transition-colors flex items-center justify-between"
+                    className="w-full px-3 py-2 text-left text-xs text-foreground hover:bg-muted transition-colors flex items-center justify-between rounded-xl"
                   >
                     <span>{col.label}</span>
                     <span className="text-[10px] text-purple-500 dark:text-purple-400 font-mono">{col.key.replace("custom_", "")}</span>

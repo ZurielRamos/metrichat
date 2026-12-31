@@ -317,7 +317,7 @@ export function NotificationBell() {
                       <button
                         key={notification.id}
                         onClick={() => handleMarkAsRead(notification)}
-                        className={`w-full flex items-start gap-3 px-4 py-3 text-left hover:bg-muted transition-colors ${
+                        className={`w-full flex items-start gap-3 px-4 py-3 text-left hover:bg-muted transition-colors rounded-xl ${
                           !notification.read ? "bg-indigo-50/40 dark:bg-indigo-500/10" : ""
                         }`}
                       >

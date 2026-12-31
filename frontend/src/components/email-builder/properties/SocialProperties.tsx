@@ -132,7 +132,7 @@ function IconStyleSelector({ value, onChange }: { value: IconStyle; onChange: (v
       {open && createPortal(
         <div
           ref={popoverRef}
-          className="fixed z-[9999] bg-card rounded-xl shadow-xl border border-border overflow-hidden"
+          className="fixed z-[9999] bg-card rounded-2xl shadow-xl border border-border overflow-hidden"
           style={{ top: coords.top, left: coords.left, width: coords.width }}
         >
           <div className="max-h-[320px] overflow-y-auto py-1">
@@ -140,7 +140,7 @@ function IconStyleSelector({ value, onChange }: { value: IconStyle; onChange: (v
               <button
                 key={style.id}
                 onClick={() => { onChange(style.id); setOpen(false); }}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 text-left hover:bg-muted transition-colors ${value === style.id ? "bg-brand-50" : ""}`}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 text-left hover:bg-muted transition-colors rounded-xl ${value === style.id ? "bg-brand-50" : ""}`}
               >
                 <div className="flex items-center gap-1.5 shrink-0">
                   <StylePreviewIcon network="facebook" style={style.id} size={22} />
@@ -224,7 +224,7 @@ function AddNetworkDropdown({ onSelect, existingNetworks }: { onSelect: (network
       {open && createPortal(
         <div
           ref={popoverRef}
-          className="fixed z-[9999] bg-card rounded-xl shadow-xl border border-border w-[230px] overflow-hidden"
+          className="fixed z-[9999] bg-card rounded-2xl shadow-xl border border-border w-[230px] overflow-hidden"
           style={{ top: coords.top, left: coords.left }}
         >
           <p className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wide px-3 pt-2 pb-1">Seleccionar red social</p>
@@ -236,7 +236,7 @@ function AddNetworkDropdown({ onSelect, existingNetworks }: { onSelect: (network
                   key={network.id}
                   onClick={() => { if (!alreadyAdded) { onSelect(network.id); setOpen(false); } }}
                   disabled={alreadyAdded}
-                  className={`w-full text-left px-3 py-2 text-xs flex items-center gap-2.5 transition-colors ${alreadyAdded ? "opacity-40 cursor-not-allowed" : "hover:bg-muted"}`}
+                  className={`w-full text-left px-3 py-2 text-xs flex items-center gap-2.5 transition-colors rounded-xl ${alreadyAdded ? "opacity-40 cursor-not-allowed" : "hover:bg-muted"}`}
                 >
                   <NetworkIcon network={network.id} size={14} bgSize={24} />
                   <span className="text-foreground">{network.label}</span>

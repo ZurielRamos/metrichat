@@ -202,7 +202,7 @@ function FilterRow({ filter, fields, operators, fieldOptions, fieldType, onUpdat
           <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
         </button>
         {fieldOpen && (
-          <div className="absolute left-0 top-full mt-1 w-48 bg-popover text-popover-foreground rounded-xl shadow-xl border border-border py-1.5 z-50 max-h-48 overflow-auto">
+          <div className="absolute left-0 top-full mt-1 w-48 bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border p-1.5 z-50 max-h-48 overflow-auto">
             {fields.map((f) => (
               <button
                 key={f.fieldKey}
@@ -210,7 +210,7 @@ function FilterRow({ filter, fields, operators, fieldOptions, fieldType, onUpdat
                   onUpdate({ field: f.fieldKey, operator: "equals", value: "" });
                   setFieldOpen(false);
                 }}
-                className={`w-full px-3 py-2 text-sm text-left transition-colors ${filter.field === f.fieldKey ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium" : "text-foreground hover:bg-muted"}`}
+                className={`w-full px-3 py-2 text-sm text-left transition-colors rounded-xl ${filter.field === f.fieldKey ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium" : "text-foreground hover:bg-muted"}`}
               >
                 {f.fieldLabel}
               </button>
@@ -229,12 +229,12 @@ function FilterRow({ filter, fields, operators, fieldOptions, fieldType, onUpdat
           <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
         </button>
         {operatorOpen && (
-          <div className="absolute left-0 top-full mt-1 w-44 bg-popover text-popover-foreground rounded-xl shadow-xl border border-border py-1.5 z-50">
+          <div className="absolute left-0 top-full mt-1 w-44 bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border p-1.5 z-50">
             {operators.map((op) => (
               <button
                 key={`${op.value}-${op.label}`}
                 onClick={() => { onUpdate({ operator: op.value }); setOperatorOpen(false); }}
-                className={`w-full px-3 py-2 text-sm text-left transition-colors ${filter.operator === op.value ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium" : "text-foreground hover:bg-muted"}`}
+                className={`w-full px-3 py-2 text-sm text-left transition-colors rounded-xl ${filter.operator === op.value ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium" : "text-foreground hover:bg-muted"}`}
               >
                 {op.label}
               </button>
@@ -256,12 +256,12 @@ function FilterRow({ filter, fields, operators, fieldOptions, fieldType, onUpdat
                 <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
               </button>
               {valueOpen && (
-                <div className="absolute left-0 top-full mt-1 w-44 bg-popover text-popover-foreground rounded-xl shadow-xl border border-border py-1.5 z-50 max-h-48 overflow-auto">
+                <div className="absolute left-0 top-full mt-1 w-44 bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border p-1.5 z-50 max-h-48 overflow-auto">
                   {fieldOptions.map((opt) => (
                     <button
                       key={opt}
                       onClick={() => { onUpdate({ value: opt }); setValueOpen(false); }}
-                      className={`w-full px-3 py-2 text-sm text-left capitalize transition-colors ${filter.value === opt ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium" : "text-foreground hover:bg-muted"}`}
+                      className={`w-full px-3 py-2 text-sm text-left capitalize transition-colors rounded-xl ${filter.value === opt ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium" : "text-foreground hover:bg-muted"}`}
                     >
                       {optionLabel(opt, fieldType)}
                     </button>

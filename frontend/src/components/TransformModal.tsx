@@ -90,14 +90,14 @@ export function TransformModal({ open, onClose, fieldLabel, sourceFields, value,
                         initial={{ opacity: 0, y: -4 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -4 }}
-                        className="absolute left-0 right-0 top-full mt-1 bg-popover text-popover-foreground rounded-lg border border-border shadow-lg py-1 z-50 max-h-52 overflow-auto"
+                        className="absolute left-0 right-0 top-full mt-1 bg-popover text-popover-foreground rounded-2xl border border-border shadow-xl p-1.5 z-50 max-h-52 overflow-auto"
                       >
                         {TRANSFORMS.map((t) => (
                           <button
                             key={t.value}
                             type="button"
                             onClick={() => { setConfig({ type: t.value }); setTypeOpen(false); }}
-                            className={`w-full px-3 py-2 text-left transition-colors ${config.type === t.value ? 'bg-brand-50' : 'hover:bg-muted'}`}
+                            className={`w-full px-3 py-2 text-left transition-colors rounded-xl ${config.type === t.value ? 'bg-brand-50' : 'hover:bg-muted'}`}
                           >
                             <span className={`text-xs ${config.type === t.value ? 'font-medium text-brand-700' : 'text-foreground'}`}>{t.label}</span>
                             <p className="text-[10px] text-muted-foreground">{t.description}</p>

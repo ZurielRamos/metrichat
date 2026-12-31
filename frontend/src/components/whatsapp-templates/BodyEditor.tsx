@@ -197,7 +197,7 @@ export function BodyEditor({ value, onChange, analysis, maxLength = 1024, placeh
       {emojiOpen && emojiPos && createPortal(
         <motion.div
           id="tpl-emoji-pop"
-          className="fixed z-[70] w-[288px] overflow-hidden rounded-xl border border-border bg-card shadow-lg"
+          className="fixed z-[70] w-[288px] overflow-hidden rounded-2xl border border-border bg-card shadow-xl"
           style={{ left: emojiPos.left, top: emojiPos.top, bottom: emojiPos.bottom }}
           initial={{ opacity: 0, y: emojiPos.bottom !== undefined ? 6 : -6, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}

@@ -120,14 +120,14 @@ function GroupAutocomplete({ value, onChange, existingGroups }: { value: string;
         className="w-full px-4 py-2.5 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
       />
       {open && filtered.length > 0 && (
-        <div className="absolute left-0 right-0 top-full mt-1 bg-popover text-popover-foreground rounded-lg border border-border shadow-lg py-1 z-50 max-h-48 overflow-auto">
+        <div className="absolute left-0 right-0 top-full mt-1 bg-popover text-popover-foreground rounded-2xl border border-border shadow-xl p-1.5 z-50 max-h-48 overflow-auto">
           {filtered.map((group) => (
             <button
               key={group}
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => { onChange(group); setInputValue(group); setOpen(false); }}
-              className={`w-full px-4 py-2 text-sm text-left transition-colors capitalize ${value === group ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium" : "text-foreground hover:bg-muted"}`}
+              className={`w-full px-4 py-2 text-sm text-left transition-colors capitalize rounded-xl ${value === group ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium" : "text-foreground hover:bg-muted"}`}
             >
               {group}
             </button>
@@ -241,12 +241,12 @@ function DefaultValueSelector({ options, value, onChange }: { options: string[];
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.15 }}
-            className="absolute left-0 right-0 top-full mt-1 bg-popover text-popover-foreground rounded-lg border border-border shadow-lg py-1 z-50 max-h-40 overflow-auto"
+            className="absolute left-0 right-0 top-full mt-1 bg-popover text-popover-foreground rounded-2xl border border-border shadow-xl p-1.5 z-50 max-h-40 overflow-auto"
           >
             <button
               type="button"
               onClick={() => { onChange(""); setOpen(false); }}
-              className={`w-full px-4 py-2 text-sm text-left transition-colors ${!value ? 'bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium' : 'text-muted-foreground italic hover:bg-muted'}`}
+              className={`w-full px-4 py-2 text-sm text-left transition-colors rounded-xl ${!value ? 'bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium' : 'text-muted-foreground italic hover:bg-muted'}`}
             >
               Sin valor por defecto
             </button>
@@ -255,7 +255,7 @@ function DefaultValueSelector({ options, value, onChange }: { options: string[];
                 key={opt}
                 type="button"
                 onClick={() => { onChange(opt); setOpen(false); }}
-                className={`w-full px-4 py-2 text-sm text-left transition-colors ${value === opt ? 'bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium' : 'text-foreground hover:bg-muted'}`}
+                className={`w-full px-4 py-2 text-sm text-left transition-colors rounded-xl ${value === opt ? 'bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium' : 'text-foreground hover:bg-muted'}`}
               >
                 {opt}
               </button>
@@ -400,7 +400,7 @@ function ComputedFieldBuilder({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: 0.15 }}
-                className="absolute left-0 right-0 top-full mt-1 bg-popover text-popover-foreground rounded-lg border border-border shadow-lg py-1 z-50 max-h-60 overflow-auto"
+                className="absolute left-0 right-0 top-full mt-1 bg-popover text-popover-foreground rounded-2xl border border-border shadow-xl p-1.5 z-50 max-h-60 overflow-auto"
               >
                 {OPERATIONS.map((cat) => (
                   <div key={cat.category}>
@@ -413,7 +413,7 @@ function ComputedFieldBuilder({
                           onChange({ ...value, operation: op.value, fields: [], outputType: op.outputType });
                           setOpSelectorOpen(false);
                         }}
-                        className={`w-full px-4 py-2.5 text-left transition-colors ${value.operation === op.value ? 'bg-brand-50 dark:bg-brand-700/40' : 'hover:bg-muted'}`}
+                        className={`w-full px-4 py-2.5 text-left transition-colors rounded-xl ${value.operation === op.value ? 'bg-brand-50 dark:bg-brand-700/40' : 'hover:bg-muted'}`}
                       >
                         <span className={`text-sm ${value.operation === op.value ? 'font-medium text-brand-700 dark:text-brand-100' : 'text-foreground'}`}>{op.label}</span>
                         <p className="text-[11px] text-muted-foreground mt-0.5">{op.description}</p>
@@ -483,14 +483,14 @@ function ComputedFieldBuilder({
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -4 }}
                       transition={{ duration: 0.15 }}
-                      className="absolute left-0 top-full mt-1 w-52 bg-popover text-popover-foreground rounded-lg border border-border shadow-lg py-1 z-50 max-h-48 overflow-auto"
+                      className="absolute left-0 top-full mt-1 w-52 bg-popover text-popover-foreground rounded-2xl border border-border shadow-xl p-1.5 z-50 max-h-48 overflow-auto"
                     >
                       {availableFields.map((af) => (
                         <button
                           key={af.key}
                           type="button"
                           onClick={() => addField(af.key)}
-                          className="w-full px-3 py-2 text-left text-sm text-foreground hover:bg-muted transition-colors flex items-center justify-between"
+                          className="w-full px-3 py-2 text-left text-sm text-foreground hover:bg-muted transition-colors flex items-center justify-between rounded-xl"
                         >
                           <span>{af.label}</span>
                           <span className="text-[10px] text-muted-foreground font-mono">{af.key}</span>
@@ -644,14 +644,14 @@ function ConditionOperatorSelector({ value, onChange }: { value: string; onChang
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.15 }}
-            className="absolute left-0 right-0 top-full mt-1 bg-popover text-popover-foreground rounded-lg border border-border shadow-lg py-1 z-50"
+            className="absolute left-0 right-0 top-full mt-1 bg-popover text-popover-foreground rounded-2xl border border-border shadow-xl p-1.5 z-50"
           >
             {operators.map((op) => (
               <button
                 key={op.value}
                 type="button"
                 onClick={() => { onChange(op.value); setOpen(false); }}
-                className={`w-full px-3 py-1.5 text-sm text-left transition-colors ${value === op.value ? 'bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium' : 'text-foreground hover:bg-muted'}`}
+                className={`w-full px-3 py-1.5 text-sm text-left transition-colors rounded-xl ${value === op.value ? 'bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium' : 'text-foreground hover:bg-muted'}`}
               >
                 {op.label}
               </button>
@@ -1256,9 +1256,9 @@ export function ClientSchema() {
                   </button>
                   <AnimatePresence>
                     {fieldTypeOpen && (
-                      <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.15 }} className="absolute left-0 right-0 top-full mt-1 bg-popover text-popover-foreground rounded-lg border border-border shadow-lg py-1 z-50">
+                      <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.15 }} className="absolute left-0 right-0 top-full mt-1 bg-popover text-popover-foreground rounded-2xl border border-border shadow-xl p-1.5 z-50">
                         {FIELD_TYPES.map((t) => (
-                          <button key={t.value} type="button" onClick={() => { setCreateForm((f) => ({ ...f, fieldType: t.value })); setFieldTypeOpen(false); }} className={`w-full px-4 py-2 text-sm text-left transition-colors ${createForm.fieldType === t.value ? 'bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium' : 'text-foreground hover:bg-muted'}`}>
+                          <button key={t.value} type="button" onClick={() => { setCreateForm((f) => ({ ...f, fieldType: t.value })); setFieldTypeOpen(false); }} className={`w-full px-4 py-2 text-sm text-left transition-colors rounded-xl ${createForm.fieldType === t.value ? 'bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium' : 'text-foreground hover:bg-muted'}`}>
                             {t.label}
                           </button>
                         ))}

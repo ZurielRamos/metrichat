@@ -69,13 +69,13 @@ function RuleSelect({
         <ChevronDown className={`h-3.5 w-3.5 text-gray-400 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div className="absolute left-0 right-0 top-full mt-1 bg-white rounded-lg border border-gray-200 shadow-lg py-1 z-[60] max-h-48 overflow-auto">
+        <div className="absolute left-0 right-0 top-full mt-1 bg-popover rounded-2xl border border-border shadow-xl p-1.5 z-[60] max-h-48 overflow-auto">
           {options.map((opt) => (
             <button
               key={opt.value}
               type="button"
               onClick={() => { onChange(opt.value); setOpen(false); }}
-              className={`w-full px-3 py-1.5 text-xs text-left transition-colors ${capitalize ? "capitalize" : ""} ${value === opt.value ? "bg-brand-50 text-brand-700 font-medium" : "text-gray-700 hover:bg-gray-50"}`}
+              className={`w-full px-3 py-1.5 text-xs text-left transition-colors rounded-xl ${capitalize ? "capitalize" : ""} ${value === opt.value ? "bg-brand-50 text-brand-700 font-medium" : "text-gray-700 hover:bg-gray-50"}`}
             >
               {opt.label}
             </button>

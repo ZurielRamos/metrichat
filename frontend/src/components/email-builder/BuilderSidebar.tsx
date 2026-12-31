@@ -50,7 +50,7 @@ export function BuilderSidebar({ showLayouts, onToggleLayouts, onAddRow }: Build
   return (
     <>
       {/* Layouts sidebar */}
-      <div className="absolute left-4 top-4 z-10 w-14 bg-popover text-popover-foreground rounded-xl shadow-lg border border-border flex flex-col items-center py-2.5 gap-1">
+      <div className="absolute left-4 top-4 z-10 w-14 bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border flex flex-col items-center py-2.5 gap-1">
         <Tooltip label="Layouts" description="Agrega filas con diferentes distribuciones de columnas" disabled={showLayouts}>
           <button
             onClick={onToggleLayouts}
@@ -62,7 +62,7 @@ export function BuilderSidebar({ showLayouts, onToggleLayouts, onAddRow }: Build
       </div>
 
       {/* Content blocks sidebar */}
-      <div className="absolute left-4 top-[80px] z-10 w-14 bg-popover text-popover-foreground rounded-xl shadow-lg border border-border flex flex-col items-center py-2.5 gap-0.5">
+      <div className="absolute left-4 top-[80px] z-10 w-14 bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border flex flex-col items-center py-2.5 gap-0.5">
         {BLOCK_CATALOG.map(({ type }) => (
           <DraggableBlock key={type} type={type} />
         ))}
@@ -71,7 +71,7 @@ export function BuilderSidebar({ showLayouts, onToggleLayouts, onAddRow }: Build
       {/* Layout presets popup */}
       {showLayouts && (
         <div
-          className="absolute left-[76px] top-4 z-20 w-56 bg-popover text-popover-foreground rounded-xl shadow-lg border border-border py-3 px-3 animate-in"
+          className="absolute left-[76px] top-4 z-20 w-56 bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border py-3 px-3 animate-in"
           style={{ animation: "slideIn 0.2s cubic-bezier(0.16, 1, 0.3, 1)" }}
         >
           <style>{`@keyframes slideIn { from { opacity: 0; transform: translateX(-8px) scale(0.95); } to { opacity: 1; transform: translateX(0) scale(1); } }`}</style>

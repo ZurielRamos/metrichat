@@ -576,7 +576,7 @@ function MapToSelector({ value, onChange, extraOptions }: { value: string; onCha
         <svg className={`h-3.5 w-3.5 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>
       </button>
       {open && (
-        <div className="absolute top-full left-0 right-0 mt-1 bg-popover text-popover-foreground rounded-lg shadow-lg border border-border py-1 z-50 max-h-52 overflow-y-auto">
+        <div className="absolute top-full left-0 right-0 mt-1 bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border p-1.5 z-50 max-h-52 overflow-y-auto">
           {(() => {
             let lastGroup: string | null = null;
             return allOptions.map((opt) => {
@@ -589,7 +589,7 @@ function MapToSelector({ value, onChange, extraOptions }: { value: string; onCha
                   )}
                   <button
                     onClick={() => { onChange(opt.value); setOpen(false); }}
-                    className={`w-full flex items-center justify-between px-3 py-1.5 text-sm transition-colors ${value === opt.value ? "bg-brand-50 text-brand-700 font-medium" : "text-foreground hover:bg-muted"}`}
+                    className={`w-full flex items-center justify-between px-3 py-1.5 text-sm transition-colors rounded-xl ${value === opt.value ? "bg-brand-50 text-brand-700 font-medium" : "text-foreground hover:bg-muted"}`}
                   >
                     <span>{opt.label}</span>
                     {value === opt.value && <span className="text-brand-500 text-xs">✓</span>}

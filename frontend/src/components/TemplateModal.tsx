@@ -76,7 +76,7 @@ export function TemplateSelector({ inboxId, onSelect, iconOnly }: TemplateSelect
         {!iconOnly && <><span>Plantilla</span><ChevronDown className={`h-3 w-3 transition-transform ${open ? "rotate-180" : ""}`} /></>}
       </button>
       {open && (
-        <div className="absolute bottom-full right-0 mb-2 w-80 bg-popover text-popover-foreground rounded-xl shadow-xl border border-border overflow-hidden z-50">
+        <div className="absolute bottom-full right-0 mb-2 w-80 bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border overflow-hidden z-50">
           <div className="p-2 border-b border-border">
             <div className="relative">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
@@ -100,7 +100,7 @@ export function TemplateSelector({ inboxId, onSelect, iconOnly }: TemplateSelect
                 <button
                   key={`${t.name}-${t.language}`}
                   onClick={() => { onSelect(t); setOpen(false); setSearch(""); }}
-                  className="w-full flex items-start gap-2.5 px-3 py-2.5 text-left hover:bg-muted transition-colors border-b border-border last:border-0"
+                  className="w-full flex items-start gap-2.5 px-3 py-2.5 text-left hover:bg-muted transition-colors border-b border-border last:border-0 rounded-xl"
                 >
                   <div className="h-7 w-7 rounded-md bg-green-50 dark:bg-green-500/10 flex items-center justify-center shrink-0 mt-0.5">
                     <FileText className="h-3.5 w-3.5 text-green-600 dark:text-green-400" />
@@ -564,13 +564,13 @@ function ContactFieldPicker({ onSelect }: { onSelect: (value: string) => void })
         <User className="h-4 w-4" />
       </button>
       {open && (
-        <div className="absolute right-0 top-full mt-1 w-44 bg-popover text-popover-foreground rounded-lg shadow-lg border border-border py-1 z-[100]">
+        <div className="absolute right-0 top-full mt-1 w-44 bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border p-1.5 z-[100]">
           <p className="px-3 py-1 text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Campo del contacto</p>
           {CONTACT_FIELDS.map((field) => (
             <button
               key={field.key}
               onClick={() => { onSelect(field.key); setOpen(false); }}
-              className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-foreground hover:bg-muted transition-colors text-left"
+              className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-foreground hover:bg-muted transition-colors text-left rounded-xl"
             >
               <span className="text-muted-foreground">⊕</span>
               {field.label}

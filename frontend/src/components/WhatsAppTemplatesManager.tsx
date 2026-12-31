@@ -180,7 +180,7 @@ function CustomSelect({ value, onChange, options, placeholder, compact, searchab
       {open && pos && createPortal(
         <motion.div
           ref={menuRef}
-          className="fixed z-[70] flex flex-col overflow-hidden rounded-lg border border-border bg-card shadow-lg"
+          className="fixed z-[70] flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xl"
           style={{ left: pos.left, width: pos.width, top: pos.top, bottom: pos.bottom, maxHeight: pos.maxHeight, transformOrigin: pos.up ? "bottom" : "top" }}
           initial={{ opacity: 0, y: pos.up ? 6 : -6, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -224,7 +224,7 @@ function CustomSelect({ value, onChange, options, placeholder, compact, searchab
                       type="button" role="option" aria-selected={isSel} data-idx={i}
                       onClick={() => pick(opt.value)}
                       onMouseEnter={() => setActive(i)}
-                      className={`flex w-full items-center justify-between gap-3 px-3 py-1.5 text-left text-sm transition-colors ${isActive ? "bg-muted" : ""} ${isSel ? "font-medium text-brand-800 dark:text-brand-200" : "text-foreground"}`}
+                      className={`flex w-full items-center justify-between gap-3 px-3 py-1.5 text-left text-sm transition-colors rounded-xl ${isActive ? "bg-muted" : ""} ${isSel ? "font-medium text-brand-800 dark:text-brand-200" : "text-foreground"}`}
                     >
                       <span className="flex min-w-0 items-center gap-2">
                         {isSel ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" /> : <span className="h-3.5 w-3.5 shrink-0" />}
@@ -290,9 +290,9 @@ function AddButtonDropdown({ onAdd }: { onAdd: (type: string) => void }) {
         <Plus className="h-3.5 w-3.5" /> Agregar botón <ChevronDown className={`h-3.5 w-3.5 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div className="absolute z-20 bottom-full left-0 mb-1 w-72 bg-card border border-border rounded-xl shadow-lg py-1 overflow-hidden">
+        <div className="absolute z-20 bottom-full left-0 mb-1 w-72 bg-card border border-border rounded-2xl shadow-xl p-1.5 overflow-hidden">
           {options.map(({ type, label, desc, icon: Icon }) => (
-            <button key={type} onClick={() => { onAdd(type); setOpen(false); }} className="w-full flex items-start gap-3 px-4 py-2.5 text-left hover:bg-muted transition-colors">
+            <button key={type} onClick={() => { onAdd(type); setOpen(false); }} className="w-full flex items-start gap-3 px-4 py-2.5 text-left hover:bg-muted transition-colors rounded-xl">
               <Icon className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
               <div>
                 <p className="text-sm text-foreground font-medium">{label}</p>

@@ -93,7 +93,7 @@ export function TrialIndicator() {
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: -6, scale: 0.97 }}
             transition={{ duration: 0.15 }}
-            className="absolute bottom-0 left-full z-50 ml-3 w-72 rounded-xl border border-border bg-card p-4 text-sm text-foreground shadow-2xl"
+            className="absolute bottom-0 left-full z-50 ml-3 w-72 rounded-2xl border border-border bg-card p-4 text-sm text-foreground shadow-2xl"
           >
             <p className="font-semibold">{!status.isTrial ? 'Tu plan terminó' : expired ? 'Tu prueba gratis terminó' : 'Prueba gratis'}</p>
             <p className="mt-1 text-xs text-muted-foreground">

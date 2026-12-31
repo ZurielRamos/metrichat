@@ -691,7 +691,7 @@ function Dropdown({ value, options, onChange, width = "w-40", placeholder = "Sel
         <ChevronDown className={`h-3 w-3 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div className="absolute z-50 top-full left-0 mt-1 w-full min-w-[160px] bg-popover text-popover-foreground border border-border rounded-lg shadow-lg overflow-hidden">
+        <div className="absolute z-50 top-full left-0 mt-1 w-full min-w-[160px] bg-popover text-popover-foreground border border-border rounded-2xl shadow-xl overflow-hidden">
           {options.length > 6 && (
             <div className="p-1.5 border-b border-border">
               <input
@@ -710,7 +710,7 @@ function Dropdown({ value, options, onChange, width = "w-40", placeholder = "Sel
                 key={o.value}
                 type="button"
                 onClick={() => { onChange(o.value); setOpen(false); }}
-                className={`w-full flex items-center justify-between px-3 py-1.5 text-xs text-left transition-colors ${o.value === value ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium" : "text-foreground hover:bg-muted"}`}
+                className={`w-full flex items-center justify-between px-3 py-1.5 text-xs text-left transition-colors rounded-xl ${o.value === value ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium" : "text-foreground hover:bg-muted"}`}
               >
                 <span>{o.label}</span>
                 {o.sublabel && <span className="text-[9px] text-muted-foreground ml-2">{o.sublabel}</span>}

@@ -116,14 +116,14 @@ function ContactFieldPicker({ onSelect }: { onSelect: (value: string) => void })
         <User className="h-3.5 w-3.5" />
       </button>
       {open && (
-        <div className="absolute right-0 top-full mt-1 w-44 bg-popover text-popover-foreground rounded-lg shadow-lg border border-border py-1 z-[100]">
+        <div className="absolute right-0 top-full mt-1 w-44 bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border p-1.5 z-[100]">
           <p className="px-3 py-1 text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Campo del contacto</p>
           {CONTACT_FIELDS.map((field) => (
             <button
               key={field.key}
               type="button"
               onClick={() => { onSelect(field.key); setOpen(false); }}
-              className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-foreground hover:bg-muted transition-colors text-left"
+              className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-foreground hover:bg-muted transition-colors text-left rounded-xl"
             >
               <span className="text-muted-foreground">⊕</span>
               {field.label}

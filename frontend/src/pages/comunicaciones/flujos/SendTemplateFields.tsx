@@ -284,13 +284,13 @@ function ContactsPicker({ tenantId, ids, onChange }: { tenantId?: string; ids: s
             className={cn(inputClass, "pl-8")}
           />
           {(searching || results.length > 0) && (
-            <ul className="absolute left-0 right-0 top-full z-20 mt-1 max-h-48 overflow-y-auto rounded-lg border border-border bg-popover py-1 shadow-lg">
+            <ul className="absolute left-0 right-0 top-full z-20 mt-1 max-h-48 overflow-y-auto rounded-2xl border border-border bg-popover p-1.5 shadow-xl">
               {searching && results.length === 0 && <li className="px-3 py-1.5 text-[11px] text-muted-foreground">Buscando…</li>}
               {results
                 .filter((c) => !ids.includes(c.id))
                 .map((c) => (
                   <li key={c.id}>
-                    <button type="button" onClick={() => add(c)} className="flex w-full flex-col px-3 py-1.5 text-left hover:bg-muted">
+                    <button type="button" onClick={() => add(c)} className="flex w-full flex-col px-3 py-1.5 text-left hover:bg-muted rounded-xl">
                       <span className="text-xs text-foreground">{contactName(c)}</span>
                       <span className="text-[10px] text-muted-foreground">{[c.phone, c.email].filter(Boolean).join(" · ")}</span>
                     </button>

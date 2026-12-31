@@ -583,19 +583,19 @@ export const ChatPanel = memo(function ChatPanel({
             <MoreVertical className="h-4 w-4" />
           </button>
           {chatHeaderMenuOpen && (
-            <div className="absolute right-0 top-full mt-1 w-48 bg-popover text-popover-foreground border border-border rounded-lg shadow-lg z-50 py-1">
-              <button onClick={() => { setChatHeaderMenuOpen(false); const recordId = activeConversation.record?.id; if (recordId) navigate(`/${slug}/clients/${recordId}`); }} className="flex items-center gap-2 w-full px-3 py-2 text-sm text-left text-foreground hover:bg-muted transition-colors">
+            <div className="absolute right-0 top-full mt-1 w-48 bg-popover text-popover-foreground border border-border rounded-2xl shadow-xl z-50 p-1.5">
+              <button onClick={() => { setChatHeaderMenuOpen(false); const recordId = activeConversation.record?.id; if (recordId) navigate(`/${slug}/clients/${recordId}`); }} className="flex items-center gap-2 w-full px-3 py-2 text-sm text-left text-foreground hover:bg-muted transition-colors rounded-xl">
                 <Eye className="h-4 w-4 shrink-0 text-muted-foreground" /> <span className="flex-1">Ver Contacto</span>
               </button>
-              <button onClick={handleEditContact} disabled={loadingEditContact} className="flex items-center gap-2 w-full px-3 py-2 text-sm text-left text-foreground hover:bg-muted transition-colors disabled:opacity-50">
+              <button onClick={handleEditContact} disabled={loadingEditContact} className="flex items-center gap-2 w-full px-3 py-2 text-sm text-left text-foreground hover:bg-muted transition-colors disabled:opacity-50 rounded-xl">
                 <Edit3 className="h-4 w-4 shrink-0 text-muted-foreground" /> <span className="flex-1">Editar contacto</span>
               </button>
-              <button onClick={() => { setChatHeaderMenuOpen(false); setShowEventForm(true); }} className="flex items-center gap-2 w-full px-3 py-2 text-sm text-left text-foreground hover:bg-muted transition-colors">
+              <button onClick={() => { setChatHeaderMenuOpen(false); setShowEventForm(true); }} className="flex items-center gap-2 w-full px-3 py-2 text-sm text-left text-foreground hover:bg-muted transition-colors rounded-xl">
                 <Zap className="h-4 w-4 shrink-0 text-amber-500" /> <span className="flex-1">Agregar evento de conversión</span>
               </button>
               {/* Conversation status submenu */}
               <div className="relative" onMouseEnter={() => setShowConvStatusSubmenu(true)} onMouseLeave={() => setShowConvStatusSubmenu(false)}>
-                <button className="flex items-center justify-between w-full px-3 py-2 text-sm text-left text-foreground hover:bg-muted transition-colors">
+                <button className="flex items-center justify-between w-full px-3 py-2 text-sm text-left text-foreground hover:bg-muted transition-colors rounded-xl">
                   <span className="flex items-center gap-2"><Inbox className="h-4 w-4 shrink-0 text-muted-foreground" /> Estado de conversación</span>
                   <ChevronLeft className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                 </button>
@@ -604,7 +604,7 @@ export const ChatPanel = memo(function ChatPanel({
                     {CONVERSATION_STATUS_OPTIONS.map((status) => {
                       const isCurrent = normalizeConvStatus(activeConversation.status) === status.value;
                       return (
-                        <button key={status.value} onClick={() => handleChangeConvStatus(status.value)} className={`flex items-center gap-2.5 w-full px-3 py-2 text-sm text-left transition-colors ${isCurrent ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100" : "text-foreground hover:bg-muted"}`}>
+                        <button key={status.value} onClick={() => handleChangeConvStatus(status.value)} className={`flex items-center gap-2.5 w-full px-3 py-2 text-sm text-left transition-colors rounded-xl ${isCurrent ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100" : "text-foreground hover:bg-muted"}`}>
                           <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${status.color}`} /> <span className="flex-1">{status.label}</span>
                           {isCurrent && <CheckCheck className="h-3.5 w-3.5 shrink-0 text-brand-600" />}
                         </button>
@@ -615,14 +615,14 @@ export const ChatPanel = memo(function ChatPanel({
               </div>
               {/* Contact CRM status submenu */}
               <div className="relative" onMouseEnter={() => setShowStatusSubmenu(true)} onMouseLeave={() => setShowStatusSubmenu(false)}>
-                <button className="flex items-center justify-between w-full px-3 py-2 text-sm text-left text-foreground hover:bg-muted transition-colors">
+                <button className="flex items-center justify-between w-full px-3 py-2 text-sm text-left text-foreground hover:bg-muted transition-colors rounded-xl">
                   <span className="flex items-center gap-2"><ArrowRightLeft className="h-4 w-4 shrink-0 text-muted-foreground" /> Estado del contacto</span>
                   <ChevronLeft className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                 </button>
                 {showStatusSubmenu && (
                   <div className="absolute right-full top-0 mr-1 w-44 bg-popover text-popover-foreground border border-border rounded-lg shadow-lg py-1 max-h-72 overflow-y-auto">
                     {statusOptions.map((status) => (
-                      <button key={status.value} onClick={() => handleChangeStatus(status.value)} className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-left text-foreground hover:bg-muted transition-colors">
+                      <button key={status.value} onClick={() => handleChangeStatus(status.value)} className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-left text-foreground hover:bg-muted transition-colors rounded-xl">
                         <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${status.color}`} /> <span className="flex-1">{status.label}</span>
                       </button>
                     ))}
@@ -631,19 +631,19 @@ export const ChatPanel = memo(function ChatPanel({
               </div>
               {/* Assign submenu */}
               <div className="relative" onMouseEnter={() => setShowAssignSubmenu(true)} onMouseLeave={() => setShowAssignSubmenu(false)}>
-                <button className="flex items-center justify-between w-full px-3 py-2 text-sm text-left text-foreground hover:bg-muted transition-colors">
+                <button className="flex items-center justify-between w-full px-3 py-2 text-sm text-left text-foreground hover:bg-muted transition-colors rounded-xl">
                   <span className="flex items-center gap-2"><UserPlus className="h-4 w-4 shrink-0 text-muted-foreground" /> Asignar a</span>
                   <ChevronLeft className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                 </button>
                 {showAssignSubmenu && (
                   <div className="absolute right-full top-0 mr-1 w-48 bg-popover text-popover-foreground border border-border rounded-lg shadow-lg py-1 max-h-60 overflow-y-auto">
                     {activeConversation.record?.assignedTo && (
-                      <button onClick={() => handleAssignTo(null)} className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors border-b border-border">
+                      <button onClick={() => handleAssignTo(null)} className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors border-b border-border rounded-xl">
                         <X className="h-3.5 w-3.5" /> Quitar asignación
                       </button>
                     )}
                     {tenantMembers.map((member) => (
-                      <button key={member.userId} onClick={() => handleAssignTo(member.userId)} className={`flex items-center gap-2.5 w-full px-3 py-2 text-sm transition-colors ${activeConversation.record?.assignedTo === member.userId ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100" : "text-foreground hover:bg-muted"}`}>
+                      <button key={member.userId} onClick={() => handleAssignTo(member.userId)} className={`flex items-center gap-2.5 w-full px-3 py-2 text-sm transition-colors rounded-xl ${activeConversation.record?.assignedTo === member.userId ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100" : "text-foreground hover:bg-muted"}`}>
                         <span className="h-5 w-5 rounded-full bg-brand-100 text-brand-700 dark:bg-brand-700 dark:text-brand-100 text-[9px] font-bold flex items-center justify-center shrink-0">
                           {member.user.name.split(" ").map((n) => n[0]).join("").substring(0, 2).toUpperCase()}
                         </span>
@@ -654,18 +654,18 @@ export const ChatPanel = memo(function ChatPanel({
                   </div>
                 )}
               </div>
-              <div className="border-t border-border my-1" />
+              <div className="border-t border-border my-1.5" />
               <button
                 onClick={() => { setChatHeaderMenuOpen(false); setShowStartFlow(true); }}
-                className="flex items-center gap-2 w-full px-3 py-2 text-sm text-left text-foreground hover:bg-muted transition-colors"
+                className="flex items-center gap-2 w-full px-3 py-2 text-sm text-left text-foreground hover:bg-muted transition-colors rounded-xl"
               >
                 <Workflow className="h-4 w-4 shrink-0 text-muted-foreground" /> <span className="flex-1">Iniciar flujo…</span>
               </button>
-              <button onClick={handleToggleBot} className="flex items-center gap-2 w-full px-3 py-2 text-sm text-left text-foreground hover:bg-muted transition-colors">
+              <button onClick={handleToggleBot} className="flex items-center gap-2 w-full px-3 py-2 text-sm text-left text-foreground hover:bg-muted transition-colors rounded-xl">
                 <Bot className={`h-4 w-4 shrink-0 ${activeConversation.botStatus === "active" ? "text-green-500" : "text-muted-foreground"}`} />
                 <span className="flex-1">{activeConversation.botStatus === "active" ? "Pausar automatización" : "Activar automatización"}</span>
               </button>
-              <button onClick={() => { setChatHeaderMenuOpen(false); setShowClearChatConfirm(true); }} className="flex items-center gap-2 w-full px-3 py-2 text-sm text-left text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors">
+              <button onClick={() => { setChatHeaderMenuOpen(false); setShowClearChatConfirm(true); }} className="flex items-center gap-2 w-full px-3 py-2 text-sm text-left text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors rounded-xl">
                 <Trash2 className="h-4 w-4 shrink-0 text-red-400" /> <span className="flex-1">Vaciar chat</span>
               </button>
             </div>
@@ -704,12 +704,12 @@ export const ChatPanel = memo(function ChatPanel({
 
       {/* Message context menu */}
       {msgContextMenu && (
-        <div ref={msgContextMenuRef} className="fixed z-[100] w-52 bg-popover text-popover-foreground rounded-lg shadow-lg border border-border py-1 animate-in fade-in zoom-in-95 duration-100" style={{ top: msgContextMenu.y, left: msgContextMenu.x }}>
-          <button onClick={() => { setReplyTo(msgContextMenu.message); setMsgContextMenu(null); }} className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors">
+        <div ref={msgContextMenuRef} className="fixed z-[100] w-52 bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border p-1.5 animate-in fade-in zoom-in-95 duration-100" style={{ top: msgContextMenu.y, left: msgContextMenu.x }}>
+          <button onClick={() => { setReplyTo(msgContextMenu.message); setMsgContextMenu(null); }} className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors rounded-xl">
             <svg className="h-4 w-4 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" /></svg>
             Responder
           </button>
-          <button onClick={() => { if (msgContextMenu.message.content) navigator.clipboard.writeText(msgContextMenu.message.content); setMsgContextMenu(null); }} className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors">
+          <button onClick={() => { if (msgContextMenu.message.content) navigator.clipboard.writeText(msgContextMenu.message.content); setMsgContextMenu(null); }} className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors rounded-xl">
             <svg className="h-4 w-4 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
             Copiar texto
           </button>

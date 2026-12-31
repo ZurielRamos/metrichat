@@ -576,7 +576,7 @@ function KanbanColumn({
             <SlidersHorizontal className="h-3.5 w-3.5" />
           </button>
           {menuOpen && (
-            <div className="absolute right-0 top-full mt-1 w-56 bg-popover text-popover-foreground rounded-lg shadow-lg border border-border py-2 z-50">
+            <div className="absolute right-0 top-full mt-1 w-56 bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border p-2 z-50">
               <div className="px-2.5 pb-2">
                 <div className="relative">
                   <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-muted-foreground" />
@@ -593,17 +593,17 @@ function KanbanColumn({
                   )}
                 </div>
               </div>
-              <div className="border-t border-border my-1" />
+              <div className="border-t border-border my-1.5" />
               <p className="px-3 py-1 text-[10px] font-semibold text-muted-foreground uppercase">Ordenar por</p>
               {SORT_OPTIONS.map((opt) => (
                 <button key={opt.value} onClick={() => handleSortChange(opt.value)}
-                  className={`w-full px-3 py-1.5 text-xs text-left transition-colors ${localSort === opt.value ? "bg-brand-50 text-brand-700 dark:bg-brand-700/30 dark:text-brand-100 font-medium" : "text-muted-foreground hover:bg-muted"}`}
+                  className={`w-full px-3 py-1.5 text-xs text-left transition-colors rounded-xl ${localSort === opt.value ? "bg-brand-50 text-brand-700 dark:bg-brand-700/30 dark:text-brand-100 font-medium" : "text-muted-foreground hover:bg-muted"}`}
                 >{opt.label}</button>
               ))}
               {hasActiveFilter && (
                 <>
-                  <div className="border-t border-border my-1" />
-                  <button onClick={handleClear} className="w-full px-3 py-1.5 text-xs text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 text-left">Limpiar filtros</button>
+                  <div className="border-t border-border my-1.5" />
+                  <button onClick={handleClear} className="w-full px-3 py-1.5 text-xs text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 text-left rounded-xl">Limpiar filtros</button>
                 </>
               )}
             </div>

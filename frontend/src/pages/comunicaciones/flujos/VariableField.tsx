@@ -299,7 +299,7 @@ function VariableField({
           // Evita que pulsar la lista (o su barra de desplazamiento) le quite el foco al campo.
           <div
             onMouseDown={(e) => e.preventDefault()}
-            className="fixed z-[70] flex flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xl ring-1 ring-black/5 animate-in fade-in duration-100"
+            className="fixed z-[70] flex flex-col overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-xl ring-1 ring-black/5 animate-in fade-in duration-100"
             style={{
               left: coords.left,
               width: coords.width,

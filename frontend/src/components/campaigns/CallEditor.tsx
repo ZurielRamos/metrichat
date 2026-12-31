@@ -363,12 +363,12 @@ function TemplateDropdown({
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute top-full left-0 right-0 mt-1 bg-popover text-popover-foreground rounded-xl shadow-lg border border-border py-1 z-50 max-h-[200px] overflow-y-auto animate-in fade-in slide-in-from-top-1 duration-150">
+          <div className="absolute top-full left-0 right-0 mt-1 bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border p-1.5 z-50 max-h-[200px] overflow-y-auto animate-in fade-in slide-in-from-top-1 duration-150">
             {/* Clear option */}
             <button
               onClick={() => { onSelect(null); setOpen(false); }}
               className={cn(
-                "w-full flex items-center gap-2 px-3 py-2 text-sm text-left transition-colors",
+                "w-full flex items-center gap-2 px-3 py-2 text-sm text-left transition-colors rounded-xl",
                 !selectedId ? "bg-muted text-muted-foreground" : "text-muted-foreground hover:bg-muted"
               )}
             >
@@ -382,7 +382,7 @@ function TemplateDropdown({
                   key={t.id}
                   onClick={() => { onSelect(t.id); setOpen(false); }}
                   className={cn(
-                    "w-full flex items-center gap-2 px-3 py-2.5 text-left transition-colors",
+                    "w-full flex items-center gap-2 px-3 py-2.5 text-left transition-colors rounded-xl",
                     isActive ? "bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-200" : "text-foreground hover:bg-muted"
                   )}
                 >
@@ -448,13 +448,13 @@ function FieldDropdown({
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => { setOpen(false); setManualMode(false); }} />
-          <div className="absolute top-full left-0 right-0 mt-1 bg-popover text-popover-foreground rounded-lg shadow-lg border border-border py-1 z-50 max-h-[220px] overflow-y-auto animate-in fade-in slide-in-from-top-1 duration-150">
+          <div className="absolute top-full left-0 right-0 mt-1 bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border p-1.5 z-50 max-h-[220px] overflow-y-auto animate-in fade-in slide-in-from-top-1 duration-150">
             {/* Manual input option */}
             {!manualMode ? (
               <button
                 onClick={() => { setManualMode(true); setManualValue(isManual ? value : ""); }}
                 className={cn(
-                  "w-full flex items-center gap-2 px-3 py-2 text-xs text-left transition-colors border-b border-border",
+                  "w-full flex items-center gap-2 px-3 py-2 text-xs text-left transition-colors border-b border-border rounded-xl",
                   isManual ? "bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 font-medium" : "text-muted-foreground hover:bg-muted"
                 )}
               >
@@ -490,7 +490,7 @@ function FieldDropdown({
                 key={f.field}
                 onClick={() => { onChange(f.field); setOpen(false); setManualMode(false); }}
                 className={cn(
-                  "w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left transition-colors",
+                  "w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left transition-colors rounded-xl",
                   f.field === value ? "bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-200 font-medium" : "text-foreground hover:bg-muted"
                 )}
               >

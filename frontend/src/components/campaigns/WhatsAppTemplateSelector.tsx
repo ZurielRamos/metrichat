@@ -169,7 +169,7 @@ export function WhatsAppTemplateSelector({
           </button>
 
           {showDropdown && (
-            <div className="absolute left-0 right-0 top-full mt-1 bg-popover text-popover-foreground rounded-lg border border-border shadow-lg py-1 z-50 max-h-60 overflow-y-auto">
+            <div className="absolute left-0 right-0 top-full mt-1 bg-popover text-popover-foreground rounded-2xl border border-border shadow-xl p-1.5 z-50 max-h-60 overflow-y-auto">
               {templates.length === 0 ? (
                 <p className="px-3 py-4 text-xs text-muted-foreground text-center">
                   {loadingTemplates ? "Cargando..." : "No hay plantillas aprobadas disponibles"}
@@ -184,7 +184,7 @@ export function WhatsAppTemplateSelector({
                       type="button"
                       onClick={() => handleSelectTemplate(t)}
                       className={cn(
-                        "w-full px-3 py-2.5 text-left transition-colors hover:bg-muted",
+                        "w-full px-3 py-2.5 text-left transition-colors hover:bg-muted rounded-xl",
                         isSelected && "bg-green-50 dark:bg-green-500/10"
                       )}
                     >
@@ -330,11 +330,11 @@ function FieldDropdown({
         <ChevronDown className={`h-3 w-3 text-muted-foreground shrink-0 ml-1 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div className="absolute left-0 right-0 top-full mt-1 bg-popover text-popover-foreground rounded-lg border border-border shadow-lg py-1 z-50 max-h-48 overflow-y-auto">
+        <div className="absolute left-0 right-0 top-full mt-1 bg-popover text-popover-foreground rounded-2xl border border-border shadow-xl p-1.5 z-50 max-h-48 overflow-y-auto">
           <button
             type="button"
             onClick={() => { onChange(""); setOpen(false); }}
-            className={`w-full px-3 py-1.5 text-xs text-left transition-colors ${!value ? "bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-200 font-medium" : "text-muted-foreground hover:bg-muted"}`}
+            className={`w-full px-3 py-1.5 text-xs text-left transition-colors rounded-xl ${!value ? "bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-200 font-medium" : "text-muted-foreground hover:bg-muted"}`}
           >
             Sin asignar
           </button>
@@ -343,7 +343,7 @@ function FieldDropdown({
               key={opt.field}
               type="button"
               onClick={() => { onChange(opt.field); setOpen(false); }}
-              className={`w-full px-3 py-1.5 text-xs text-left transition-colors ${opt.field === value ? "bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-200 font-medium" : "text-foreground hover:bg-muted"}`}
+              className={`w-full px-3 py-1.5 text-xs text-left transition-colors rounded-xl ${opt.field === value ? "bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-200 font-medium" : "text-foreground hover:bg-muted"}`}
             >
               {opt.label}
             </button>

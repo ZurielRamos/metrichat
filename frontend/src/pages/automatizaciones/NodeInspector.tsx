@@ -58,7 +58,7 @@ function VariablePicker({ nodeId, onPick }: { nodeId: string; onPick: (v: string
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-full z-50 mt-1 max-h-64 w-64 overflow-y-auto rounded-lg border border-border bg-popover p-1 shadow-lg">
+          <div className="absolute right-0 top-full z-50 mt-1 max-h-64 w-64 overflow-y-auto rounded-2xl border border-border bg-popover p-1 shadow-xl">
             {groups.map((g) => (
               <div key={g}>
                 <p className="px-2 pt-1.5 pb-0.5 text-[9px] font-semibold uppercase text-muted-foreground">{g}</p>
@@ -72,7 +72,7 @@ function VariablePicker({ nodeId, onPick }: { nodeId: string; onPick: (v: string
                         onPick(o.value);
                         setOpen(false);
                       }}
-                      className="flex w-full flex-col rounded-md px-2 py-1 text-left hover:bg-muted"
+                      className="flex w-full flex-col rounded-xl px-2 py-1 text-left hover:bg-muted"
                     >
                       <span className="text-xs text-foreground">{o.label}</span>
                       <span className="font-mono text-[10px] text-muted-foreground">{o.value}</span>

@@ -149,11 +149,11 @@ export const ConversationList = memo(function ConversationList({
               <svg className={`h-3.5 w-3.5 text-muted-foreground transition-transform ${channelDropdownOpen ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>
             </button>
             {channelDropdownOpen && (
-              <div className="absolute top-full left-0 mt-1.5 w-64 bg-popover text-popover-foreground rounded-xl shadow-xl border border-border py-1.5 z-50">
+              <div className="absolute top-full left-0 mt-1.5 w-64 bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border p-1.5 z-50">
                 <p className="px-3 py-1 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Canales</p>
                 <button
                   onClick={() => { setSelectedInboxFilter(new Set()); setChannelDropdownOpen(false); }}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm transition-colors ${selectedInboxFilter.size === 0 ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium" : "text-foreground hover:bg-muted"}`}
+                  className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm transition-colors rounded-xl ${selectedInboxFilter.size === 0 ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium" : "text-foreground hover:bg-muted"}`}
                 >
                   <div className="h-7 w-7 rounded-lg bg-muted flex items-center justify-center shrink-0">
                     <MessageSquare className="h-3.5 w-3.5 text-muted-foreground" />
@@ -174,7 +174,7 @@ export const ConversationList = memo(function ConversationList({
                           return next;
                         });
                       }}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm transition-colors ${isSelected ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium" : "text-foreground hover:bg-muted"}`}
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm transition-colors rounded-xl ${isSelected ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium" : "text-foreground hover:bg-muted"}`}
                     >
                       <div className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 ${inbox.channel === "whatsapp" ? "bg-green-50 dark:bg-green-500/15" : inbox.channel === "messenger" ? "bg-blue-50 dark:bg-blue-500/15" : inbox.channel === "form" ? "bg-purple-50 dark:bg-purple-500/15" : inbox.channel === "sms" ? "bg-sky-50 dark:bg-sky-500/15" : inbox.channel === "llamada" ? "bg-purple-50 dark:bg-purple-500/15" : inbox.channel === "email" ? "bg-orange-50 dark:bg-orange-500/15" : "bg-pink-50 dark:bg-pink-500/15"}`}>
                         {inbox.channel === "whatsapp" && <WhatsAppIcon className="h-3.5 w-3.5 text-green-600" />}
@@ -204,7 +204,7 @@ export const ConversationList = memo(function ConversationList({
                 <Filter className="h-4 w-4" />
               </button>
               {filterDropdownOpen && (
-                <div className="absolute top-full right-0 mt-1.5 w-72 max-h-[70vh] overflow-y-auto bg-popover text-popover-foreground rounded-xl shadow-xl border border-border py-2 z-50">
+                <div className="absolute top-full right-0 mt-1.5 w-72 max-h-[70vh] overflow-y-auto bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border p-2 z-50">
                   <div className="px-3 py-2 flex items-center justify-between">
                     <span className="text-sm text-foreground">Mensajes de campaña</span>
                     <button
@@ -219,7 +219,7 @@ export const ConversationList = memo(function ConversationList({
                   <div className="border-t border-border mt-1 pt-1">
                     <button
                       onClick={() => setRecordFilterExpanded((v) => !v)}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors rounded-xl"
                     >
                       <Filter className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                       <span className="flex-1 text-left">Filtrar por contacto</span>
@@ -244,7 +244,7 @@ export const ConversationList = memo(function ConversationList({
                       <p className="px-3 py-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Etiquetas</p>
                       <button
                         onClick={() => setSelectedLabelFilters(new Set())}
-                        className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm transition-colors ${selectedLabelFilters.size === 0 ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium" : "text-foreground hover:bg-muted"}`}
+                        className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm transition-colors rounded-xl ${selectedLabelFilters.size === 0 ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium" : "text-foreground hover:bg-muted"}`}
                       >
                         <span className="flex-1 text-left">Todas</span>
                         {selectedLabelFilters.size === 0 && <span className="text-brand-500 text-xs">✓</span>}
@@ -262,7 +262,7 @@ export const ConversationList = memo(function ConversationList({
                                 return next;
                               });
                             }}
-                            className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm transition-colors ${isSelected ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium" : "text-foreground hover:bg-muted"}`}
+                            className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm transition-colors rounded-xl ${isSelected ? "bg-brand-50 text-brand-700 dark:bg-brand-700 dark:text-brand-100 font-medium" : "text-foreground hover:bg-muted"}`}
                           >
                             <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: lbl.color }} />
                             <span className="flex-1 text-left truncate">{lbl.label}</span>
@@ -276,7 +276,7 @@ export const ConversationList = memo(function ConversationList({
                     <div className="border-t border-border mt-1.5 pt-1.5">
                       <button
                         onClick={() => { setSelectedLabelFilters(new Set()); setHideCampaignMessages(false); setRecordFilters([]); }}
-                        className="w-full px-3 py-1.5 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors text-left"
+                        className="w-full px-3 py-1.5 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors text-left rounded-xl"
                       >
                         Limpiar filtros
                       </button>

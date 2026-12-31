@@ -199,7 +199,7 @@ export function FontSelector({ value, onChange }: { value: string; onChange: (v:
       {open && createPortal(
         <div
           ref={popoverRef}
-          className="fixed z-[9999] bg-card rounded-xl shadow-xl border border-border py-1 overflow-hidden"
+          className="fixed z-[9999] bg-card rounded-2xl shadow-xl border border-border p-1.5 overflow-hidden"
           style={{ top: coords.top, left: coords.left, width: coords.width }}
         >
           <div className="max-h-[240px] overflow-y-auto">
@@ -207,7 +207,7 @@ export function FontSelector({ value, onChange }: { value: string; onChange: (v:
               <button
                 key={font.value}
                 onClick={() => { onChange(font.value); setOpen(false); }}
-                className={`w-full flex items-center justify-between px-3 py-2 text-left hover:bg-muted transition-colors ${value === font.value ? "bg-brand-50" : ""}`}
+                className={`w-full flex items-center justify-between px-3 py-2 text-left hover:bg-muted transition-colors rounded-xl ${value === font.value ? "bg-brand-50" : ""}`}
               >
                 <span className="text-sm text-foreground" style={{ fontFamily: font.value }}>{font.label}</span>
                 {value === font.value && <Check className="h-3.5 w-3.5 text-brand-600" />}
