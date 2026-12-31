@@ -9,7 +9,7 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import { GripVertical, Zap } from "lucide-react";
+import { GripVertical, Loader2, Zap } from "lucide-react";
 import { DraggableField } from "./DraggableField";
 import { DroppableTarget } from "./DroppableTarget";
 import { TransformModal } from "./TransformModal";
@@ -218,7 +218,7 @@ export function FieldMapper({
       <div className="flex flex-col h-full">
         <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
           <div>
-            <h3 className="text-base font-semibold text-foreground">
+            <h3 className="text-base font-extrabold text-foreground tracking-tight">
               Mapeo de Campos
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
@@ -232,16 +232,16 @@ export function FieldMapper({
 
         {/* Match field selector */}
         {onMatchFieldChange && (
-          <div className="flex items-center gap-3 mx-5 mt-4 px-4 py-3 rounded-lg bg-brand-50 border border-brand-100 shrink-0">
+          <div className="flex items-center gap-3 mx-5 mt-4 px-4 py-3 rounded-2xl bg-brand-50 border border-brand-100 shrink-0">
             <div className="flex-1">
               <p className="text-xs font-medium text-foreground">Actualizar contactos existentes</p>
-              <p className="text-[11px] text-muted-foreground">Si se encuentra un registro con el mismo valor en el campo clave, se actualizará en lugar de crear uno nuevo.</p>
+              <p className="text-sm text-muted-foreground">Si se encuentra un registro con el mismo valor en el campo clave, se actualizará en lugar de crear uno nuevo.</p>
             </div>
             <div className="relative">
               <button
                 type="button"
                 onClick={() => setMatchSelectorOpen((v) => !v)}
-                className="px-3 py-1.5 rounded-lg border border-border bg-card text-xs font-medium text-foreground flex items-center gap-2 min-w-[140px] justify-between"
+                className="px-4 py-2 rounded-full border border-border bg-card text-sm font-semibold text-foreground flex items-center gap-2 min-w-[140px] justify-between"
               >
                 <span>{matchField === "none" ? "No actualizar" : targetFields.find((f) => f.field === matchField)?.label || matchField}</span>
                 <svg className={`h-3.5 w-3.5 text-muted-foreground transition-transform ${matchSelectorOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
@@ -320,7 +320,7 @@ export function FieldMapper({
                           </div>
                           <button
                               onClick={() => setTransformModalField(field.field)}
-                              className={`mt-2 p-1.5 rounded-lg transition-colors ${transforms[field.field]?.type && transforms[field.field].type !== 'none' ? 'bg-purple-50 text-purple-600' : 'text-muted-foreground hover:text-purple-500 hover:bg-purple-50'}`}
+                              className={`mt-2 p-1.5 rounded-full transition-colors ${transforms[field.field]?.type && transforms[field.field].type !== 'none' ? 'bg-purple-50 text-purple-600' : 'text-muted-foreground hover:text-purple-500 hover:bg-purple-50'}`}
                               title="Transformar valor"
                             >
                               <Zap className="h-3.5 w-3.5" />
@@ -341,11 +341,11 @@ export function FieldMapper({
             onClick={() => onSubmit(transforms)}
             disabled={isLoading || mappedTargetCount === 0}
             size="lg"
-            className="min-w-[200px] bg-brand-800 hover:bg-brand-700 text-white"
+            className="min-w-[200px] rounded-full bg-accent-400 px-6 font-bold text-brand-900 shadow-md shadow-accent-500/25 hover:bg-accent-300"
           >
             {isLoading ? (
               <>
-                <span className="animate-spin mr-2">⏳</span>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 Guardando...
               </>
             ) : (
@@ -365,9 +365,9 @@ export function FieldMapper({
       {/* Drag Overlay */}
       <DragOverlay dropAnimation={null}>
         {activeId ? (
-          <div className="flex items-center gap-2 rounded-md border border-indigo-300 bg-indigo-50 px-3 py-2 text-sm shadow-lg cursor-grabbing whitespace-nowrap">
-            <GripVertical className="h-4 w-4 text-indigo-400 shrink-0" />
-            <span className="font-medium text-indigo-700">
+          <div className="flex items-center gap-2 rounded-md border border-brand-300 bg-brand-50 px-3 py-2 text-sm shadow-lg cursor-grabbing whitespace-nowrap">
+            <GripVertical className="h-4 w-4 text-brand-400 shrink-0" />
+            <span className="font-medium text-brand-700">
               {activeId}
             </span>
           </div>

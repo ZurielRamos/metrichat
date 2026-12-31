@@ -60,12 +60,12 @@ export function TransformModal({ open, onClose, fieldLabel, sourceFields, value,
               {/* Header */}
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
-                  <div className="h-8 w-8 rounded-lg bg-purple-50 flex items-center justify-center">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400">
                     <Zap className="h-4 w-4 text-purple-600" />
                   </div>
                   <div>
                     <h3 className="text-lg font-extrabold text-foreground tracking-tight">Transformar: {fieldLabel}</h3>
-                    <p className="text-[11px] text-muted-foreground">Aplica una operación antes de guardar el valor</p>
+                    <p className="text-sm text-muted-foreground">Aplica una operación antes de guardar el valor</p>
                   </div>
                 </div>
                 <button onClick={onClose} className="p-1 rounded-full hover:bg-muted text-muted-foreground"><X className="h-4 w-4" /></button>
@@ -112,7 +112,7 @@ export function TransformModal({ open, onClose, fieldLabel, sourceFields, value,
                 {config.type === "concat" && (
                   <div>
                     <label className="block text-[11px] text-muted-foreground mb-1">Separador entre campos</label>
-                    <input type="text" value={config.separator || ""} onChange={(e) => setConfig({ ...config, separator: e.target.value })} placeholder='" " (espacio)' className="w-full px-3 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                    <input type="text" value={config.separator || ""} onChange={(e) => setConfig({ ...config, separator: e.target.value })} placeholder='" " (espacio)' className="w-full px-3.5 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-4 focus:ring-brand-500/15 bg-background focus:border-brand-500" />
                     <p className="text-[10px] text-muted-foreground mt-1">Los {sourceFields.length} campo(s) mapeados se unirán con este separador</p>
                   </div>
                 )}
@@ -121,11 +121,11 @@ export function TransformModal({ open, onClose, fieldLabel, sourceFields, value,
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-[11px] text-muted-foreground mb-1">Desde posición</label>
-                      <NumberField decimals={0} value={config.start ?? null} onChange={(v) => setConfig({ ...config, start: v ?? undefined })} placeholder="0" className="w-full px-3 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                      <NumberField decimals={0} value={config.start ?? null} onChange={(v) => setConfig({ ...config, start: v ?? undefined })} placeholder="0" className="w-full px-3.5 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-4 focus:ring-brand-500/15 bg-background focus:border-brand-500" />
                     </div>
                     <div>
                       <label className="block text-[11px] text-muted-foreground mb-1">Hasta posición</label>
-                      <NumberField decimals={0} value={config.end ?? null} onChange={(v) => setConfig({ ...config, end: v ?? undefined })} placeholder="Final" className="w-full px-3 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                      <NumberField decimals={0} value={config.end ?? null} onChange={(v) => setConfig({ ...config, end: v ?? undefined })} placeholder="Final" className="w-full px-3.5 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-4 focus:ring-brand-500/15 bg-background focus:border-brand-500" />
                     </div>
                   </div>
                 )}
@@ -134,11 +134,11 @@ export function TransformModal({ open, onClose, fieldLabel, sourceFields, value,
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-[11px] text-muted-foreground mb-1">Buscar</label>
-                      <input type="text" value={config.from || ""} onChange={(e) => setConfig({ ...config, from: e.target.value })} placeholder="Texto a buscar" className="w-full px-3 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                      <input type="text" value={config.from || ""} onChange={(e) => setConfig({ ...config, from: e.target.value })} placeholder="Texto a buscar" className="w-full px-3.5 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-4 focus:ring-brand-500/15 bg-background focus:border-brand-500" />
                     </div>
                     <div>
                       <label className="block text-[11px] text-muted-foreground mb-1">Reemplazar por</label>
-                      <input type="text" value={config.to || ""} onChange={(e) => setConfig({ ...config, to: e.target.value })} placeholder="Nuevo texto" className="w-full px-3 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                      <input type="text" value={config.to || ""} onChange={(e) => setConfig({ ...config, to: e.target.value })} placeholder="Nuevo texto" className="w-full px-3.5 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-4 focus:ring-brand-500/15 bg-background focus:border-brand-500" />
                     </div>
                   </div>
                 )}
@@ -147,11 +147,11 @@ export function TransformModal({ open, onClose, fieldLabel, sourceFields, value,
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-[11px] text-muted-foreground mb-1">Formato origen</label>
-                      <input type="text" value={config.fromFormat || ""} onChange={(e) => setConfig({ ...config, fromFormat: e.target.value })} placeholder="DD/MM/YYYY" className="w-full px-3 py-2.5 rounded-xl border border-border text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                      <input type="text" value={config.fromFormat || ""} onChange={(e) => setConfig({ ...config, fromFormat: e.target.value })} placeholder="DD/MM/YYYY" className="w-full px-3.5 py-2.5 rounded-xl border border-border text-sm font-mono focus:outline-none focus:ring-4 focus:ring-brand-500/15 bg-background focus:border-brand-500" />
                     </div>
                     <div>
                       <label className="block text-[11px] text-muted-foreground mb-1">Formato destino</label>
-                      <input type="text" value={config.toFormat || ""} onChange={(e) => setConfig({ ...config, toFormat: e.target.value })} placeholder="YYYY-MM-DD" className="w-full px-3 py-2.5 rounded-xl border border-border text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                      <input type="text" value={config.toFormat || ""} onChange={(e) => setConfig({ ...config, toFormat: e.target.value })} placeholder="YYYY-MM-DD" className="w-full px-3.5 py-2.5 rounded-xl border border-border text-sm font-mono focus:outline-none focus:ring-4 focus:ring-brand-500/15 bg-background focus:border-brand-500" />
                     </div>
                   </div>
                 )}
@@ -168,7 +168,7 @@ export function TransformModal({ open, onClose, fieldLabel, sourceFields, value,
                     </div>
                     <div>
                       <label className="block text-[11px] text-muted-foreground mb-1">Valor</label>
-                      <NumberField decimals={4} value={config.operand ?? null} onChange={(v) => setConfig({ ...config, operand: v ?? undefined })} placeholder="0" className="w-full px-3 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                      <NumberField decimals={4} value={config.operand ?? null} onChange={(v) => setConfig({ ...config, operand: v ?? undefined })} placeholder="0" className="w-full px-3.5 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-4 focus:ring-brand-500/15 bg-background focus:border-brand-500" />
                     </div>
                   </div>
                 )}
@@ -176,14 +176,14 @@ export function TransformModal({ open, onClose, fieldLabel, sourceFields, value,
                 {config.type === "fixed" && (
                   <div>
                     <label className="block text-[11px] text-muted-foreground mb-1">Valor fijo a asignar</label>
-                    <input type="text" value={config.fixedValue || ""} onChange={(e) => setConfig({ ...config, fixedValue: e.target.value })} placeholder="Valor constante" className="w-full px-3 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                    <input type="text" value={config.fixedValue || ""} onChange={(e) => setConfig({ ...config, fixedValue: e.target.value })} placeholder="Valor constante" className="w-full px-3.5 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-4 focus:ring-brand-500/15 bg-background focus:border-brand-500" />
                   </div>
                 )}
 
                 {config.type === "template" && (
                   <div>
                     <label className="block text-[11px] text-muted-foreground mb-1">Plantilla</label>
-                    <input type="text" value={config.template || ""} onChange={(e) => setConfig({ ...config, template: e.target.value })} placeholder="{{Nombre}} {{Apellido}}" className="w-full px-3 py-2.5 rounded-xl border border-border text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                    <input type="text" value={config.template || ""} onChange={(e) => setConfig({ ...config, template: e.target.value })} placeholder="{{Nombre}} {{Apellido}}" className="w-full px-3.5 py-2.5 rounded-xl border border-border text-sm font-mono focus:outline-none focus:ring-4 focus:ring-brand-500/15 bg-background focus:border-brand-500" />
                     <div className="flex flex-wrap gap-1 mt-2">
                       {sourceFields.map((f) => (
                         <button key={f} type="button" onClick={() => setConfig({ ...config, template: (config.template || "") + `{{${f}}}` })} className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground hover:bg-brand-50 hover:text-brand-700 transition-colors">{`{{${f}}}`}</button>
