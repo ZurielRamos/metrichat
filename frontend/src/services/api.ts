@@ -346,13 +346,14 @@ export interface CreateClientPayload {
   firstName?: string;
   lastName?: string;
   phone?: string;
+  /** Indicativo del país (+57). Obligatorio cuando se envía `phone`. */
+  countryCode?: string;
   email?: string;
   status?: string;
   channelSource?: string;
   tags?: string[];
   customData?: Record<string, any>;
 }
-
 export async function createClient(payload: CreateClientPayload): Promise<ClientRecord> {
   const { data } = await api.post<ClientRecord>('/records', payload);
   return data;

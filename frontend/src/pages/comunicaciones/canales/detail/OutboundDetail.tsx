@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { Loader2, Settings2, Users } from "lucide-react";
-import { AutomationsSection } from "@/components/AutomationsSection";
 import type { ChannelInbox, DetailProps } from "../types";
 import { CollaboratorsTab } from "../tabs/CollaboratorsTab";
 import { DangerZoneCard } from "../settings/DangerZoneCard";
@@ -31,7 +30,6 @@ export function OutboundDetail({ inboxId, slug, config }: DetailProps & { config
           content: (
             <SettingsPanel>
               <GeneralCard key={inbox.name} inbox={inbox} onChange={setInbox} />
-              <AutomationsSection inboxId={inbox.id} tenantId={inbox.tenantId} />
               {config?.(inbox, setInbox)}
               <DangerZoneCard inbox={inbox} onDeleted={() => navigate(`/${slug}/comunicaciones/canales`, { replace: true })} />
             </SettingsPanel>
