@@ -112,11 +112,13 @@ export function ContactOriginCard({ client, tenantId }: { client: ClientRecord; 
   const sameTouch = !!client.firstAdEventId && client.firstAdEventId === client.lastAdEventId;
 
   return (
-    <div className="bg-card rounded-xl border border-border p-5">
-      <h3 className="text-sm font-semibold text-foreground mb-4 flex items-center gap-2">
-        <Megaphone className="h-4 w-4 text-blue-600" />
+    <section className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+      <h2 className="mb-5 flex items-center gap-2.5 text-base font-extrabold text-foreground">
+        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400">
+          <Megaphone className="h-4 w-4" />
+        </span>
         Origen
-      </h3>
+      </h2>
 
       {client.source && (
         <div className="mb-3">
@@ -151,7 +153,7 @@ export function ContactOriginCard({ client, tenantId }: { client: ClientRecord; 
             <div className="mt-2 space-y-2">
               {loading ? (
                 <div className="flex items-center justify-center py-4">
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-emerald-600" />
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-brand-500" />
                 </div>
               ) : (
                 touchpoints.map((t) => (
@@ -178,6 +180,6 @@ export function ContactOriginCard({ client, tenantId }: { client: ClientRecord; 
           )}
         </div>
       )}
-    </div>
+    </section>
   );
 }

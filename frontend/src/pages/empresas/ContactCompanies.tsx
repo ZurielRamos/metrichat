@@ -32,10 +32,13 @@ export function ContactCompanies({ slug, tenantId, recordId }: Props) {
   if (items.length === 0) return null;
 
   return (
-    <div className="bg-card rounded-xl border border-border p-5">
-      <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">
-        <Building2 className="h-4 w-4 text-muted-foreground" /> Empresas
-      </h3>
+    <section className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+      <h2 className="mb-4 flex items-center gap-2.5 text-base font-extrabold text-foreground">
+        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400">
+          <Building2 className="h-4 w-4" />
+        </span>
+        Empresas
+      </h2>
       <ul className="divide-y divide-border">
         {items.map((c) => (
           <li key={c.linkId} className="flex items-center justify-between gap-3 py-2">
@@ -49,6 +52,6 @@ export function ContactCompanies({ slug, tenantId, recordId }: Props) {
           </li>
         ))}
       </ul>
-    </div>
+    </section>
   );
 }
