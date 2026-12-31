@@ -606,22 +606,22 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
             <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
               <div className="flex-1 min-h-0 overflow-auto p-6">
                 {/* Summary cards */}
-                <div className="grid grid-cols-4 gap-4 mb-6">
-                  <div className="rounded-2xl border border-border p-4 text-center">
-                    <p className="text-2xl font-bold text-foreground">{validationResult.totalRows.toLocaleString()}</p>
+                <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+                  <div className="rounded-3xl border border-border bg-card p-5 text-center shadow-sm">
+                    <p className="text-3xl font-extrabold tracking-tight text-foreground">{validationResult.totalRows.toLocaleString("es-CO")}</p>
                     <p className="text-xs text-muted-foreground mt-1">Filas totales</p>
                   </div>
-                  <div className="rounded-2xl border border-green-200 bg-green-50 p-4 text-center">
-                    <p className="text-2xl font-bold text-green-600">{validationResult.valid}</p>
-                    <p className="text-xs text-green-600 mt-1">Válidas (muestra de {validationResult.sampleSize || 100})</p>
+                  <div className="rounded-3xl border border-green-200 bg-green-50 p-5 text-center dark:border-green-500/25 dark:bg-green-500/10">
+                    <p className="text-3xl font-extrabold tracking-tight text-green-600 dark:text-green-400">{validationResult.valid}</p>
+                    <p className="text-xs text-green-700 dark:text-green-300 mt-1">Válidas (muestra de {validationResult.sampleSize || 100})</p>
                   </div>
-                  <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-center">
-                    <p className="text-2xl font-bold text-red-600">{validationResult.invalid}</p>
-                    <p className="text-xs text-red-600 mt-1">Con errores</p>
+                  <div className="rounded-3xl border border-red-200 bg-red-50 p-5 text-center dark:border-red-500/25 dark:bg-red-500/10">
+                    <p className="text-3xl font-extrabold tracking-tight text-red-600 dark:text-red-400">{validationResult.invalid}</p>
+                    <p className="text-xs text-red-700 dark:text-red-300 mt-1">Con errores</p>
                   </div>
-                  <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-center">
-                    <p className="text-2xl font-bold text-amber-600">{validationResult.warnings}</p>
-                    <p className="text-xs text-amber-600 mt-1">Advertencias</p>
+                  <div className="rounded-3xl border border-amber-200 bg-amber-50 p-5 text-center dark:border-amber-500/25 dark:bg-amber-500/10">
+                    <p className="text-3xl font-extrabold tracking-tight text-amber-600 dark:text-amber-400">{Array.isArray(validationResult.warnings) ? (validationResult.warnings as unknown[]).length : validationResult.warnings}</p>
+                    <p className="text-xs text-amber-700 dark:text-amber-300 mt-1">Advertencias</p>
                   </div>
                 </div>
 
@@ -827,20 +827,20 @@ export function Import({ entity = "contacts" }: { entity?: ImportEntity }) {
             <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
               <div className="flex-1 min-h-0 overflow-auto p-6">
                 {/* Summary */}
-                <div className="grid grid-cols-3 gap-4 mb-6">
-                  <div className="rounded-2xl border border-border p-4 text-center">
-                    <p className="text-2xl font-bold text-foreground">{deduplicateResult.totalRows.toLocaleString()}</p>
+                <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <div className="rounded-3xl border border-border bg-card p-5 text-center shadow-sm">
+                    <p className="text-3xl font-extrabold tracking-tight text-foreground">{deduplicateResult.totalRows.toLocaleString()}</p>
                     <p className="text-xs text-muted-foreground mt-1">Filas en archivo</p>
                     {deduplicateResult.isEstimate && (
                       <p className="text-[10px] text-muted-foreground mt-0.5">Muestra: {deduplicateResult.totalSample} filas</p>
                     )}
                   </div>
-                  <div className="rounded-2xl border border-green-200 bg-green-50 p-4 text-center">
-                    <p className="text-2xl font-bold text-green-600">~{deduplicateResult.new.toLocaleString()}</p>
+                  <div className="rounded-3xl border border-green-200 bg-green-50 p-5 text-center dark:border-green-500/25 dark:bg-green-500/10">
+                    <p className="text-3xl font-extrabold tracking-tight text-green-600 dark:text-green-400">~{deduplicateResult.new.toLocaleString()}</p>
                     <p className="text-xs text-green-600 mt-1">Nuevos registros</p>
                   </div>
-                  <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-center">
-                    <p className="text-2xl font-bold text-amber-600">~{deduplicateResult.duplicatesCount.toLocaleString()}</p>
+                  <div className="rounded-3xl border border-amber-200 bg-amber-50 p-5 text-center dark:border-amber-500/25 dark:bg-amber-500/10">
+                    <p className="text-3xl font-extrabold tracking-tight text-amber-600 dark:text-amber-400">~{deduplicateResult.duplicatesCount.toLocaleString()}</p>
                     <p className="text-xs text-amber-600 mt-1">Duplicados{deduplicateResult.isEstimate ? " (estimado)" : ""}</p>
                     {deduplicateResult.isEstimate && (
                       <p className="text-[10px] text-amber-500 mt-0.5">{deduplicateResult.sampleDupRate}% tasa de duplicación</p>
