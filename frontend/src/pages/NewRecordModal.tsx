@@ -1,18 +1,17 @@
 import { NumberTextField } from "@/components/ui/number-field";
 import { useState, useEffect, useRef } from "react";
-import { X, Loader2 } from "lucide-react";
+import { X, Loader2, Plus, UserPlus, ChevronDown } from "lucide-react";
 import { motion } from "framer-motion";
 import { createClient, getCustomFields } from "@/services/api";
 import type { CustomField } from "@/services/api";
 import { ATTRIBUTION_FIELD_KEYS } from "@/lib/attribution-fields";
+import { groupIcon, groupLabel, sortGroupKeys } from "@/lib/field-groups";
 
 interface Props {
   tenantId: string;
   onClose: () => void;
   onCreated: () => void;
 }
-
-const KNOWN_GROUP_ORDER = ["identificacion", "contacto", "demografia", "ubicacion", "segmentacion", "consentimiento", "actividad"];
 
 // System fields that map to top-level createClient payload keys
 const SYSTEM_PAYLOAD_KEYS: Record<string, string> = {
@@ -56,6 +55,14 @@ export function NewRecordModal({ tenantId, onClose, onCreated }: Props) {
       setFormData(defaults);
     }).catch(() => {}).finally(() => setLoading(false));
   }, [tenantId]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !saving) onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose, saving]);
 
   function setValue(key: string, value: string) {
     setFormData((prev) => ({ ...prev, [key]: value }));
@@ -111,23 +118,15 @@ export function NewRecordModal({ tenantId, onClose, onCreated }: Props) {
     if (!grouped[g]) grouped[g] = [];
     grouped[g].push(f);
   }
-  const groupKeys = Object.keys(grouped).sort((a, b) => {
-    const ia = KNOWN_GROUP_ORDER.indexOf(a);
-    const ib = KNOWN_GROUP_ORDER.indexOf(b);
-    if (ia !== -1 && ib !== -1) return ia - ib;
-    if (ia !== -1) return -1;
-    if (ib !== -1) return 1;
-    if (a === "general") return 1;
-    if (b === "general") return -1;
-    return a.localeCompare(b);
-  });
+  const groupKeys = sortGroupKeys(Object.keys(grouped));
+  const hasRequired = allFields.some((f) => f.isRequired);
 
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/60 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <motion.div
@@ -136,61 +135,92 @@ export function NewRecordModal({ tenantId, onClose, onCreated }: Props) {
         exit={{ opacity: 0, scale: 0.97, y: 6, transition: { duration: 0.15, ease: "easeIn" } }}
         transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl rounded-2xl shadow-xl border border-border bg-popover flex flex-col max-h-[85vh] overflow-hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="nuevo-contacto-titulo"
+        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-2xl"
       >
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-border shrink-0">
-          <div>
-            <h3 className="text-base font-semibold text-foreground">Nuevo contacto</h3>
-            <p className="text-xs text-muted-foreground mt-0.5">Completa la información del contacto</p>
+        {/* Encabezado */}
+        <div className="relative shrink-0 overflow-hidden bg-gradient-to-br from-brand-800 to-brand-900 px-6 py-5 text-white">
+          <span className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-accent-400/20 blur-3xl" />
+          <div className="relative flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-accent-400 text-brand-900 shadow-lg shadow-accent-500/30">
+                <UserPlus className="h-5 w-5" />
+              </span>
+              <div>
+                <h3 id="nuevo-contacto-titulo" className="text-xl font-extrabold tracking-tight">Nuevo contacto</h3>
+                <p className="mt-0.5 text-sm text-brand-200">Completa la información del contacto. Solo hace falta un dato para crearlo.</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              title="Cerrar"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white/80 transition-colors hover:bg-white/20 hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
           </div>
-          <button onClick={onClose} className="h-8 w-8 rounded-full flex items-center justify-center hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
-            <X className="h-4 w-4" />
-          </button>
         </div>
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} autoComplete="off" className="flex-1 min-h-0 overflow-y-auto px-6 py-5 space-y-5">
+        {/* Formulario */}
+        <form id="nuevo-contacto-form" onSubmit={handleSubmit} autoComplete="off" className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-muted/30 px-6 py-5">
           {loading ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+            <div className="flex items-center justify-center py-16">
+              <Loader2 className="h-6 w-6 animate-spin text-brand-500" />
             </div>
           ) : (
-            groupKeys.map((group) => (
-              <div key={group}>
-                <h4 className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-3 capitalize">{group}</h4>
-                <div className="grid grid-cols-2 gap-3">
-                  {grouped[group].map((field) => (
-                    <FieldInput
-                      key={field.id}
-                      field={field}
-                      value={formData[field.fieldKey] || ""}
-                      onChange={(val) => setValue(field.fieldKey, val)}
-                    />
-                  ))}
-                </div>
-              </div>
-            ))
+            groupKeys.map((group) => {
+              const Icon = groupIcon(group);
+              return (
+                <section key={group} className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+                  <h4 className="mb-4 flex items-center gap-2.5 text-sm font-extrabold text-foreground">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400">
+                      <Icon className="h-3.5 w-3.5" />
+                    </span>
+                    {groupLabel(group)}
+                  </h4>
+                  <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
+                    {grouped[group].map((field) => (
+                      <FieldInput
+                        key={field.id}
+                        field={field}
+                        value={formData[field.fieldKey] || ""}
+                        onChange={(val) => setValue(field.fieldKey, val)}
+                      />
+                    ))}
+                  </div>
+                </section>
+              );
+            })
           )}
 
           {error && (
-            <p className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 px-3 py-2 rounded-lg">{error}</p>
+            <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
+              {error}
+            </p>
           )}
         </form>
 
-        {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-4 border-t border-border shrink-0">
-          <p className="text-[11px] text-muted-foreground">Los campos marcados con * son requeridos</p>
+        {/* Pie */}
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-border bg-card px-6 py-4">
+          <p className="text-xs text-muted-foreground">{hasRequired ? "Los campos marcados con * son obligatorios." : "Podrás completar o editar los datos después."}</p>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition-colors">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-full border border-border px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
+            >
               Cancelar
             </button>
             <button
-              onClick={() => handleSubmit()}
-              disabled={saving}
-              className="px-5 py-2 text-sm font-medium text-white bg-brand-800 hover:bg-brand-700 rounded-lg transition-colors disabled:opacity-50 shadow-sm flex items-center gap-2"
+              type="submit"
+              form="nuevo-contacto-form"
+              disabled={saving || loading}
+              className="flex items-center gap-2 rounded-full bg-accent-400 px-6 py-2.5 text-sm font-bold text-brand-900 shadow-lg shadow-accent-500/30 transition hover:-translate-y-0.5 hover:bg-accent-300 disabled:opacity-60 disabled:hover:translate-y-0"
             >
-              {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
               {saving ? "Guardando..." : "Crear contacto"}
             </button>
           </div>
@@ -209,8 +239,8 @@ function FieldInput({ field, value, onChange }: { field: CustomField; value: str
   if (isSelect) {
     return (
       <div>
-        <label className="block text-xs text-muted-foreground mb-1">
-          {field.fieldLabel}{field.isRequired && <span className="text-red-400 ml-0.5">*</span>}
+        <label className="mb-1.5 block text-xs font-semibold text-foreground">
+          {field.fieldLabel}{field.isRequired && <span className="ml-0.5 text-accent-600">*</span>}
         </label>
         <SelectInput value={value} onChange={onChange} options={field.options!} placeholder="Seleccionar..." />
       </div>
@@ -219,9 +249,9 @@ function FieldInput({ field, value, onChange }: { field: CustomField; value: str
 
   if (isBoolean) {
     return (
-      <div className="flex items-center justify-between py-2">
-        <label className="text-sm text-foreground">
-          {field.fieldLabel}{field.isRequired && <span className="text-red-400 ml-0.5">*</span>}
+      <div className="flex h-11 items-center justify-between self-end rounded-xl border border-border bg-background px-3.5">
+        <label className="text-sm font-semibold text-foreground">
+          {field.fieldLabel}{field.isRequired && <span className="ml-0.5 text-accent-600">*</span>}
         </label>
         <button
           type="button"
@@ -236,8 +266,8 @@ function FieldInput({ field, value, onChange }: { field: CustomField; value: str
 
   return (
     <div>
-      <label className="block text-xs text-muted-foreground mb-1">
-        {field.fieldLabel}{field.isRequired && <span className="text-red-400 ml-0.5">*</span>}
+      <label className="mb-1.5 block text-xs font-semibold text-foreground">
+        {field.fieldLabel}{field.isRequired && <span className="ml-0.5 text-accent-600">*</span>}
       </label>
       <>
         {isNumber ? (
@@ -245,7 +275,7 @@ function FieldInput({ field, value, onChange }: { field: CustomField; value: str
             value={value}
             onChange={onChange}
             placeholder={field.validations?.placeholder || ""}
-            className="w-full px-3 py-2 border border-border bg-background text-foreground placeholder:text-muted-foreground rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+            className="h-11 w-full rounded-xl border border-border bg-background px-3.5 text-sm text-foreground placeholder:text-muted-foreground transition-all hover:border-brand-300 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/15"
           />
         ) : (
           <input
@@ -253,7 +283,7 @@ function FieldInput({ field, value, onChange }: { field: CustomField; value: str
             value={value}
             onChange={(e) => onChange(e.target.value)}
             placeholder={field.validations?.placeholder || ""}
-            className="w-full px-3 py-2 border border-border bg-background text-foreground placeholder:text-muted-foreground rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+            className="h-11 w-full rounded-xl border border-border bg-background px-3.5 text-sm text-foreground placeholder:text-muted-foreground transition-all hover:border-brand-300 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/15"
           />
         )}
       </>
@@ -277,13 +307,13 @@ function SelectInput({ value, onChange, options, placeholder }: { value: string;
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className={`w-full px-3 py-2 border border-border bg-background text-foreground rounded-lg text-sm text-left flex items-center justify-between transition-all ${open ? "ring-2 ring-brand-500 border-transparent" : "hover:border-gray-400"}`}
+        className={`flex h-11 w-full items-center justify-between rounded-xl border bg-background px-3.5 text-left text-sm text-foreground transition-all ${open ? "border-brand-500 ring-4 ring-brand-500/15" : "border-border hover:border-brand-300"}`}
       >
         <span className={value ? "text-foreground" : "text-muted-foreground"}>{value || placeholder}</span>
-        <svg className={`h-4 w-4 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+        <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div className="absolute left-0 right-0 top-full mt-1 bg-popover text-popover-foreground rounded-lg border border-border shadow-lg py-1 z-50 max-h-48 overflow-auto">
+        <div className="absolute left-0 right-0 top-full z-50 mt-1.5 max-h-56 overflow-auto rounded-xl border border-border bg-popover py-1.5 text-popover-foreground shadow-xl">
           <button
             type="button"
             onClick={() => { onChange(""); setOpen(false); }}

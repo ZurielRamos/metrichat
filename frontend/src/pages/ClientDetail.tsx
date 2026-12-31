@@ -1,7 +1,7 @@
 import { NumberField } from "@/components/ui/number-field";
 import { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Mail, Phone, MapPin, Calendar, Tag, MessageSquare, Camera, StickyNote, Plus, Trash2, User, ArrowRightLeft, UserPlus, Send, Pencil, Clock, ShoppingCart, CalendarCheck, Presentation, Star, FileText, Zap, Workflow, CheckCircle2, Smartphone, Loader2, IdCard, Users, Target, ShieldCheck, History, LayoutList } from "lucide-react";
+import { ArrowLeft, Mail, Phone, Calendar, Tag, MessageSquare, Camera, StickyNote, Plus, Trash2, User, ArrowRightLeft, UserPlus, Send, Pencil, Clock, ShoppingCart, CalendarCheck, Presentation, Star, FileText, Zap, Workflow, CheckCircle2, Smartphone, Loader2, History } from "lucide-react";
 import { WhatsAppIcon, MessengerIcon, InstagramIcon, FormIcon } from "@/components/ChannelIcons";
 import { getClient, getConversationsByRecord, getNotes, deleteNote, getActivities, getInboxes, getContactEvents, createContactEvent, deleteContactEvent, getCustomFields, getFlowSubmissionsByRecord } from "@/services/api";
 import type { ClientRecord, ConversationRecord, NoteRecord, ActivityRecord, ContactEventRecord, CustomField, FlowSubmissionRecord } from "@/services/api";
@@ -16,6 +16,7 @@ import { ConversationPreviewModal } from "./ConversationPreviewModal";
 import { ChannelPickerModal } from "./ChannelPickerModal";
 import { toast } from "sonner";
 import { ConfirmModal } from "@/components/ConfirmModal";
+import { GROUP_ORDER, groupIcon, groupLabel } from "@/lib/field-groups";
 
 const statusColors: Record<string, { bg: string; text: string; label: string }> = {
   lead: { bg: "bg-blue-100 dark:bg-blue-500/15", text: "text-blue-700 dark:text-blue-300", label: "Lead" },
@@ -61,28 +62,8 @@ const SYSTEM_FIELD_KEYS = [
   "createdAt", "lastContactAt", "lastActivityAt", "tags",
 ];
 
-// Orden de grupos conocidos (mismo criterio que ClientSchema).
-const GROUP_ORDER = ["identificacion", "contacto", "demografia", "ubicacion", "segmentacion", "consentimiento", "actividad"];
-
-// Etiquetas legibles para los grupos. Si un grupo no está aquí se muestra
-// capitalizando su clave.
-const GROUP_LABELS: Record<string, string> = {
-  identificacion: "Identificación",
-  contacto: "Contacto",
-  demografia: "Demografía",
-  ubicacion: "Ubicación",
-  segmentacion: "Segmentación",
-  consentimiento: "Consentimiento y etiquetas",
-  actividad: "Actividad",
-  general: "General",
-};
-
 // Campos que no tienen sentido mostrar como fila normal en la ficha.
 const HIDDEN_FIELD_KEYS = new Set(["firstName", "lastName", "fullName", "countryCode", "documentType"]);
-
-function groupLabel(key: string): string {
-  return GROUP_LABELS[key] || key.charAt(0).toUpperCase() + key.slice(1);
-}
 
 interface FieldGroupView {
   key: string;
@@ -453,7 +434,7 @@ export function ClientDetail() {
               {/* Información (agrupada según el esquema de campos), en mosaico de dos columnas */}
               <div className="min-w-0 gap-6 [column-width:20rem] [&>*]:mb-6 [&>*]:break-inside-avoid">
                 {buildFieldGroups(customFields.length > 0 ? customFields : DEFAULT_FIELDS).map((group) => (
-                  <Card key={group.key} title={group.label} icon={GROUP_ICONS[group.key] ?? LayoutList}>
+                  <Card key={group.key} title={group.label} icon={groupIcon(group.key)}>
                     <dl className="space-y-4">
                       {group.fields.map((field) => {
                         if (field.fieldKey === "tags") {
@@ -901,16 +882,6 @@ export function ClientDetail() {
     </div>
   );
 }
-
-const GROUP_ICONS: Record<string, React.ElementType> = {
-  identificacion: IdCard,
-  contacto: Phone,
-  demografia: Users,
-  ubicacion: MapPin,
-  segmentacion: Target,
-  consentimiento: ShieldCheck,
-  actividad: History,
-};
 
 const fmtShortDate = (iso: string) => new Date(iso).toLocaleDateString("es-CO", { day: "numeric", month: "short", year: "numeric" });
 
