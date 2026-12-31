@@ -356,7 +356,7 @@ export function ClientDetail() {
   const phoneLabel = client?.phone ? `${client.countryCode || ""} ${client.phone}`.trim() : null;
 
   return (
-    <div className="h-full overflow-y-auto bg-background pb-12">
+    <div className="h-full overflow-y-auto overflow-x-hidden bg-background pb-12">
       <div className="mx-auto max-w-6xl px-1 pt-4">
         <button
           type="button"
@@ -449,9 +449,9 @@ export function ClientDetail() {
               </div>
             </section>
 
-            <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_380px]">
+            <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
               {/* Información (agrupada según el esquema de campos), en mosaico de dos columnas */}
-              <div className="columns-1 gap-6 md:columns-2 [&>*]:mb-6 [&>*]:break-inside-avoid">
+              <div className="min-w-0 gap-6 [column-width:20rem] [&>*]:mb-6 [&>*]:break-inside-avoid">
                 {buildFieldGroups(customFields.length > 0 ? customFields : DEFAULT_FIELDS).map((group) => (
                   <Card key={group.key} title={group.label} icon={GROUP_ICONS[group.key] ?? LayoutList}>
                     <dl className="space-y-4">
@@ -502,8 +502,8 @@ export function ClientDetail() {
                 </Card>
               </div>
 
-              {/* Actividad y relaciones */}
-              <div className="space-y-6">
+              {/* Actividad y relaciones: al lado en pantallas anchas, debajo en las demás */}
+              <div className="grid min-w-0 items-start gap-6 md:grid-cols-2 xl:grid-cols-1 [&>*]:min-w-0">
                 <Card title="Conversaciones" icon={MessageSquare}>
                   {conversationsLoading ? (
                     <CardSpinner />
@@ -917,7 +917,7 @@ const fmtShortDate = (iso: string) => new Date(iso).toLocaleDateString("es-CO", 
 /** Tarjeta de la ficha, con el mismo estilo de las tarjetas del sitio web y de los planes. */
 function Card({ title, icon: Icon, action, children }: { title: string; icon?: React.ElementType; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+    <section className="min-w-0 rounded-3xl border border-border bg-card p-6 shadow-sm">
       <div className="mb-5 flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2.5 text-base font-extrabold text-foreground">
           {Icon && (
