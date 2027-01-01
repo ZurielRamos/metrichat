@@ -73,11 +73,11 @@ export function SupportAccessCard() {
   const role = user?.platformRole;
   const roleHasSupport = !!role && PLATFORM_ROLE_PERMISSIONS[role].includes("tenants.support");
   const canSupport = canPlatform(user, "tenants.support");
+  // El equipo de la plataforma no pertenece a ninguna cuenta: entra a todas como soporte.
   const supportAccounts = user?.tenantRoles.filter((tr) => tr.virtual) ?? [];
-  const own = user?.tenantRoles.filter((tr) => !tr.virtual) ?? [];
 
   return (
-    <SectionCard icon={LifeBuoy} title="Acceso a cuentas de clientes" description="Como parte del equipo de la plataforma no necesitas que te inviten a cada cuenta.">
+    <SectionCard icon={LifeBuoy} title="Acceso a cuentas de clientes" description="El equipo de la plataforma no pertenece a ninguna cuenta: entra a todas como soporte cuando lo necesita, sin ocupar un usuario del plan.">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-muted/30 px-4 py-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-foreground">
@@ -105,12 +105,6 @@ export function SupportAccessCard() {
           </button>
         )}
       </div>
-      {own.length > 0 && (
-        <>
-          <p className="mb-2 mt-5 text-xs font-bold uppercase tracking-wide text-muted-foreground">Cuentas a las que perteneces</p>
-          <AccountList accounts={own} />
-        </>
-      )}
     </SectionCard>
   );
 }

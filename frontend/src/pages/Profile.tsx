@@ -229,17 +229,12 @@ export function Profile() {
   }
 
   const isPlatform = hasPlatformAccess(user);
-  const ownAccounts = user?.tenantRoles.filter((tr) => !tr.virtual) ?? [];
 
   const tokenCard = (
     <SectionCard
       icon={Key}
       title="Token de API"
-      description={
-        isPlatform
-          ? "Da acceso a la API con tus permisos de plataforma y no pide la verificación en dos pasos. Úsalo solo en integraciones de confianza y regenéralo si lo compartiste."
-          : "Para conectar otras herramientas con la API de tus cuentas. Trátalo como una contraseña: no lo compartas."
-      }
+      description={"Para conectar otras herramientas con la API de tus cuentas. Trátalo como una contraseña: no lo compartas."}
     >
       <div className="flex items-center gap-2 rounded-2xl border border-border bg-muted/30 py-2 pl-4 pr-2">
         <code className="min-w-0 flex-1 truncate font-mono text-xs text-foreground">
@@ -358,8 +353,6 @@ export function Profile() {
               <div className="space-y-6">
                 <SupportAccessCard />
                 <SecurityActivity />
-                {ownAccounts.length > 0 && notificationsCard}
-                {tokenCard}
               </div>
             </div>
           ) : (
