@@ -224,6 +224,8 @@ function App() {
               <Route path="/admin/providers" element={<Navigate to="/admin/settings?seccion=proveedores" replace />} />
               <Route path="/admin/finance" element={<AdminPage permission="finance.read"><AdminFinance /></AdminPage>} />
               <Route path="/admin/settings" element={<AdminPage permission="settings.manage"><AdminSettings /></AdminPage>} />
+              {/* El perfil es de la persona, no de una cuenta: el equipo de la plataforma lo abre desde el panel. */}
+              <Route path="/admin/profile" element={<Profile />} />
             </Route>
 
             {/* Email builder — fullscreen, fuera del layout */}

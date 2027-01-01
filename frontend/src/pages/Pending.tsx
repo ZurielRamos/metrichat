@@ -1,5 +1,6 @@
-import { useAuth } from "@/context/AuthContext";
-import { Mail, Check, X, Loader2, LogOut } from "lucide-react";
+import { TWO_FACTOR_SETUP_PATH, useAuth } from "@/context/AuthContext";
+import { hasPlatformAccess } from "@/lib/platform";
+import { Mail, Check, X, Loader2, LogOut, ShieldCheck, ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -23,6 +24,57 @@ export function Pending() {
     logout();
     navigate("/login", { replace: true });
   };
+
+  // Equipo de la plataforma: entra a las cuentas como soporte sin que lo inviten, pero solo con la
+  // verificación en dos pasos configurada (el acceso a cuentas de clientes es una acción crítica).
+  if (user && hasPlatformAccess(user) && !user.pendingInvites?.length) {
+    const needs2fa = !!user.twoFactor?.required && !user.twoFactor?.enabled;
+    // Ya la tiene activa, pero esta sesión no pasó el segundo paso: hay que volver a entrar con el código.
+    const needsCode = !!user.twoFactor?.required && !!user.twoFactor?.enabled && !user.twoFactor?.verified;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-muted p-4">
+        <div className="w-full max-w-md rounded-3xl border border-border bg-card p-8 text-center shadow-sm">
+          <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400">
+            <ShieldCheck className="h-6 w-6" />
+          </span>
+          <h1 className="text-xl font-extrabold tracking-tight text-foreground">
+            {needs2fa ? "Configura la verificación en dos pasos" : needsCode ? "Vuelve a entrar con tu código" : "No pudimos abrir esta cuenta"}
+          </h1>
+          <p className="mx-auto mt-2 max-w-xs text-sm text-muted-foreground">
+            {needs2fa
+              ? "Como parte del equipo de la plataforma puedes entrar a cualquier cuenta como soporte, sin que te inviten. Para proteger los datos de los clientes, antes tienes que activar la verificación en dos pasos."
+              : needsCode
+                ? "Esta sesión no pasó la verificación en dos pasos. Cierra sesión y vuelve a entrar con el código de tu aplicación para abrir las cuentas de clientes."
+                : "La cuenta no existe o está desactivada. Búscala en el panel de administración."}
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-2">
+            {needsCode && (
+              <button
+                onClick={handleLogout}
+                className="inline-flex items-center gap-1.5 rounded-full bg-accent-400 px-5 py-2.5 text-sm font-bold text-brand-900 shadow-md shadow-accent-500/25 hover:bg-accent-300"
+              >
+                <LogOut className="h-4 w-4" /> Volver a iniciar sesión
+              </button>
+            )}
+            {needs2fa && (
+              <button
+                onClick={() => navigate(TWO_FACTOR_SETUP_PATH)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-accent-400 px-5 py-2.5 text-sm font-bold text-brand-900 shadow-md shadow-accent-500/25 hover:bg-accent-300"
+              >
+                <ShieldCheck className="h-4 w-4" /> Configurar ahora
+              </button>
+            )}
+            <button
+              onClick={() => navigate("/admin/accounts")}
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground hover:bg-muted"
+            >
+              <ArrowLeft className="h-4 w-4" /> Volver al panel
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!user?.pendingInvites?.length) {
     // No pending invites — show no access message

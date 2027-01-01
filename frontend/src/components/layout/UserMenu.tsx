@@ -143,7 +143,7 @@ export function UserMenu() {
               <button
                 onClick={() => {
                   setOpen(false);
-                  navigate(`/${slug}/profile`);
+                  navigate(isOnTenant ? `/${slug}/profile` : "/admin/profile");
                 }}
                 className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors rounded-xl"
               >

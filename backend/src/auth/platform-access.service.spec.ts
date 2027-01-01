@@ -13,12 +13,16 @@ const repo = { find: jest.fn().mockResolvedValue(tenants) } as any;
 describe('PlatformAccessService', () => {
   const service = new PlatformAccessService(repo);
 
-  it('solo platform_support (no owner) entra a todas las cuentas', () => {
+  it('owner y soporte de plataforma entran a todas las cuentas; finanzas y lectura no', () => {
     expect(PlatformAccessService.grantsSupportAccess({ platformRole: 'platform_support' })).toBe(true);
+    expect(PlatformAccessService.grantsSupportAccess({ platformRole: 'platform_owner' })).toBe(true);
+    expect(PlatformAccessService.grantsSupportAccess({ isSuperAdmin: true })).toBe(true);
     expect(PlatformAccessService.grantsSupportAccess({ platformRole: 'platform_finance' })).toBe(false);
     expect(PlatformAccessService.grantsSupportAccess({ platformRole: 'platform_viewer' })).toBe(false);
-    expect(PlatformAccessService.grantsSupportAccess({ isSuperAdmin: true })).toBe(false);
     expect(PlatformAccessService.grantsSupportAccess({})).toBe(false);
+    // Sin la verificación en dos pasos (dentro del plazo) no entra a las cuentas de clientes.
+    expect(PlatformAccessService.grantsSupportAccess({ platformRole: 'platform_owner', twoFactorGrace: true } as any)).toBe(false);
+    expect(PlatformAccessService.grantsSupportAccess({ platformRole: 'platform_support', twoFactorGrace: true } as any)).toBe(false);
   });
 
   it('agrega membresías virtuales support sin duplicar las propias', async () => {

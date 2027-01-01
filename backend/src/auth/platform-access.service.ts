@@ -3,19 +3,20 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Tenant } from '../tenants/tenant.entity';
 import { TenantRole } from '../users/enums/tenant-role.enum';
-import { PlatformRole, hasPlatformPermission, resolvePlatformRole } from './platform-permissions';
+import { hasPlatformPermission } from './platform-permissions';
 
 const CACHE_TTL_MS = 30_000;
 
 /**
  * Acceso de soporte a todas las cuentas.
  *
- * Un usuario de plataforma con `tenants.support` que no sea owner (es decir, `platform_support`)
- * entra a cualquier cuenta activa con el rol `support`, sin que nadie lo agregue una por una. Se
+ * Un usuario de plataforma con `tenants.support` (owner y soporte de plataforma) entra a cualquier
+ * cuenta activa con el rol `support`, sin que nadie lo agregue una por una. Como `tenants.support`
+ * exige la verificación en dos pasos, durante el plazo para configurarla no se conceden. Se
  * modela como una membresía virtual (`virtual: true`) que se añade a `tenantRoles`, así todos los
  * controles que ya miran la membresía (guards, controladores por slug, websockets) y el frontend la
  * ven sin cambios. No existe una fila en `user_tenants`, por lo que nunca cuenta en el límite de
- * usuarios del plan. El owner de plataforma conserva su acceso total propio.
+ * usuarios del plan. Las cuentas a las que sí pertenece conservan su rol propio.
  */
 @Injectable()
 export class PlatformAccessService {
@@ -25,7 +26,7 @@ export class PlatformAccessService {
 
   /** ¿Entra este usuario a todas las cuentas como `support`? */
   static grantsSupportAccess(user: { isSuperAdmin?: boolean; platformRole?: string | null } | null | undefined): boolean {
-    return resolvePlatformRole(user) !== PlatformRole.OWNER && hasPlatformPermission(user, 'tenants.support');
+    return hasPlatformPermission(user, 'tenants.support');
   }
 
   private async activeTenants(): Promise<Tenant[]> {
