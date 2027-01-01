@@ -1,32 +1,34 @@
-import { useEffect, useState, useRef } from "react";
-import { HEADER_BG } from "@/lib/backgrounds";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { motion } from "framer-motion";
 import {
-  Users,
-  Search,
-  Plus,
-  X,
-  ShieldCheck,
-  Building2,
-  Loader2,
-  CheckCircle2,
-  XCircle,
-  Check,
-  ChevronDown,
-  Crown,
-  Pencil,
-  Eye,
-  Info,
+  AlertTriangle,
   Ban,
-  Archive,
-  UserCircle,
+  Building2,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  LifeBuoy,
+  Loader2,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  ShieldCheck,
+  ShieldOff,
+  UserCheck,
+  Users,
+  X,
+  XCircle,
 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
 import { api } from "@/services/api";
-import { PLATFORM_ROLE_DESCRIPTIONS, PLATFORM_ROLE_LABELS, type PlatformRole } from "@/lib/platform";
-import { ConfirmModal } from "@/components/ConfirmModal";
 import { useAuth } from "@/context/AuthContext";
+import { ConfirmModal } from "@/components/ConfirmModal";
+import { ModalShell } from "@/components/form-ui";
+import { DropdownSelect } from "@/components/ui/dropdown-select";
+import { FilterChips, Pill, SearchInput, StatTile, btnGhost, btnPrimary, btnSecondary, inputBase } from "@/components/ui/module-ui";
+import { PLATFORM_ROLE_DESCRIPTIONS, PLATFORM_ROLE_LABELS, type PlatformRole } from "@/lib/platform";
+import { tenantRoleLabel } from "@/lib/tenantRoles";
+import { cn } from "@/lib/utils";
 
 interface Tenant {
   id: string;
@@ -38,6 +40,7 @@ interface UserTenantRole {
   id: string;
   tenantId: string;
   role: string;
+  status?: string;
   tenant: Tenant;
 }
 
@@ -53,1028 +56,640 @@ interface UserItem {
   createdAt: string;
 }
 
+type Filter = "all" | "platform" | "accounts" | "inactive";
 
+const ASSIGNABLE_ROLES = [
+  { value: "admin", label: "Administrador" },
+  { value: "agent", label: "Agente" },
+];
 
+const roleOf = (u: UserItem): PlatformRole | null => u.platformRole ?? (u.isSuperAdmin ? "platform_owner" : null);
+const errMsg = (err: unknown, fallback: string) =>
+  (err as { response?: { data?: { message?: string } } })?.response?.data?.message || fallback;
+
+/** Avatar con la inicial (el equipo de la plataforma con el color de marca). */
+function Avatar({ user }: { user: UserItem }) {
+  return (
+    <span
+      className={cn(
+        "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold",
+        roleOf(user) ? "bg-brand-600 text-white" : "bg-brand-50 text-brand-700 dark:bg-brand-700/40 dark:text-brand-100",
+        !user.isActive && "opacity-50",
+      )}
+    >
+      {user.name.charAt(0).toUpperCase()}
+    </span>
+  );
+}
+
+/** Gestión de todas las personas con acceso: el equipo de la plataforma y los usuarios de las cuentas. */
 export function AdminUsers() {
-  const [users, setUsers] = useState<UserItem[]>([]);
+  const { user: me } = useAuth();
+  const [users, setUsers] = useState<UserItem[] | null>(null);
   const [tenants, setTenants] = useState<Tenant[]>([]);
   const [search, setSearch] = useState("");
-  const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    password: "",
-    isSuperAdmin: false,
-    tenantRoles: [] as { tenantId: string; role: string }[],
-  });
-  const [loading, setLoading] = useState(false);
-  const [emailStatus, setEmailStatus] = useState<"idle" | "checking" | "available" | "taken">("idle");
-  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; user: UserItem } | null>(null);
+  const [filter, setFilter] = useState<Filter>("all");
+  const [menu, setMenu] = useState<{ x: number; y: number; user: UserItem } | null>(null);
+  const [editing, setEditing] = useState<UserItem | "new" | null>(null);
   const [resetTwoFactor, setResetTwoFactor] = useState<UserItem | null>(null);
-  const { user: me } = useAuth();
-  const [tenantsModal, setTenantsModal] = useState<UserItem | null>(null);
-  const [editingUser, setEditingUser] = useState<UserItem | null>(null);
-  const [editForm, setEditForm] = useState({ name: "", email: "", password: "", platformRole: "" as PlatformRole | "" });
+  const [toggleActive, setToggleActive] = useState<UserItem | null>(null);
 
-  const fetchUsers = () => {
-    api.get<UserItem[]>("/users").then(({ data }) => setUsers(data)).catch(() => {});
-  };
-
-  const fetchTenants = () => {
-    api.get<Tenant[]>("/tenants").then(({ data }) => setTenants(data)).catch(() => {});
-  };
-
+  const fetchUsers = () => api.get<UserItem[]>("/users").then(({ data }) => setUsers(data)).catch(() => setUsers([]));
   useEffect(() => {
     fetchUsers();
-    fetchTenants();
+    api.get<Tenant[]>("/tenants").then(({ data }) => setTenants(data)).catch(() => {});
   }, []);
 
-  // Close context menu on click anywhere
   useEffect(() => {
-    const close = () => setContextMenu(null);
+    const close = () => setMenu(null);
     document.addEventListener("click", close);
     return () => document.removeEventListener("click", close);
   }, []);
 
-  const filteredUsers = users.filter(
-    (u) =>
-      u.name.toLowerCase().includes(search.toLowerCase()) ||
-      u.email.toLowerCase().includes(search.toLowerCase())
-  );
+  const all = useMemo(() => users ?? [], [users]);
+  const platform = all.filter((u) => roleOf(u));
+  const stats = {
+    total: all.length,
+    platform: platform.length,
+    platformNo2fa: platform.filter((u) => !u.twoFactorEnabledAt).length,
+    accounts: all.length - platform.length,
+    inactive: all.filter((u) => !u.isActive).length,
+  };
 
-  const checkEmailAvailability = async () => {
-    if (!form.email || !form.email.includes("@")) {
-      setEmailStatus("idle");
-      return;
-    }
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return all.filter((u) => {
+      if (filter === "platform" && !roleOf(u)) return false;
+      if (filter === "accounts" && roleOf(u)) return false;
+      if (filter === "inactive" && u.isActive) return false;
+      if (!q) return true;
+      return u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q) || u.tenantRoles.some((tr) => tr.tenant?.name.toLowerCase().includes(q));
+    });
+  }, [all, search, filter]);
+
+  const openMenu = (e: React.MouseEvent, user: UserItem) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const x = Math.min(e.clientX, window.innerWidth - 260);
+    const y = Math.min(e.clientY, window.innerHeight - 260);
+    setMenu({ x, y, user });
+  };
+
+  return (
+    <div className="flex h-full flex-col overflow-hidden">
+      <div className="flex shrink-0 flex-wrap items-end justify-between gap-3 px-1 pb-2 pt-4">
+        <div>
+          <h1 className="text-3xl font-extrabold tracking-tight text-foreground">Usuarios</h1>
+          <p className="mt-1 text-sm text-muted-foreground">El equipo de la plataforma y las personas que usan las cuentas de clientes.</p>
+        </div>
+        <button type="button" className={btnPrimary} onClick={() => setEditing("new")}>
+          <Plus className="h-4 w-4" /> Nuevo usuario
+        </button>
+      </div>
+
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, delay: 0.1, ease: "easeOut" }}
+        className="min-h-0 flex-1 space-y-5 overflow-auto py-4"
+      >
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <StatTile icon={Users} label="Usuarios" value={stats.total.toLocaleString("es-CO")} />
+          <StatTile
+            icon={ShieldCheck}
+            label="Equipo de la plataforma"
+            value={stats.platform}
+            hint={stats.platformNo2fa ? `${stats.platformNo2fa} sin verificación en dos pasos` : "Todos con verificación"}
+            tone={stats.platformNo2fa ? "warning" : "neutral"}
+          />
+          <StatTile icon={Building2} label="Usuarios de cuentas" value={stats.accounts.toLocaleString("es-CO")} />
+          <StatTile icon={Ban} label="Inhabilitados" value={stats.inactive} tone={stats.inactive ? "danger" : "neutral"} />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="min-w-[240px] flex-1">
+            <SearchInput value={search} onChange={setSearch} placeholder="Buscar por nombre, correo o cuenta" />
+          </div>
+          <FilterChips<Filter>
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: "all", label: "Todos" },
+              { value: "platform", label: "Equipo de la plataforma" },
+              { value: "accounts", label: "Usuarios de cuentas" },
+              { value: "inactive", label: "Inhabilitados" },
+            ]}
+          />
+        </div>
+
+        <div className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
+          {users === null ? (
+            <div className="flex justify-center py-14">
+              <Loader2 className="h-6 w-6 animate-spin text-brand-500" />
+            </div>
+          ) : visible.length === 0 ? (
+            <div className="flex flex-col items-center px-6 py-14 text-center">
+              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400">
+                <Users className="h-5 w-5" />
+              </span>
+              <p className="mt-3 text-sm font-bold text-foreground">{all.length === 0 ? "Aún no hay usuarios" : "Ningún usuario coincide"}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{all.length === 0 ? "Crea el primero para empezar." : "Prueba con otra búsqueda o filtro."}</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[820px] text-sm">
+                <thead>
+                  <tr className="border-b border-border text-left text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                    <th className="px-5 py-3">Usuario</th>
+                    <th className="px-5 py-3">Tipo</th>
+                    <th className="px-5 py-3">Cuentas</th>
+                    <th className="px-5 py-3">Estado</th>
+                    <th className="w-12 px-3 py-3" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {visible.map((u) => {
+                    const role = roleOf(u);
+                    return (
+                      <tr
+                        key={u.id}
+                        onContextMenu={(e) => openMenu(e, u)}
+                        onDoubleClick={() => setEditing(u)}
+                        className={cn("border-b border-border align-top transition-colors last:border-0", menu?.user.id === u.id ? "bg-brand-50/60 dark:bg-brand-700/20" : "hover:bg-muted/40")}
+                      >
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center gap-3">
+                            <Avatar user={u} />
+                            <div className="min-w-0">
+                              <p className="flex items-center gap-1.5 truncate font-semibold text-foreground">
+                                {u.name}
+                                {u.id === me?.id && <Pill tone="brand">Tú</Pill>}
+                              </p>
+                              <p className="truncate text-xs text-muted-foreground">{u.email}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-5 py-3.5">
+                          {role ? (
+                            <div className="flex flex-col items-start gap-1">
+                              <Pill tone="brand" icon={ShieldCheck}>{PLATFORM_ROLE_LABELS[role]}</Pill>
+                              {u.twoFactorEnabledAt ? (
+                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-green-700 dark:text-green-400">
+                                  <CheckCircle2 className="h-3 w-3" /> Verificación activa
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                                  <AlertTriangle className="h-3 w-3" /> Sin verificación en dos pasos
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-sm text-muted-foreground">Usuario de cuentas</span>
+                          )}
+                        </td>
+                        <td className="px-5 py-3.5">
+                          {role ? (
+                            <div className="space-y-1">
+                              <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                                <LifeBuoy className="h-3.5 w-3.5" /> Entra a todas como soporte
+                              </span>
+                              {u.tenantRoles.length > 0 && (
+                                <p className="flex items-start gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                                  <AlertTriangle className="mt-px h-3 w-3 shrink-0" />
+                                  Aún es miembro de {u.tenantRoles.length} {u.tenantRoles.length === 1 ? "cuenta" : "cuentas"}: la migración 021 las retira
+                                  {u.tenantRoles.some((tr) => tr.role === "owner") && " (donde sea el único propietario, asigna otro antes)"}.
+                                </p>
+                              )}
+                            </div>
+                          ) : u.tenantRoles.length === 0 ? (
+                            <span className="text-xs text-muted-foreground">Sin cuentas</span>
+                          ) : (
+                            <div className="flex max-w-md flex-wrap gap-1">
+                              {u.tenantRoles.slice(0, 4).map((tr) => (
+                                <Pill key={tr.id} tone={tr.status === "pending" ? "warning" : "neutral"} icon={Building2}>
+                                  {tr.tenant?.name ?? "—"} · {tenantRoleLabel(tr.role)}
+                                  {tr.status === "pending" && " · pendiente"}
+                                </Pill>
+                              ))}
+                              {u.tenantRoles.length > 4 && <Pill tone="neutral">+{u.tenantRoles.length - 4} más</Pill>}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <Pill tone={u.isActive ? "success" : "danger"}>{u.isActive ? "Activo" : "Inhabilitado"}</Pill>
+                        </td>
+                        <td className="px-3 py-3">
+                          <button
+                            type="button"
+                            aria-label={`Acciones de ${u.name}`}
+                            onClick={(e) => openMenu(e, u)}
+                            className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                          >
+                            <MoreHorizontal className="h-4 w-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+        <p className="text-xs text-muted-foreground">Doble clic en un usuario para editarlo; clic derecho o ⋯ para ver todas sus acciones.</p>
+      </motion.div>
+
+      {/* Menú de acciones */}
+      {menu && (
+        <div
+          className="fixed z-[100] w-60 rounded-2xl border border-border bg-popover p-1.5 text-popover-foreground shadow-xl"
+          style={{ top: menu.y, left: menu.x }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="mb-1 border-b border-border px-3 pb-2 pt-1">
+            <p className="truncate text-sm font-semibold text-foreground">{menu.user.name}</p>
+            <p className="truncate text-xs text-muted-foreground">{menu.user.email}</p>
+          </div>
+          <MenuItem icon={Pencil} onClick={() => { setEditing(menu.user); setMenu(null); }}>
+            {roleOf(menu.user) ? "Editar datos y rol" : "Editar datos y cuentas"}
+          </MenuItem>
+          {roleOf(menu.user) && menu.user.twoFactorEnabledAt && menu.user.id !== me?.id && (
+            <MenuItem icon={ShieldOff} onClick={() => { setResetTwoFactor(menu.user); setMenu(null); }}>
+              Reiniciar verificación en dos pasos
+            </MenuItem>
+          )}
+          {menu.user.id !== me?.id && (
+            <>
+              <div className="my-1.5 border-t border-border" />
+              <MenuItem icon={menu.user.isActive ? Ban : UserCheck} tone={menu.user.isActive ? "danger" : "default"} onClick={() => { setToggleActive(menu.user); setMenu(null); }}>
+                {menu.user.isActive ? "Inhabilitar acceso" : "Habilitar acceso"}
+              </MenuItem>
+            </>
+          )}
+        </div>
+      )}
+
+      {editing && (
+        <UserFormModal
+          user={editing === "new" ? null : editing}
+          tenants={tenants}
+          isMe={editing !== "new" && editing.id === me?.id}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            fetchUsers();
+          }}
+        />
+      )}
+
+      <ConfirmModal
+        open={!!toggleActive}
+        onClose={() => setToggleActive(null)}
+        onConfirm={async () => {
+          if (!toggleActive) return;
+          try {
+            await api.put(`/users/${toggleActive.id}`, { isActive: !toggleActive.isActive });
+            toast.success(toggleActive.isActive ? "Acceso inhabilitado" : "Acceso habilitado");
+            setToggleActive(null);
+            fetchUsers();
+          } catch (err) {
+            toast.error(errMsg(err, "No se pudo cambiar el acceso"));
+          }
+        }}
+        title={toggleActive?.isActive ? "Inhabilitar acceso" : "Habilitar acceso"}
+        description={
+          toggleActive?.isActive
+            ? `${toggleActive?.name ?? ""} no podrá iniciar sesión hasta que lo vuelvas a habilitar. Sus datos y cuentas se conservan.`
+            : `${toggleActive?.name ?? ""} podrá volver a iniciar sesión con su contraseña.`
+        }
+        confirmLabel={toggleActive?.isActive ? "Inhabilitar" : "Habilitar"}
+        variant={toggleActive?.isActive ? "warning" : "default"}
+      />
+
+      <ConfirmModal
+        open={!!resetTwoFactor}
+        onClose={() => setResetTwoFactor(null)}
+        onConfirm={async () => {
+          if (!resetTwoFactor) return;
+          try {
+            await api.post(`/admin/platform-roles/${resetTwoFactor.id}/reset-2fa`);
+            toast.success("Verificación reiniciada. La persona deberá configurarla al volver a entrar.");
+            setResetTwoFactor(null);
+            fetchUsers();
+          } catch (err) {
+            toast.error(errMsg(err, "No se pudo reiniciar la verificación"));
+          }
+        }}
+        title="Reiniciar verificación en dos pasos"
+        description={`${resetTwoFactor?.name ?? ""} perderá sus métodos y códigos de recuperación, y tendrá que configurarla de nuevo. Hazlo solo si confirmaste su identidad por otro medio (por ejemplo, perdió el celular). Se le enviará un aviso por correo.`}
+        confirmLabel="Reiniciar"
+        variant="warning"
+        verificationText="REINICIAR"
+        verificationPlaceholder="Escribe REINICIAR"
+      />
+    </div>
+  );
+}
+
+function MenuItem({ icon: Icon, children, onClick, tone = "default" }: { icon: typeof Pencil; children: ReactNode; onClick: () => void; tone?: "default" | "danger" }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm transition-colors",
+        tone === "danger" ? "text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10" : "text-foreground hover:bg-muted",
+      )}
+    >
+      <Icon className="h-4 w-4 shrink-0" /> {children}
+    </button>
+  );
+}
+
+/**
+ * Crear o editar un usuario. Primero se elige el tipo: el equipo de la plataforma tiene un rol y no
+ * pertenece a cuentas; los usuarios de cuentas tienen una o más cuentas con su rol en cada una.
+ */
+function UserFormModal({
+  user,
+  tenants,
+  isMe,
+  onClose,
+  onSaved,
+}: {
+  user: UserItem | null;
+  tenants: Tenant[];
+  isMe: boolean;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const initialRole = user ? roleOf(user) : null;
+  const [name, setName] = useState(user?.name ?? "");
+  const [email, setEmail] = useState(user?.email ?? "");
+  const [password, setPassword] = useState("");
+  const [kind, setKind] = useState<"accounts" | "platform">(initialRole ? "platform" : "accounts");
+  const [platformRole, setPlatformRole] = useState<PlatformRole>(initialRole ?? "platform_support");
+  const [roles, setRoles] = useState<{ tenantId: string; role: string }[]>(
+    user?.tenantRoles.map((tr) => ({ tenantId: tr.tenantId, role: tr.role })) ?? [],
+  );
+  const [emailStatus, setEmailStatus] = useState<"idle" | "checking" | "available" | "taken">("idle");
+  const [saving, setSaving] = useState(false);
+
+  const checkEmail = async () => {
+    if (user || !email.includes("@")) return;
     setEmailStatus("checking");
     try {
-      const { data } = await api.get<{ available: boolean }>(`/users/check-email/${form.email}`);
+      const { data } = await api.get<{ available: boolean }>(`/users/check-email/${encodeURIComponent(email.trim())}`);
       setEmailStatus(data.available ? "available" : "taken");
     } catch {
       setEmailStatus("idle");
     }
   };
 
-  const addTenantRole = () => {
-    if (tenants.length === 0) return;
-    setForm((f) => ({
-      ...f,
-      tenantRoles: [...f.tenantRoles, { tenantId: tenants[0].id, role: "agent" }],
-    }));
-  };
+  const leavingAccounts = kind === "platform" && !initialRole ? user?.tenantRoles ?? [] : [];
+  const valid =
+    name.trim().length >= 2 &&
+    /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim()) &&
+    (user ? password.length === 0 || password.length >= 6 : password.length >= 6) &&
+    emailStatus !== "taken" &&
+    roles.every((r) => r.tenantId);
 
-  const removeTenantRole = (index: number) => {
-    setForm((f) => ({
-      ...f,
-      tenantRoles: f.tenantRoles.filter((_, i) => i !== index),
-    }));
-  };
-
-  const updateTenantRole = (index: number, field: "tenantId" | "role", value: string) => {
-    setForm((f) => ({
-      ...f,
-      tenantRoles: f.tenantRoles.map((tr, i) => (i === index ? { ...tr, [field]: value } : tr)),
-    }));
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (emailStatus === "taken") return;
-    setLoading(true);
-    try {
-      await api.post("/users", form);
-      setShowForm(false);
-      resetForm();
-      fetchUsers();
-    } catch {
-      // handle error
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const resetForm = () => {
-    setForm({ name: "", email: "", password: "", isSuperAdmin: false, tenantRoles: [] });
-    setEmailStatus("idle");
-  };
-
-  return (
-    <div className="h-full flex flex-col overflow-hidden">
-      {/* Dark section */}
-      <div
-        className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl"
-        style={{
-          backgroundImage: HEADER_BG,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }}
-      >
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-white">Usuarios</h1>
-          <Button
-            onClick={() => setShowForm(true)}
-            className="bg-brand-800 hover:bg-brand-700 text-white gap-2"
-          >
-            <Plus className="h-4 w-4" />
-            Nuevo Usuario
-          </Button>
-        </div>
-      </div>
-
-      {/* Light section */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.1, ease: 'easeOut' }} className="py-6 flex-1 min-h-0 overflow-auto">
-        {/* Search */}
-        <div className="mb-6 px-8">
-          <div className="relative max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <input
-              type="text"
-              placeholder="Buscar usuarios..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-border bg-card text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-            />
-          </div>
-        </div>
-
-        {/* Users list or empty state */}
-        {filteredUsers.length === 0 && !showForm ? (
-          <div className="mx-8 bg-card rounded-xl border border-border p-12">
-            <div className="flex flex-col items-center justify-center text-center">
-              <div className="h-16 w-16 rounded-full bg-brand-50 flex items-center justify-center mb-4">
-                <Users className="h-7 w-7 text-brand-400" />
-              </div>
-              <h3 className="text-lg font-semibold text-foreground mb-1">
-                Sin usuarios registrados
-              </h3>
-              <p className="text-muted-foreground text-sm max-w-sm">
-                No hay usuarios registrados aún. Crea el primer usuario para
-                comenzar a gestionar la plataforma.
-              </p>
-              <Button
-                onClick={() => setShowForm(true)}
-                className="mt-6 bg-brand-800 hover:bg-brand-700 text-white gap-2"
-              >
-                <Plus className="h-4 w-4" />
-                Crear primer usuario
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <div className="px-8">
-            <div className="bg-card rounded-xl border border-border overflow-hidden">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border bg-muted">
-                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground uppercase">Usuario</th>
-                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground uppercase">Tipo</th>
-                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground uppercase">Cuentas</th>
-                    <th className="text-left px-5 py-3 text-xs font-medium text-muted-foreground uppercase">Estado</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredUsers.map((user) => (
-                    <tr
-                      key={user.id}
-                      className={`border-b border-gray-50 cursor-default transition-colors ${
-                        contextMenu?.user.id === user.id ? "bg-brand-50" : "hover:bg-muted/50"
-                      }`}
-                      onContextMenu={(e) => {
-                        e.preventDefault();
-                        setContextMenu({ x: e.clientX, y: e.clientY, user });
-                      }}
-                    >
-                      <td className="px-5 py-3">
-                        <div className="flex items-center gap-3">
-                          <div className="h-9 w-9 rounded-full bg-brand-100 dark:bg-brand-700 flex items-center justify-center text-xs font-bold text-brand-700 dark:text-brand-100">
-                            {user.name.charAt(0).toUpperCase()}
-                          </div>
-                          <div>
-                            <p className="font-medium text-foreground">{user.name}</p>
-                            <p className="text-xs text-muted-foreground">{user.email}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-5 py-3">
-                        {user.isSuperAdmin || user.platformRole ? (
-                          <>
-                            <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-500/15 px-2 py-0.5 rounded-full">
-                              <ShieldCheck className="h-3 w-3" />
-                              {PLATFORM_ROLE_LABELS[user.platformRole ?? "platform_owner"]}
-                            </span>
-                            <span className={`ml-1.5 text-[11px] ${user.twoFactorEnabledAt ? "text-green-700 dark:text-green-400" : "text-red-600"}`}>
-                              {user.twoFactorEnabledAt ? "2FA activa" : "Sin 2FA"}
-                            </span>
-                          </>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">Usuario</span>
-                        )}
-                      </td>
-                      <td className="px-5 py-3">
-                        {user.tenantRoles.length === 0 ? (
-                          <span className="text-xs text-muted-foreground">Sin cuentas</span>
-                        ) : (
-                          <div className="flex flex-wrap gap-1">
-                            {user.tenantRoles.map((tr) => (
-                              <span
-                                key={tr.id}
-                                className="inline-flex items-center gap-1 text-xs bg-brand-50 text-brand-700 px-2 py-0.5 rounded-full"
-                              >
-                                <Building2 className="h-3 w-3" />
-                                {tr.tenant?.name || "—"} · {tr.role === "owner" ? "Propietario" : tr.role === "admin" ? "Administrador" : "Agente"}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-5 py-3">
-                        <span
-                          className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                            user.isActive
-                              ? "bg-green-100 text-green-700"
-                              : "bg-red-100 text-red-700"
-                          }`}
-                        >
-                          {user.isActive ? "Activo" : "Inactivo"}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {/* Context Menu */}
-        <AnimatePresence>
-          {contextMenu && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.75 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.75 }}
-              transition={{ duration: 0.15, ease: [0.4, 0, 0.2, 1] }}
-              className="fixed z-[100] bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border p-1.5 w-48 origin-top-left"
-              style={{ top: contextMenu.y, left: contextMenu.x }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="px-3 py-1.5 border-b border-border mb-1">
-                <p className="text-xs font-medium text-foreground truncate">{contextMenu.user.name}</p>
-                <p className="text-xs text-muted-foreground truncate">{contextMenu.user.email}</p>
-              </div>
-              <button
-                className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors rounded-xl"
-                onClick={() => setContextMenu(null)}
-              >
-                <Info className="h-4 w-4 text-brand-500" />
-                Ver detalles
-              </button>
-              <button
-                className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors rounded-xl"
-                onClick={() => {
-                  setEditingUser(contextMenu.user);
-                  setEditForm({
-                    name: contextMenu.user.name,
-                    email: contextMenu.user.email,
-                    password: "",
-                    platformRole: contextMenu.user.platformRole ?? (contextMenu.user.isSuperAdmin ? "platform_owner" : ""),
-                  });
-                  setContextMenu(null);
-                }}
-              >
-                <Pencil className="h-4 w-4 text-blue-500" />
-                Editar
-              </button>
-              <button
-                className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors rounded-xl"
-                onClick={() => {
-                  setTenantsModal(contextMenu.user);
-                  setContextMenu(null);
-                }}
-              >
-                <Building2 className="h-4 w-4 text-accent-500" />
-                Administrar cuentas
-              </button>
-              {contextMenu.user.twoFactorEnabledAt && contextMenu.user.id !== me?.id && (
-                <button
-                  className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors rounded-xl"
-                  onClick={() => {
-                    setResetTwoFactor(contextMenu.user);
-                    setContextMenu(null);
-                  }}
-                >
-                  <ShieldCheck className="h-4 w-4 text-amber-500" />
-                  Reiniciar verificación en dos pasos
-                </button>
-              )}
-              <div className="border-t border-border my-1.5" />
-              <button
-                className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-amber-700 hover:bg-amber-50 transition-colors rounded-xl"
-                onClick={() => setContextMenu(null)}
-              >
-                <Ban className="h-4 w-4" />
-                {contextMenu.user.isActive ? "Inhabilitar" : "Habilitar"}
-              </button>
-              <button
-                className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors rounded-xl"
-                onClick={() => setContextMenu(null)}
-              >
-                <Archive className="h-4 w-4" />
-                Archivar
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        <ConfirmModal
-          open={!!resetTwoFactor}
-          onClose={() => setResetTwoFactor(null)}
-          onConfirm={async () => {
-            if (!resetTwoFactor) return;
-            try {
-              await api.post(`/admin/platform-roles/${resetTwoFactor.id}/reset-2fa`);
-              toast.success("Verificación reiniciada. La persona deberá configurarla al volver a entrar.");
-              setResetTwoFactor(null);
-              fetchUsers();
-            } catch (err) {
-              const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
-              toast.error(message || "No se pudo reiniciar la verificación");
-            }
-          }}
-          title="Reiniciar verificación en dos pasos"
-          description={`${resetTwoFactor?.name ?? ""} perderá su app autenticadora y sus códigos de recuperación, y tendrá que configurarla de nuevo. Hazlo solo si confirmaste su identidad por otro medio (perdió el celular). Se le enviará un aviso por correo.`}
-          confirmLabel="Reiniciar"
-          variant="warning"
-          verificationText="REINICIAR"
-          verificationPlaceholder="Escribe REINICIAR"
-        />
-        {/* Create Form Modal */}
-        <AnimatePresence>
-          {showForm && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="fixed inset-0 bg-brand-900/60 flex items-center justify-center z-50 p-4 backdrop-blur-sm"
-              onClick={() => { setShowForm(false); resetForm(); }}
-            >
-              <motion.div
-                initial={{ opacity: 0, scale: 0.96, y: 16 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.15, ease: "easeIn" } }}
-                transition={{ type: "spring", stiffness: 380, damping: 30, mass: 0.8 }}
-                className="rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-border shadow-2xl bg-card text-card-foreground"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="flex items-center justify-between p-6 border-b border-border">
-                  <div>
-                    <h2 className="text-lg font-extrabold text-foreground tracking-tight">Nuevo Usuario</h2>
-                    <p className="text-xs text-muted-foreground mt-0.5">Completa la información para crear un nuevo acceso</p>
-                  </div>
-                  <button
-                    onClick={() => { setShowForm(false); resetForm(); }}
-                    className="text-muted-foreground hover:text-muted-foreground"
-                  >
-                    <X className="h-5 w-5" />
-                  </button>
-                </div>
-
-                <form onSubmit={handleSubmit} className="p-6 space-y-6">
-                  {/* === SECCIÓN: Información personal === */}
-                  <div className="space-y-4">
-                    <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                      <div className="h-6 w-6 rounded-full bg-brand-100 flex items-center justify-center">
-                        <Users className="h-3.5 w-3.5 text-brand-600" />
-                      </div>
-                      Información personal
-                    </div>
-
-                    <div className="pl-8 space-y-4">
-                      {/* Nombre + Email en grid */}
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-sm font-medium text-foreground mb-1">
-                            Nombre completo
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            value={form.name}
-                            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                            placeholder="Juan Pérez"
-                            className="w-full px-3 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-sm font-medium text-foreground mb-1">
-                            Correo electrónico
-                          </label>
-                          <div className="relative">
-                            <input
-                              type="email"
-                              required
-                              value={form.email}
-                              onChange={(e) => {
-                                setForm((f) => ({ ...f, email: e.target.value }));
-                                setEmailStatus("idle");
-                              }}
-                              onBlur={checkEmailAvailability}
-                              placeholder="juan@empresa.com"
-                              className={`w-full px-3 py-2.5 pr-10 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 ${
-                                emailStatus === "taken"
-                                  ? "border-red-300 focus:ring-red-400"
-                                  : emailStatus === "available"
-                                  ? "border-green-300 focus:ring-green-400"
-                                  : "border-border"
-                              }`}
-                            />
-                            <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                              {emailStatus === "checking" && <Loader2 className="h-4 w-4 text-muted-foreground animate-spin" />}
-                              {emailStatus === "available" && <CheckCircle2 className="h-4 w-4 text-green-500" />}
-                              {emailStatus === "taken" && <XCircle className="h-4 w-4 text-red-500" />}
-                            </div>
-                          </div>
-                          {emailStatus === "taken" && (
-                            <p className="text-xs text-red-500 mt-1">Este correo ya está registrado</p>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Password + Super Admin en grid */}
-                      <div className="grid grid-cols-2 gap-4 items-end">
-                        <div>
-                          <label className="block text-sm font-medium text-foreground mb-1">
-                            Contraseña
-                          </label>
-                          <input
-                            type="password"
-                            required
-                            value={form.password}
-                            onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
-                            placeholder="Mínimo 6 caracteres"
-                            minLength={6}
-                            className="w-full px-3 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
-                          />
-                          <p className="text-xs text-muted-foreground mt-1">El usuario podrá cambiarla después</p>
-                        </div>
-
-                        <div>
-                          <label className="flex items-start gap-3 p-3 rounded-lg border border-border hover:border-amber-300 hover:bg-amber-50/30 cursor-pointer transition-colors">
-                            <input
-                              type="checkbox"
-                              checked={form.isSuperAdmin}
-                              onChange={(e) => setForm((f) => ({ ...f, isSuperAdmin: e.target.checked }))}
-                              className="h-4 w-4 mt-0.5 rounded border-border text-accent-500 focus:ring-accent-500"
-                            />
-                            <div>
-                              <p className="text-sm font-medium text-foreground flex items-center gap-1.5">
-                                <ShieldCheck className="h-3.5 w-3.5 text-amber-500" />
-                                Owner de plataforma
-                              </p>
-                              <p className="text-xs text-muted-foreground mt-0.5">Acceso total al panel. Otros roles se asignan al editar.</p>
-                            </div>
-                          </label>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* === SECCIÓN: Cuentas asignadas === */}
-                  <div className="space-y-4 border-t border-border pt-6">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                        <div className="h-6 w-6 rounded-full bg-accent-100 flex items-center justify-center">
-                          <Building2 className="h-3.5 w-3.5 text-accent-600" />
-                        </div>
-                        Cuentas asignadas
-                      </div>
-                      <button
-                        type="button"
-                        onClick={addTenantRole}
-                        disabled={tenants.length === 0}
-                        className="text-xs text-brand-600 hover:text-brand-700 font-medium flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        <Plus className="h-3.5 w-3.5" /> Agregar cuenta
-                      </button>
-                    </div>
-
-                    <div className="pl-8">
-                      {form.tenantRoles.length === 0 ? (
-                        <div className="text-center py-5 border-2 border-dashed border-border rounded-lg">
-                          <Building2 className="h-7 w-7 text-muted-foreground mx-auto mb-2" />
-                          <p className="text-sm text-muted-foreground">Sin cuentas asignadas</p>
-                          <p className="text-xs text-muted-foreground mt-0.5">
-                            Define a qué cuentas tendrá acceso y con qué rol
-                          </p>
-                        </div>
-                      ) : (
-                        <div className="space-y-2">
-                          {form.tenantRoles.map((tr, index) => (
-                            <div
-                              key={index}
-                              className="flex items-center gap-2 p-2 rounded-lg bg-muted border border-border"
-                            >
-                              <TenantAutocomplete
-                                tenants={tenants}
-                                value={tr.tenantId}
-                                onChange={(val) => updateTenantRole(index, "tenantId", val)}
-                              />
-                              <RoleSelector
-                                value={tr.role}
-                                onChange={(val) => updateTenantRole(index, "role", val)}
-                              />
-                              <button
-                                type="button"
-                                onClick={() => removeTenantRole(index)}
-                                className="h-8 w-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/15 shrink-0"
-                                title="Quitar acceso"
-                              >
-                                <X className="h-4 w-4" />
-                              </button>
-                            </div>
-                          ))}
-
-                          <div className="flex flex-wrap gap-2 text-xs mt-2">
-                            <span className="text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-500/15 px-2 py-0.5 rounded-full">Administrador — control total</span>
-                            <span className="text-blue-700 bg-blue-50 dark:text-blue-300 dark:bg-blue-500/15 px-2 py-0.5 rounded-full">Agente — gestión de conversaciones</span>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Submit */}
-                  <div className="flex justify-end gap-3 pt-4 border-t border-border">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => { setShowForm(false); resetForm(); }}
-                    >
-                      Cancelar
-                    </Button>
-                    <Button
-                      type="submit"
-                      disabled={loading || emailStatus === "taken" || emailStatus === "checking"}
-                      className="bg-brand-800 hover:bg-brand-700 text-white"
-                    >
-                      {loading ? "Creando..." : "Crear Usuario"}
-                    </Button>
-                  </div>
-                </form>
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Manage Tenants Modal */}
-        <AnimatePresence>
-          {tenantsModal && (
-            <TenantsManagementModal
-              user={tenantsModal}
-              tenants={tenants}
-              onClose={() => { setTenantsModal(null); fetchUsers(); }}
-            />
-          )}
-        </AnimatePresence>
-
-        {/* Edit User Modal */}
-        <AnimatePresence>
-          {editingUser && (
-            <>
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="fixed inset-0 bg-brand-900/60 z-50 backdrop-blur-sm"
-                onClick={() => setEditingUser(null)}
-              />
-              <motion.div
-                initial={{ opacity: 0, scale: 0.96, y: 16 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.15, ease: "easeIn" } }}
-                transition={{ duration: 0.2, ease: "easeOut" }}
-                className="fixed inset-0 z-50 flex items-center justify-center p-4"
-              >
-                <div className="bg-card rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden max-h-[90vh] overflow-y-auto border border-border" onClick={(e) => e.stopPropagation()}>
-                  {/* Header */}
-                  <div className="px-6 pt-6 pb-4 border-b border-border flex items-center justify-between sticky top-0 bg-card z-10">
-                    <div>
-                      <h3 className="text-lg font-extrabold text-foreground tracking-tight">Editar Usuario</h3>
-                      <p className="text-sm text-muted-foreground mt-0.5">Modifica la información del usuario</p>
-                    </div>
-                    <button onClick={() => setEditingUser(null)} className="text-muted-foreground hover:text-muted-foreground transition-colors">
-                      <X className="h-5 w-5" />
-                    </button>
-                  </div>
-
-                  <div className="px-6 py-6 space-y-6">
-                    {/* Información personal */}
-                    <div className="space-y-4">
-                      <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                        <div className="h-6 w-6 rounded-full bg-brand-100 flex items-center justify-center">
-                          <UserCircle className="h-3.5 w-3.5 text-brand-600" />
-                        </div>
-                        Información personal
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-sm font-medium text-foreground mb-1">Nombre completo</label>
-                          <input
-                            type="text"
-                            value={editForm.name}
-                            onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                            className="w-full px-3 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-sm font-medium text-foreground mb-1">Correo electrónico</label>
-                          <input
-                            type="email"
-                            value={editForm.email}
-                            onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
-                            className="w-full px-3 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-4 items-end">
-                        <div>
-                          <label className="block text-sm font-medium text-foreground mb-1">Contraseña</label>
-                          <input
-                            type="password"
-                            value={editForm.password}
-                            onChange={(e) => setEditForm({ ...editForm, password: e.target.value })}
-                            placeholder="Dejar vacío para no cambiar"
-                            className="w-full px-3 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
-                          />
-                          <p className="text-xs text-muted-foreground mt-1">Solo si deseas cambiarla</p>
-                        </div>
-                        <div>
-                          <label className="block text-sm font-medium text-foreground mb-1 flex items-center gap-1.5">
-                            <ShieldCheck className="h-3.5 w-3.5 text-amber-500" />
-                            Rol de plataforma
-                          </label>
-                          <select
-                            value={editForm.platformRole}
-                            onChange={(e) => setEditForm({ ...editForm, platformRole: e.target.value as PlatformRole | "" })}
-                            className="w-full px-3 py-2.5 rounded-xl border border-border text-sm bg-background focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
-                          >
-                            <option value="">Sin acceso a la plataforma</option>
-                            {(Object.keys(PLATFORM_ROLE_LABELS) as PlatformRole[]).map((r) => (
-                              <option key={r} value={r}>{PLATFORM_ROLE_LABELS[r]}</option>
-                            ))}
-                          </select>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            {editForm.platformRole ? PLATFORM_ROLE_DESCRIPTIONS[editForm.platformRole] : "Es independiente del rol dentro de cada cuenta"}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Cuentas asignadas */}
-                    <div className="space-y-4 border-t border-border pt-6">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                          <div className="h-6 w-6 rounded-full bg-accent-100 flex items-center justify-center">
-                            <Building2 className="h-3.5 w-3.5 text-accent-600" />
-                          </div>
-                          Cuentas asignadas
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const available = tenants.find((t) => !editingUser.tenantRoles.some((tr) => tr.tenantId === t.id));
-                            if (!available) return;
-                            // We'll update via API directly
-                            api.post(`/users/${editingUser.id}/tenants`, { tenantId: available.id, role: "agent" }).then(() => {
-                              api.get<UserItem>(`/users/${editingUser.id}`).then(({ data }) => {
-                                setEditingUser(data);
-                              });
-                            }).catch(() => {});
-                          }}
-                          className="text-xs text-brand-600 hover:text-brand-700 font-medium flex items-center gap-1"
-                        >
-                          <Plus className="h-3.5 w-3.5" /> Agregar cuenta
-                        </button>
-                      </div>
-
-                      <div className="pl-8">
-                        {editingUser.tenantRoles.length === 0 ? (
-                          <div className="text-center py-5 border-2 border-dashed border-border rounded-lg">
-                            <Building2 className="h-7 w-7 text-muted-foreground mx-auto mb-2" />
-                            <p className="text-sm text-muted-foreground">Sin cuentas asignadas</p>
-                            <p className="text-xs text-muted-foreground mt-0.5">Define a qué cuentas tendrá acceso y con qué rol</p>
-                          </div>
-                        ) : (
-                          <div className="space-y-2">
-                            {editingUser.tenantRoles.map((tr) => (
-                              <div key={tr.id} className="flex items-center gap-2 p-2 rounded-lg bg-muted border border-border">
-                                <div className="flex-1 min-w-0">
-                                  <p className="text-sm font-medium text-foreground truncate">{tr.tenant?.name || "—"}</p>
-                                </div>
-                                <RoleSelector
-                                  value={tr.role}
-                                  onChange={(val) => {
-                                    api.post(`/users/${editingUser.id}/tenants`, { tenantId: tr.tenantId, role: val }).then(() => {
-                                      api.get<UserItem>(`/users/${editingUser.id}`).then(({ data }) => {
-                                        setEditingUser(data);
-                                      });
-                                    }).catch(() => {});
-                                  }}
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    api.delete(`/users/${editingUser.id}/tenants/${tr.tenantId}`).then(() => {
-                                      api.get<UserItem>(`/users/${editingUser.id}`).then(({ data }) => {
-                                        setEditingUser(data);
-                                      });
-                                    }).catch(() => {});
-                                  }}
-                                  className="h-8 w-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/15 shrink-0"
-                                  title="Quitar acceso"
-                                >
-                                  <X className="h-4 w-4" />
-                                </button>
-                              </div>
-                            ))}
-                            <div className="flex flex-wrap gap-2 text-xs mt-2">
-                              <span className="text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-500/15 px-2 py-0.5 rounded-full">Administrador — control total</span>
-                              <span className="text-blue-700 bg-blue-50 dark:text-blue-300 dark:bg-blue-500/15 px-2 py-0.5 rounded-full">Agente — gestión de conversaciones</span>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Footer */}
-                  <div className="px-6 py-4 border-t border-border bg-muted flex justify-end gap-3 sticky bottom-0">
-                    <Button onClick={() => setEditingUser(null)} variant="outline" size="sm">Cancelar</Button>
-                    <Button
-                      size="sm"
-                      className="bg-brand-800 hover:bg-brand-700 text-white"
-                      disabled={!editForm.name.trim() || !editForm.email.trim()}
-                      onClick={async () => {
-                        try {
-                          const payload: Record<string, unknown> = {
-                            name: editForm.name.trim(),
-                            email: editForm.email.trim(),
-                          };
-                          if (editForm.password.trim()) payload.password = editForm.password.trim();
-                          await api.put(`/users/${editingUser.id}`, payload);
-                          const currentRole = editingUser.platformRole ?? (editingUser.isSuperAdmin ? "platform_owner" : "");
-                          if (editForm.platformRole !== currentRole) {
-                            await api.put(`/admin/platform-roles/${editingUser.id}`, { platformRole: editForm.platformRole || null });
-                          }
-                          setEditingUser(null);
-                          fetchUsers();
-                        } catch (err) {
-                          const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
-                          toast.error(message || "No se pudo guardar el usuario");
-                        }
-                      }}
-                    >
-                      Guardar cambios
-                    </Button>
-                  </div>
-                </div>
-              </motion.div>
-            </>
-          )}
-        </AnimatePresence>
-      </motion.div>
-    </div>
-  );
-}
-
-// === Inline Components ===
-
-function TenantsManagementModal({
-  user,
-  tenants,
-  onClose,
-}: {
-  user: UserItem;
-  tenants: Tenant[];
-  onClose: () => void;
-}) {
-  const [roles, setRoles] = useState<{ tenantId: string; role: string }[]>(
-    user.tenantRoles.map((tr) => ({ tenantId: tr.tenantId, role: tr.role }))
-  );
-  const [saving, setSaving] = useState(false);
-
-  const addRole = () => {
-    if (tenants.length === 0) return;
-    const availableTenant = tenants.find((t) => !roles.some((r) => r.tenantId === t.id));
-    setRoles([...roles, { tenantId: availableTenant?.id || tenants[0].id, role: "agent" }]);
-  };
-
-  const removeRole = (index: number) => {
-    setRoles(roles.filter((_, i) => i !== index));
-  };
-
-  const updateRole = (index: number, field: "tenantId" | "role", value: string) => {
-    setRoles(roles.map((r, i) => (i === index ? { ...r, [field]: value } : r)));
-  };
-
-  const handleSave = async () => {
+  async function save() {
     setSaving(true);
     try {
-      // Sincronización atómica: una sola llamada reconcilia todas las cuentas
-      // en una transacción en el backend. Reemplaza el frágil delete+post que
-      // podía dejar al usuario sin cuentas si algo fallaba a mitad de camino.
-      await api.put(`/users/${user.id}/tenants`, {
-        roles: roles.map((r) => ({ tenantId: r.tenantId, role: r.role })),
-      });
-      onClose();
-    } catch {
-      // handle error
+      if (!user) {
+        const { data } = await api.post<UserItem>("/users", {
+          name: name.trim(),
+          email: email.trim(),
+          password,
+          isSuperAdmin: kind === "platform" && platformRole === "platform_owner",
+          tenantRoles: kind === "accounts" ? roles : [],
+        });
+        if (kind === "platform" && platformRole !== "platform_owner") {
+          await api.put(`/admin/platform-roles/${data.id}`, { platformRole });
+        }
+        toast.success("Usuario creado");
+      } else {
+        const payload: Record<string, unknown> = { name: name.trim(), email: email.trim() };
+        if (password) payload.password = password;
+        await api.put(`/users/${user.id}`, payload);
+        const nextRole = kind === "platform" ? platformRole : null;
+        if (nextRole !== initialRole) {
+          // Al pasar al equipo de la plataforma el servidor retira sus membresías (o lo rechaza si es único propietario).
+          await api.put(`/admin/platform-roles/${user.id}`, { platformRole: nextRole });
+        }
+        if (kind === "accounts") {
+          await api.put(`/users/${user.id}/tenants`, { roles });
+        }
+        toast.success("Cambios guardados");
+      }
+      onSaved();
+    } catch (err) {
+      toast.error(errMsg(err, "No se pudo guardar el usuario"));
     } finally {
       setSaving(false);
     }
-  };
+  }
 
-  const availableTenants = tenants.filter(
-    (t) => !roles.some((r) => r.tenantId === t.id)
-  );
+  const usedTenants = new Set(roles.map((r) => r.tenantId));
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.2 }}
-      className="fixed inset-0 bg-brand-900/60 flex items-center justify-center z-50 p-4 backdrop-blur-sm"
-      onClick={onClose}
-    >
-      <motion.div
-        initial={{ opacity: 0, scale: 0.96, y: 16 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.15, ease: "easeIn" } }}
-        transition={{ type: "spring", stiffness: 380, damping: 30, mass: 0.8 }}
-        className="rounded-3xl w-full max-w-md max-h-[80vh] overflow-y-auto border border-border shadow-2xl bg-card text-card-foreground"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="p-6 border-b border-border">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-full bg-brand-100 dark:bg-brand-700 flex items-center justify-center text-sm font-bold text-brand-700 dark:text-brand-100">
-                {user.name.charAt(0).toUpperCase()}
-              </div>
-              <div>
-                <h2 className="text-lg font-extrabold text-foreground tracking-tight">Administrar cuentas</h2>
-                <p className="text-xs text-muted-foreground">{user.name} · {user.email}</p>
-              </div>
+    <ModalShell title={user ? `Editar ${user.name}` : "Nuevo usuario"} onClose={onClose} busy={saving} wide>
+      <div className="space-y-6 px-6 py-5">
+        {/* Datos */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-semibold text-foreground">Nombre completo</span>
+            <input className={inputBase} value={name} maxLength={100} onChange={(e) => setName(e.target.value)} placeholder="Juan Pérez" />
+          </label>
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-semibold text-foreground">Correo electrónico</span>
+            <div className="relative">
+              <input
+                className={cn(inputBase, "pr-10", emailStatus === "taken" && "border-red-400", emailStatus === "available" && "border-green-400")}
+                type="email"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setEmailStatus("idle");
+                }}
+                onBlur={checkEmail}
+                placeholder="juan@empresa.com"
+              />
+              <span className="absolute right-3 top-1/2 -translate-y-1/2">
+                {emailStatus === "checking" && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+                {emailStatus === "available" && <CheckCircle2 className="h-4 w-4 text-green-500" />}
+                {emailStatus === "taken" && <XCircle className="h-4 w-4 text-red-500" />}
+              </span>
             </div>
-            <button onClick={onClose} className="text-muted-foreground hover:text-muted-foreground">
-              <X className="h-5 w-5" />
-            </button>
-          </div>
+            {emailStatus === "taken" && <span className="mt-1 block text-xs text-red-600">Este correo ya está registrado.</span>}
+          </label>
+          <label className="block sm:col-span-2">
+            <span className="mb-1.5 block text-xs font-semibold text-foreground">{user ? "Nueva contraseña" : "Contraseña"}</span>
+            <input
+              className={cn(inputBase, "sm:max-w-sm")}
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={user ? "Déjala vacía para no cambiarla" : "Mínimo 6 caracteres"}
+            />
+            <span className="mt-1 block text-[11px] text-muted-foreground">
+              {user ? "Solo si quieres cambiarla. La persona podrá cambiarla desde su perfil." : "La persona podrá cambiarla desde su perfil."}
+            </span>
+          </label>
         </div>
 
-        {/* Content */}
-        <div className="p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">
-              Cuentas a las que tiene acceso este usuario:
-            </p>
-            <button
-              type="button"
-              onClick={addRole}
-              disabled={availableTenants.length === 0}
-              className="text-xs text-brand-600 hover:text-brand-700 font-medium flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <Plus className="h-3.5 w-3.5" /> Agregar
-            </button>
+        {/* Tipo */}
+        <div>
+          <p className="mb-2 text-xs font-semibold text-foreground">Tipo de usuario</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {([
+              { value: "accounts", icon: Building2, title: "Usuario de cuentas", text: "Pertenece a una o más cuentas de clientes con un rol en cada una." },
+              { value: "platform", icon: ShieldCheck, title: "Equipo de la plataforma", text: "Opera el panel. No pertenece a cuentas: entra a todas como soporte." },
+            ] as const).map((o) => (
+              <button
+                key={o.value}
+                type="button"
+                disabled={isMe}
+                onClick={() => setKind(o.value)}
+                className={cn(
+                  "rounded-2xl border p-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+                  kind === o.value ? "border-brand-500 bg-brand-50 ring-1 ring-brand-500 dark:bg-brand-700/20" : "border-border hover:border-brand-300 hover:bg-muted/40",
+                )}
+              >
+                <o.icon className={cn("h-5 w-5", kind === o.value ? "text-brand-600 dark:text-brand-200" : "text-muted-foreground")} />
+                <p className="mt-2 text-sm font-bold text-foreground">{o.title}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">{o.text}</p>
+              </button>
+            ))}
           </div>
+          {isMe && <p className="mt-2 text-xs text-muted-foreground">No puedes cambiar tu propio tipo de usuario ni tu rol.</p>}
+        </div>
 
-          {roles.length === 0 ? (
-            <div className="text-center py-8 border-2 border-dashed border-border rounded-lg">
-              <Building2 className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
-              <p className="text-sm text-muted-foreground">Sin cuentas asignadas</p>
-              <p className="text-xs text-muted-foreground mt-1">Este usuario no tiene acceso a ninguna cuenta</p>
+        {kind === "platform" ? (
+          <div className="space-y-3">
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-semibold text-foreground">Rol en la plataforma</span>
+              <DropdownSelect
+                tall
+                className="sm:max-w-sm"
+                value={platformRole}
+                onChange={(v) => setPlatformRole(v as PlatformRole)}
+                options={(Object.keys(PLATFORM_ROLE_LABELS) as PlatformRole[]).map((r) => ({ value: r, label: PLATFORM_ROLE_LABELS[r] }))}
+              />
+              <span className="mt-1 block text-xs text-muted-foreground">{PLATFORM_ROLE_DESCRIPTIONS[platformRole]}.</span>
+            </label>
+            <div className="flex items-start gap-2.5 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-sky-900 dark:border-sky-500/25 dark:bg-sky-500/10 dark:text-sky-200">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>Deberá configurar la verificación en dos pasos al iniciar sesión. Hasta entonces no tendrá las acciones críticas (gestionar el equipo, cerrar períodos y entrar a cuentas de clientes).</span>
             </div>
-          ) : (
-            <div className="space-y-2">
-              {roles.map((r, index) => {
-                return (
-                  <div
-                    key={index}
-                    className="flex items-center gap-2 p-3 rounded-lg bg-muted border border-border"
-                  >
-                    <div className="flex-1 min-w-0">
-                      <TenantAutocomplete
-                        tenants={tenants}
-                        value={r.tenantId}
-                        onChange={(val) => updateRole(index, "tenantId", val)}
-                      />
-                    </div>
-                    <RoleSelector
-                      value={r.role}
-                      onChange={(val) => updateRole(index, "role", val)}
+            {leavingAccounts.length > 0 && (
+              <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-200">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>
+                  Saldrá de {leavingAccounts.map((tr) => `«${tr.tenant?.name}»`).join(", ")}: el equipo de la plataforma no pertenece a cuentas. Se puede revertir. Si es el único propietario de alguna, no se podrá hacer el cambio.
+                </span>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div>
+            <div className="mb-2 flex items-center justify-between">
+              <p className="text-xs font-semibold text-foreground">Cuentas y rol en cada una</p>
+              <button
+                type="button"
+                className={btnGhost}
+                disabled={tenants.length === usedTenants.size}
+                onClick={() => setRoles([...roles, { tenantId: tenants.find((t) => !usedTenants.has(t.id))?.id ?? "", role: "agent" }])}
+              >
+                <Plus className="h-3.5 w-3.5" /> Agregar cuenta
+              </button>
+            </div>
+            {roles.length === 0 ? (
+              <p className="rounded-2xl border border-dashed border-border px-4 py-5 text-center text-sm text-muted-foreground">
+                Sin cuentas. Agrega al menos una para que pueda entrar a la plataforma.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {roles.map((r, i) => (
+                  <li key={i} className="flex items-center gap-2 rounded-2xl border border-border bg-muted/30 p-2">
+                    <TenantPicker
+                      tenants={tenants.filter((t) => t.id === r.tenantId || !usedTenants.has(t.id))}
+                      value={r.tenantId}
+                      onChange={(v) => setRoles(roles.map((x, j) => (j === i ? { ...x, tenantId: v } : x)))}
                     />
+                    {r.role === "owner" ? (
+                      <Pill tone="brand" className="shrink-0">Propietario</Pill>
+                    ) : (
+                      <DropdownSelect
+                        className="w-40 shrink-0"
+                        value={r.role}
+                        onChange={(v) => setRoles(roles.map((x, j) => (j === i ? { ...x, role: v } : x)))}
+                        options={ASSIGNABLE_ROLES}
+                      />
+                    )}
                     <button
                       type="button"
-                      onClick={() => removeRole(index)}
-                      className="h-8 w-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/15 shrink-0"
-                      title="Quitar acceso"
+                      aria-label="Quitar cuenta"
+                      onClick={() => setRoles(roles.filter((_, j) => j !== i))}
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10"
                     >
                       <X className="h-4 w-4" />
                     </button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Legend */}
-          <div className="flex flex-wrap gap-2 text-xs pt-2">
-            <span className="text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-500/15 px-2 py-0.5 rounded-full flex items-center gap-1">
-              <Crown className="h-3 w-3" /> Administrador
-            </span>
-            <span className="text-blue-700 bg-blue-50 dark:text-blue-300 dark:bg-blue-500/15 px-2 py-0.5 rounded-full flex items-center gap-1">
-              <Eye className="h-3 w-3" /> Agente
-            </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="mt-2 text-[11px] text-muted-foreground">Administrador: control total de la cuenta. Agente: atiende conversaciones y contactos.</p>
           </div>
-        </div>
-
-        {/* Footer */}
-        <div className="flex justify-end gap-3 p-6 border-t border-border">
-          <Button type="button" variant="outline" onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button
-            type="button"
-            onClick={handleSave}
-            disabled={saving}
-            className="bg-brand-800 hover:bg-brand-700 text-white"
-          >
-            {saving ? "Guardando..." : "Guardar cambios"}
-          </Button>
-        </div>
-      </motion.div>
-    </motion.div>
+        )}
+      </div>
+      <div className="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <button type="button" className={btnSecondary} onClick={onClose} disabled={saving}>
+          Cancelar
+        </button>
+        <button type="button" className={btnPrimary} onClick={save} disabled={!valid || saving}>
+          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+          {user ? "Guardar cambios" : "Crear usuario"}
+        </button>
+      </div>
+    </ModalShell>
   );
 }
 
-function TenantAutocomplete({
-  tenants,
-  value,
-  onChange,
-}: {
-  tenants: Tenant[];
-  value: string;
-  onChange: (id: string) => void;
-}) {
+/** Selector de cuenta con búsqueda. */
+function TenantPicker({ tenants, value, onChange }: { tenants: Tenant[]; value: string; onChange: (id: string) => void }) {
   const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
+  const [q, setQ] = useState("");
   const ref = useRef<HTMLDivElement>(null);
-
   const selected = tenants.find((t) => t.id === value);
-  const filtered = tenants.filter((t) =>
-    t.name.toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = tenants.filter((t) => t.name.toLowerCase().includes(q.toLowerCase()) || t.slug.includes(q.toLowerCase()));
 
   useEffect(() => {
-    const handleClick = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
+    const onDown = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false);
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
   }, []);
 
   return (
-    <div ref={ref} className="relative flex-1">
+    <div ref={ref} className="relative min-w-0 flex-1">
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="flex items-center justify-between w-full px-3 py-2 text-sm border border-border rounded-lg bg-card hover:border-border transition-colors"
+        className={cn(
+          "flex w-full items-center justify-between gap-2 rounded-xl border bg-card px-3.5 py-2 text-sm shadow-sm transition-colors",
+          open ? "border-brand-500 ring-4 ring-brand-500/15" : "border-border hover:border-brand-300",
+        )}
       >
-        <span className={selected ? "text-foreground" : "text-muted-foreground"}>
-          {selected?.name || "Seleccionar cuenta..."}
-        </span>
-        <ChevronDown className={`h-3.5 w-3.5 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
+        <span className={cn("truncate", selected ? "font-medium text-foreground" : "text-muted-foreground")}>{selected?.name ?? "Elige una cuenta"}</span>
+        <ChevronDown className={cn("h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
       </button>
-
       {open && (
-        <div className="absolute z-50 bottom-full left-0 mb-1 w-full bg-card border border-border rounded-2xl shadow-xl overflow-hidden">
-          <div className="p-2 border-b border-border">
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar cuenta..."
-              className="w-full px-2 py-1.5 text-sm border border-border rounded-md focus:outline-none focus:border-brand-400"
-              autoFocus
-            />
+        <div className="absolute left-0 top-full z-50 mt-1 w-full min-w-[260px] overflow-hidden rounded-2xl border border-border bg-popover shadow-xl">
+          <div className="border-b border-border p-2">
+            <input className={cn(inputBase, "py-2")} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar cuenta" autoFocus />
           </div>
-          <div className="max-h-[160px] overflow-y-auto p-1">
+          <div className="max-h-[220px] overflow-y-auto p-1.5">
             {filtered.length === 0 ? (
               <p className="px-3 py-2 text-sm text-muted-foreground">Sin resultados</p>
             ) : (
@@ -1082,76 +697,23 @@ function TenantAutocomplete({
                 <button
                   key={t.id}
                   type="button"
-                  onClick={() => { onChange(t.id); setOpen(false); setSearch(""); }}
-                  className={`flex items-center gap-2 w-full px-3 py-1.5 text-sm rounded-xl text-left transition-colors ${
-                    t.id === value ? "bg-brand-50 text-brand-700" : "text-foreground hover:bg-muted"
-                  }`}
+                  onClick={() => {
+                    onChange(t.id);
+                    setOpen(false);
+                    setQ("");
+                  }}
+                  className={cn(
+                    "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm transition-colors",
+                    t.id === value ? "bg-brand-50 font-semibold text-brand-700 dark:bg-brand-700/30 dark:text-brand-100" : "text-foreground hover:bg-muted",
+                  )}
                 >
-                  <Check className={`h-3.5 w-3.5 shrink-0 ${t.id === value ? "opacity-100" : "opacity-0"}`} />
-                  <span>{t.name}</span>
-                  <span className="text-xs text-muted-foreground ml-auto">/{t.slug}</span>
+                  <Check className={cn("h-3.5 w-3.5 shrink-0", t.id === value ? "opacity-100" : "opacity-0")} />
+                  <span className="truncate">{t.name}</span>
+                  <span className="ml-auto shrink-0 text-xs text-muted-foreground">/{t.slug}</span>
                 </button>
               ))
             )}
           </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function RoleSelector({
-  value,
-  onChange,
-}: {
-  value: string;
-  onChange: (role: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  const roles = [
-    { value: "admin", label: "Administrador", color: "text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-500/15", icon: Crown },
-    { value: "agent", label: "Agente", color: "text-blue-700 bg-blue-50 dark:text-blue-300 dark:bg-blue-500/15", icon: Eye },
-  ];
-
-  const selected = roles.find((r) => r.value === value) || roles[1];
-
-  useEffect(() => {
-    const handleClick = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, []);
-
-  return (
-    <div ref={ref} className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        className={`flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg border border-border hover:border-border transition-colors ${selected.color}`}
-      >
-        <selected.icon className="h-3.5 w-3.5" />
-        {selected.label}
-      </button>
-
-      {open && (
-        <div className="absolute z-50 bottom-full right-0 mb-1 w-40 bg-card border border-border rounded-2xl shadow-xl overflow-hidden p-1">
-          {roles.map((r) => (
-            <button
-              key={r.value}
-              type="button"
-              onClick={() => { onChange(r.value); setOpen(false); }}
-              className={`flex items-center gap-2 w-full px-3 py-2 text-sm rounded-xl text-left transition-colors ${
-                r.value === value ? r.color : "text-foreground hover:bg-muted"
-              }`}
-            >
-              <r.icon className="h-3.5 w-3.5 shrink-0" />
-              {r.label}
-              <Check className={`h-3.5 w-3.5 shrink-0 ml-auto ${r.value === value ? "opacity-100" : "opacity-0"}`} />
-            </button>
-          ))}
         </div>
       )}
     </div>

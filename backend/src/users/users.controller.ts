@@ -9,6 +9,7 @@ import {
   Param,
   Body,
 } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -67,6 +68,8 @@ export class UsersController {
   @Put(':id')
   update(@Param('id') id: string, @Body() dto: UpdateUserDto, @Req() req: any) {
     if (dto?.isSuperAdmin !== undefined) assertCanManageRoles(req.user);
+    // Nadie se inhabilita a sí mismo (se quedaría fuera sin poder revertirlo).
+    if (dto?.isActive === false && id === req.user?.id) throw new BadRequestException('No puedes inhabilitar tu propio usuario');
     return this.usersService.update(id, dto);
   }
 

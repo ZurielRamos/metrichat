@@ -83,7 +83,8 @@ export class UsersService {
 
   async update(id: string, dto: UpdateUserDto): Promise<User> {
     const user = await this.findOne(id);
-
+    // Inhabilitar al último owner activo dejaría la plataforma sin nadie que la administre.
+    if (dto.isActive === false) await this.assertNotLastOwner(user);
     if (dto.password) {
       dto.password = await bcrypt.hash(dto.password, 10);
     }
