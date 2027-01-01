@@ -1,11 +1,14 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { User, Pencil, X, Upload, Loader2, Eye, EyeOff, Lock, Mail, Key, Copy, Check, RefreshCw, AlertTriangle, Bell } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { User, Pencil, X, Upload, Eye, EyeOff, Lock, Mail, Key, Copy, Check, RefreshCw, AlertTriangle, Bell, Camera } from "lucide-react";
+import { toast } from "sonner";
+import { Pill, SectionCard, btnGhost, btnPrimary, btnSecondary } from "@/components/ui/module-ui";
+import { PLATFORM_ROLE_LABELS } from "@/lib/platform";
+import { tenantRoleLabel } from "@/lib/tenantRoles";
+import { ConfirmModal } from "@/components/ConfirmModal";
 import { ImageCropper } from "@/components/ImageCropper";
 import { useAuth } from "@/context/AuthContext";
-import { HEADER_BG } from "@/lib/backgrounds";
 import axios from "axios";
 
 const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || "/api" });
@@ -45,22 +48,26 @@ function NotificationPreferences() {
   };
 
   return (
-    <div className="space-y-3">
+    <ul className="divide-y divide-border rounded-2xl border border-border">
       {NOTIFICATION_TYPES.map((item) => (
-        <div key={item.key} className="flex items-center justify-between py-2">
-          <div>
-            <p className="text-sm font-medium text-foreground">{item.label}</p>
+        <li key={item.key} className="flex items-center justify-between gap-4 px-4 py-3">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-foreground">{item.label}</p>
             <p className="text-xs text-muted-foreground">{item.description}</p>
           </div>
           <button
+            type="button"
+            role="switch"
+            aria-checked={isEnabled(item.key)}
+            aria-label={item.label}
             onClick={() => toggle(item.key)}
-            className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${isEnabled(item.key) ? "bg-brand-600" : "bg-gray-200"}`}
+            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${isEnabled(item.key) ? "bg-brand-600" : "bg-gray-300 dark:bg-gray-600"}`}
           >
-            <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-card transition-transform ${isEnabled(item.key) ? "translate-x-[18px]" : "translate-x-[3px]"}`} />
+            <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${isEnabled(item.key) ? "translate-x-6" : "translate-x-1"}`} />
           </button>
-        </div>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
@@ -71,7 +78,6 @@ export function Profile() {
   const [editField, setEditField] = useState<EditField>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
 
   // Name edit
   const [editName, setEditName] = useState("");
@@ -96,6 +102,12 @@ export function Profile() {
   const [showRegenerateModal, setShowRegenerateModal] = useState(false);
 
   const currentTenant = user?.tenantRoles.find((tr) => tr.tenant.slug === slug);
+  // En el panel se muestra el rol de plataforma; dentro de una cuenta, el rol en esa cuenta.
+  const roleLabel = currentTenant
+    ? tenantRoleLabel(currentTenant.role)
+    : user?.platformRole
+      ? PLATFORM_ROLE_LABELS[user.platformRole]
+      : null;
 
   const initials = user?.name
     ?.split(" ")
@@ -107,7 +119,6 @@ export function Profile() {
   function openEdit(field: EditField) {
     setEditField(field);
     setError("");
-    setSuccess("");
     if (field === "name") setEditName(user?.name ?? "");
     if (field === "avatar") {
       setFilePreview(null);
@@ -183,9 +194,9 @@ export function Profile() {
         return;
       }
 
-      setSuccess(
+      toast.success(
         editField === "name" ? "Nombre actualizado" :
-        editField === "avatar" ? "Avatar actualizado" :
+        editField === "avatar" ? "Foto actualizada" :
         "Contraseña actualizada"
       );
       closeEdit();
@@ -222,195 +233,121 @@ export function Profile() {
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      {/* Header */}
-      <div
-        className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl"
-        style={{
-          backgroundImage: HEADER_BG,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-        }}
-      >
-        <div className="flex items-center gap-3">
-          <User className="h-5 w-5 text-brand-300" />
-          <div>
-            <h1 className="text-xl font-bold text-white">Mi perfil</h1>
-            <p className="text-brand-300 mt-0.5 text-sm">
-              Gestiona tu información personal y seguridad
-            </p>
-          </div>
-        </div>
+      {/* Encabezado claro, como el resto de vistas */}
+      <div className="shrink-0 px-1 pt-4 pb-2">
+        <h1 className="text-3xl font-extrabold tracking-tight text-foreground">Mi perfil</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Tu información personal, seguridad y preferencias.</p>
       </div>
 
-      {/* Content */}
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, delay: 0.1, ease: "easeOut" }}
-        className="flex-1 min-h-0 overflow-auto py-6"
+        className="flex-1 min-h-0 overflow-auto py-4"
       >
-        <div className="max-w-3xl space-y-6">
-          {/* Success toast */}
-          {success && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-green-50 border border-green-200 text-green-700 text-sm px-4 py-3 rounded-lg"
-            >
-              {success}
-            </motion.div>
-          )}
-
-          {/* Avatar & Name card */}
-          <div className="bg-card rounded-xl border border-border p-6">
-            <h2 className="text-lg font-semibold text-foreground mb-1">Información personal</h2>
-            <p className="text-sm text-muted-foreground mb-5">
-              Tu foto y nombre visible en la plataforma
-            </p>
-
-            <div className="flex items-center gap-5">
-              {/* Avatar */}
-              <button
-                onClick={() => openEdit("avatar")}
-                className="group relative h-16 w-16 rounded-full border-2 border-dashed border-border hover:border-brand-400 flex items-center justify-center overflow-hidden transition-all bg-accent-500 shrink-0"
-              >
-                {user?.avatarPath ? (
-                  <img
-                    src={user.avatarPath.startsWith("http") ? user.avatarPath : `/${user.avatarPath}`}
-                    alt="Avatar"
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <span className="text-lg font-bold text-white">{initials}</span>
-                )}
-                <div className="absolute inset-0 bg-brand-900/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center rounded-full">
-                  <Pencil className="h-4 w-4 text-white" />
-                </div>
-              </button>
-
-              {/* Name */}
-              <div className="flex-1 flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-foreground">Nombre</p>
-                  <p className="text-sm text-muted-foreground">{user?.name}</p>
-                </div>
+        <div className="grid max-w-6xl gap-6 xl:grid-cols-2">
+          <div className="space-y-6">
+            {/* Foto y nombre */}
+            <SectionCard icon={User} title="Información personal" description="Tu foto y el nombre que ven los demás en la plataforma.">
+              <div className="flex flex-wrap items-center gap-5">
                 <button
-                  onClick={() => openEdit("name")}
-                  className="h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-brand-600 hover:bg-brand-50 transition-colors"
+                  type="button"
+                  onClick={() => openEdit("avatar")}
+                  aria-label="Cambiar foto"
+                  className="group relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent-500 ring-4 ring-accent-100 transition dark:ring-accent-500/20"
                 >
-                  <Pencil className="h-3.5 w-3.5" />
+                  {user?.avatarPath ? (
+                    <img src={user.avatarPath.startsWith("http") ? user.avatarPath : `/${user.avatarPath}`} alt="Avatar" className="h-full w-full object-cover" />
+                  ) : (
+                    <span className="text-2xl font-extrabold text-white">{initials}</span>
+                  )}
+                  <span className="absolute inset-0 flex items-center justify-center rounded-full bg-brand-900/50 opacity-0 transition-opacity group-hover:opacity-100">
+                    <Camera className="h-5 w-5 text-white" />
+                  </span>
                 </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Email card (read-only) */}
-          <div className="bg-card rounded-xl border border-border p-6">
-            <h2 className="text-lg font-semibold text-foreground mb-1">Correo electrónico</h2>
-            <p className="text-sm text-muted-foreground mb-5">
-              Tu correo de acceso a la plataforma
-            </p>
-
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-lg bg-blue-50 flex items-center justify-center">
-                <Mail className="h-4 w-4 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-foreground">{user?.email}</p>
-                <p className="text-xs text-muted-foreground">No se puede cambiar</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Security card */}
-          <div className="bg-card rounded-xl border border-border p-6">
-            <h2 className="text-lg font-semibold text-foreground mb-1">Seguridad</h2>
-            <p className="text-sm text-muted-foreground mb-5">
-              Gestiona tu contraseña de acceso
-            </p>
-
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-lg bg-amber-50 flex items-center justify-center">
-                  <Lock className="h-4 w-4 text-amber-600" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-foreground">Contraseña</p>
-                  <p className="text-xs text-muted-foreground">••••••••</p>
-                </div>
-              </div>
-              <Button
-                onClick={() => openEdit("password")}
-                variant="outline"
-                size="sm"
-              >
-                Cambiar
-              </Button>
-            </div>
-          </div>
-
-          {/* API Token card */}
-          <div className="bg-card rounded-xl border border-border p-6">
-            <h2 className="text-lg font-semibold text-foreground mb-1">Notificaciones</h2>
-            <p className="text-sm text-muted-foreground mb-5">
-              Elige qué notificaciones quieres recibir
-            </p>
-
-            <NotificationPreferences />
-          </div>
-
-          {/* API Token card */}
-          <div className="bg-card rounded-xl border border-border p-6">
-            <h2 className="text-lg font-semibold text-foreground mb-1">Token de API</h2>
-            <p className="text-sm text-muted-foreground mb-5">
-              Usa este token para autenticarte en la API. No lo compartas con nadie.
-            </p>
-
-            <div className="space-y-4">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-lg bg-indigo-50 flex items-center justify-center shrink-0">
-                  <Key className="h-4 w-4 text-indigo-600" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs text-muted-foreground mb-1">Tu token de acceso</p>
-                  <div className="flex items-center gap-2">
-                    <code className="text-xs bg-muted px-3 py-1.5 rounded-lg text-foreground font-mono truncate block flex-1">
-                      {tokenVisible ? user?.apiToken : "••••••••••••••••••••••••••••••••"}
-                    </code>
-                    <button
-                      onClick={() => setTokenVisible(!tokenVisible)}
-                      className="h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-muted-foreground hover:bg-muted transition-colors shrink-0"
-                      title={tokenVisible ? "Ocultar" : "Mostrar"}
-                    >
-                      {tokenVisible ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                    </button>
-                    <button
-                      onClick={handleCopyToken}
-                      className="h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-muted-foreground hover:bg-muted transition-colors shrink-0"
-                      title="Copiar"
-                    >
-                      {tokenCopied ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-lg font-extrabold tracking-tight text-foreground">{user?.name}</p>
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                    {roleLabel && <Pill tone="brand">{roleLabel}</Pill>}
+                    <button type="button" onClick={() => openEdit("avatar")} className={btnGhost}>
+                      <Camera className="h-3.5 w-3.5" /> Cambiar foto
                     </button>
                   </div>
                 </div>
+                <button type="button" onClick={() => openEdit("name")} className={btnSecondary}>
+                  <Pencil className="h-3.5 w-3.5" /> Editar nombre
+                </button>
               </div>
+            </SectionCard>
 
-              <div className="flex items-center justify-between pt-2 border-t border-border">
-                <p className="text-xs text-muted-foreground">
-                  Regenerar invalidará el token actual
-                </p>
-                <Button
-                  onClick={() => setShowRegenerateModal(true)}
-                  variant="outline"
-                  size="sm"
-                  disabled={regenerating}
-                  className="gap-1.5"
+            {/* Correo */}
+            <SectionCard icon={Mail} title="Correo electrónico" description="Con este correo inicias sesión.">
+              <div className="flex items-center gap-3 rounded-2xl border border-border bg-muted/30 px-4 py-3">
+                <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <p className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{user?.email}</p>
+                <Pill>No se puede cambiar</Pill>
+              </div>
+            </SectionCard>
+
+            {/* Contraseña */}
+            <SectionCard
+              icon={Lock}
+              title="Contraseña"
+              description="Usa una contraseña que no uses en otros sitios."
+              action={
+                <button type="button" onClick={() => openEdit("password")} className={btnSecondary}>
+                  <Lock className="h-3.5 w-3.5" /> Cambiar
+                </button>
+              }
+            >
+              <div className="flex items-center gap-3 rounded-2xl border border-border bg-muted/30 px-4 py-3">
+                <Lock className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <p className="flex-1 font-mono text-sm tracking-widest text-foreground">••••••••</p>
+              </div>
+            </SectionCard>
+          </div>
+
+          <div className="space-y-6">
+            {/* Notificaciones */}
+            <SectionCard icon={Bell} title="Notificaciones" description="Elige de qué quieres enterarte. Los cambios se guardan solos.">
+              <NotificationPreferences />
+            </SectionCard>
+
+            {/* Token de API */}
+            <SectionCard icon={Key} title="Token de API" description="Para conectar otras herramientas con la API. Trátalo como una contraseña: no lo compartas.">
+              <div className="flex items-center gap-2 rounded-2xl border border-border bg-muted/30 py-2 pl-4 pr-2">
+                <code className="min-w-0 flex-1 truncate font-mono text-xs text-foreground">
+                  {tokenVisible ? user?.apiToken : "••••••••••••••••••••••••••••••••"}
+                </code>
+                <button
+                  type="button"
+                  onClick={() => setTokenVisible(!tokenVisible)}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  title={tokenVisible ? "Ocultar" : "Mostrar"}
+                  aria-label={tokenVisible ? "Ocultar token" : "Mostrar token"}
                 >
+                  {tokenVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyToken}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  title="Copiar"
+                  aria-label="Copiar token"
+                >
+                  {tokenCopied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+                </button>
+              </div>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <AlertTriangle className="h-3.5 w-3.5 text-amber-500" /> Al regenerarlo, el token actual deja de funcionar.
+                </p>
+                <button type="button" onClick={() => setShowRegenerateModal(true)} disabled={regenerating} className={btnSecondary}>
                   <RefreshCw className={`h-3.5 w-3.5 ${regenerating ? "animate-spin" : ""}`} />
                   {regenerating ? "Regenerando..." : "Regenerar"}
-                </Button>
+                </button>
               </div>
-            </div>
+            </SectionCard>
           </div>
         </div>
       </motion.div>
@@ -452,7 +389,7 @@ export function Profile() {
                 {/* Body */}
                 <div className="px-6 py-5">
                   {error && (
-                    <div className="mb-4 text-sm text-red-600 bg-red-50 border border-red-200 px-3 py-2 rounded-lg">
+                    <div className="mb-4 text-sm text-red-700 bg-red-50 border border-red-200 px-4 py-3 rounded-2xl dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
                       {error}
                     </div>
                   )}
@@ -477,7 +414,7 @@ export function Profile() {
                       <label className="block text-sm font-medium text-foreground mb-3">
                         Sube una foto de perfil (recomendado 256×256px)
                       </label>
-                      <div className="border-2 border-dashed border-border rounded-xl p-6 text-center">
+                      <div className="border-2 border-dashed border-border rounded-2xl p-6 text-center">
                         {filePreview ? (
                           <img
                             src={filePreview}
@@ -487,7 +424,7 @@ export function Profile() {
                         ) : (
                           <Upload className="h-8 w-8 text-muted-foreground mx-auto mb-3" />
                         )}
-                        <label className="inline-block cursor-pointer px-4 py-2 bg-brand-50 text-brand-700 text-sm font-medium rounded-lg hover:bg-brand-100 transition-colors">
+                        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-100 dark:bg-brand-700/30 dark:text-brand-100">
                           Seleccionar archivo
                           <input
                             type="file"
@@ -567,11 +504,12 @@ export function Profile() {
                 </div>
 
                 {/* Footer */}
-                <div className="px-6 py-4 border-t border-border bg-muted flex items-center justify-end gap-3">
-                  <Button onClick={closeEdit} variant="outline" size="sm">
+                <div className="flex items-center justify-end gap-2 border-t border-border px-6 py-4">
+                  <button type="button" onClick={closeEdit} className={btnSecondary}>
                     Cancelar
-                  </Button>
-                  <Button
+                  </button>
+                  <button
+                    type="button"
                     onClick={handleSave}
                     disabled={
                       saving ||
@@ -579,11 +517,10 @@ export function Profile() {
                       (editField === "avatar" && !selectedFile) ||
                       (editField === "password" && (!currentPassword || !newPassword || !confirmPassword || newPassword !== confirmPassword))
                     }
-                    size="sm"
-                    className="bg-brand-800 hover:bg-brand-700 text-white"
+                    className={btnPrimary}
                   >
                     {saving ? "Guardando..." : "Guardar"}
-                  </Button>
+                  </button>
                 </div>
               </div>
             </motion.div>
@@ -605,86 +542,17 @@ export function Profile() {
         )}
       </AnimatePresence>
 
-      {/* Regenerate Token Confirmation Modal */}
-      <AnimatePresence>
-        {showRegenerateModal && (
-          <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-brand-900/60 z-50 backdrop-blur-sm"
-              onClick={() => setShowRegenerateModal(false)}
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 16 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.15, ease: "easeIn" } }}
-              transition={{ duration: 0.2, ease: "easeOut" }}
-              className="fixed inset-0 z-50 flex items-center justify-center p-4"
-            >
-              <div
-                className="bg-card rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-border"
-                onClick={(e) => e.stopPropagation()}
-              >
-                {/* Icon + Title */}
-                <div className="px-6 pt-6 pb-2">
-                  <div className="flex items-center gap-3 mb-3">
-                    <div className="h-10 w-10 rounded-full bg-amber-100 flex items-center justify-center">
-                      <AlertTriangle className="h-5 w-5 text-amber-600" />
-                    </div>
-                    <h3 className="text-lg font-extrabold text-foreground tracking-tight">
-                      Regenerar token de API
-                    </h3>
-                  </div>
-                </div>
-
-                {/* Body */}
-                <div className="px-6 py-4 space-y-3">
-                  <p className="text-sm text-muted-foreground">
-                    Estás a punto de generar un nuevo token de API. Ten en cuenta lo siguiente:
-                  </p>
-                  <ul className="space-y-2">
-                    <li className="flex items-start gap-2 text-sm text-muted-foreground">
-                      <span className="mt-1 h-1.5 w-1.5 rounded-full bg-red-400 shrink-0" />
-                      El token actual dejará de funcionar <strong className="text-foreground">inmediatamente</strong>.
-                    </li>
-                    <li className="flex items-start gap-2 text-sm text-muted-foreground">
-                      <span className="mt-1 h-1.5 w-1.5 rounded-full bg-red-400 shrink-0" />
-                      Cualquier integración o aplicación que use el token actual perderá acceso.
-                    </li>
-                    <li className="flex items-start gap-2 text-sm text-muted-foreground">
-                      <span className="mt-1 h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0" />
-                      Deberás actualizar el token en todos los servicios que lo utilicen.
-                    </li>
-                  </ul>
-                  <p className="text-sm text-muted-foreground bg-muted rounded-lg px-3 py-2 border border-border">
-                    Esta acción no se puede deshacer.
-                  </p>
-                </div>
-
-                {/* Footer */}
-                <div className="px-6 py-4 border-t border-border bg-muted flex items-center justify-end gap-3">
-                  <Button
-                    onClick={() => setShowRegenerateModal(false)}
-                    variant="outline"
-                    size="sm"
-                  >
-                    Cancelar
-                  </Button>
-                  <Button
-                    onClick={handleRegenerateToken}
-                    size="sm"
-                    className="bg-red-600 hover:bg-red-700 text-white"
-                  >
-                    Sí, regenerar token
-                  </Button>
-                </div>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+      {/* Confirmación para regenerar el token */}
+      <ConfirmModal
+        open={showRegenerateModal}
+        onClose={() => setShowRegenerateModal(false)}
+        onConfirm={handleRegenerateToken}
+        title="Regenerar token de API"
+        description="El token actual deja de funcionar de inmediato: las integraciones que lo usen tendrán que actualizarse con el nuevo. Esta acción no se puede deshacer."
+        confirmLabel="Sí, regenerar token"
+        variant="danger"
+        loading={regenerating}
+      />
     </div>
   );
 }
