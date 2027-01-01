@@ -1,3 +1,4 @@
+import { assertCanBeMember, platformMemberConflict, retireMembershipsForPlatform, type RemovedMembership } from '../common/platform-membership';
 import {
   Injectable,
   NotFoundException,
@@ -52,8 +53,9 @@ export class UsersService {
     const existing = await this.userRepo.findOne({ where: { email: dto.email } });
     if (existing) throw new ConflictException(`Email "${dto.email}" already exists`);
 
+    // Alguien del equipo de la plataforma no se crea con cuentas asignadas.
+    if (dto.isSuperAdmin && dto.tenantRoles?.length) throw platformMemberConflict();
     const hashedPassword = await bcrypt.hash(dto.password, 10);
-
     const user = this.userRepo.create({
       name: dto.name,
       email: dto.email,
@@ -128,7 +130,7 @@ export class UsersService {
    * Asigna o quita el rol de plataforma. Mantiene `isSuperAdmin` (legado) igual a
    * "es platform_owner" y impide dejar la plataforma sin ningún owner.
    */
-  async setPlatformRole(userId: string, role: PlatformRole | string | null): Promise<User> {
+  async setPlatformRole(userId: string, role: PlatformRole | string | null): Promise<User & { removedMemberships?: RemovedMembership[] }> {
     if (role !== null && !isPlatformRole(role)) {
       throw new BadRequestException('Rol de plataforma inválido');
     }
@@ -138,8 +140,14 @@ export class UsersService {
     if (!resolvePlatformRole(user) !== !role) user.twoFactorGraceUntil = null;
     user.platformRole = role;
     user.isSuperAdmin = role === PlatformRole.OWNER;
-    await this.userRepo.save(user);
-    return this.findOne(userId);
+    // El equipo de la plataforma no pertenece a cuentas: al recibir un rol se retiran sus membresías
+    // (reversible, status = 'removed'). Si es el único propietario de una cuenta, no se hace el cambio.
+    const removedMemberships = await this.userRepo.manager.transaction(async (m) => {
+      const removed = role ? await retireMembershipsForPlatform(m, userId) : [];
+      await m.getRepository(User).save(user);
+      return removed;
+    });
+    return Object.assign(await this.findOne(userId), { removedMemberships });
   }
 
   /** `support` no se asigna por cuenta: lo da el rol de plataforma `platform_support`. */
@@ -166,7 +174,7 @@ export class UsersService {
 
   async assignTenant(userId: string, dto: AssignTenantDto): Promise<UserTenant> {
     this.assertNotSupportRole(dto.role);
-    await this.findOne(userId); // validate user exists
+    assertCanBeMember(await this.findOne(userId)); // existe y no es del equipo de la plataforma
 
     const existing = await this.userTenantRepo.findOne({
       where: { userId, tenantId: dto.tenantId },

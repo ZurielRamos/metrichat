@@ -1,3 +1,4 @@
+import { assertCanBeMember } from '../common/platform-membership';
 import {
   Controller,
   Get,
@@ -169,8 +170,9 @@ export class TenantsController {
     const loginUrl = String(this.configService.get('FRONTEND_URL', 'http://localhost:5173')).replace(/\/+$/, '') + '/login';
 
     let user = await this.userRepo.findOne({ where: { email } });
-
     if (user) {
+      // El equipo de la plataforma no pertenece a cuentas (entra como soporte).
+      assertCanBeMember(user);
       // User exists — assign as owner
       const existing = await this.userTenantRepo.findOne({
         where: { userId: user.id, tenantId },

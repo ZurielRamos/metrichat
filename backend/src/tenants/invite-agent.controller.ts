@@ -1,3 +1,4 @@
+import { assertCanBeMember } from '../common/platform-membership';
 import {
   Controller,
   Get,
@@ -106,8 +107,9 @@ export class InviteAgentController {
 
     // Check if user already exists
     let user = await this.userRepo.findOne({ where: { email } });
-
     if (user) {
+      // El equipo de la plataforma no pertenece a cuentas (entra como soporte).
+      assertCanBeMember(user);
       // User exists — check if already in tenant
       const existingRole = await this.userTenantRepo.findOne({
         where: { userId: user.id, tenantId },

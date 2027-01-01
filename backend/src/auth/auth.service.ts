@@ -438,7 +438,7 @@ export class AuthService {
       needsPasswordSetup: user.needsPasswordSetup,
       needsOnboarding: user.needsOnboarding ?? false,
       avatarPath: user.avatarPath ?? null,
-      apiToken: user.apiToken ?? null,
+      apiToken: resolvePlatformRole(found) ? null : (user.apiToken ?? null),
       notificationPreferences: user.notificationPreferences ?? null,
       tenantRoles: this.mapRoles(activeRoles),
       pendingInvites: this.mapInvites(pendingInvites),

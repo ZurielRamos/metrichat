@@ -1,3 +1,4 @@
+import { isPlatformUser } from '../common/platform-membership';
 import { Injectable, CanActivate, ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -39,6 +40,10 @@ export class ApiTokenGuard implements CanActivate {
 
     if (!user) {
       throw new UnauthorizedException('Token de API inválido o usuario desactivado');
+    }
+    // El equipo de la plataforma no pertenece a cuentas ni usa la API con token: opera desde el panel.
+    if (isPlatformUser(user)) {
+      throw new UnauthorizedException('El equipo de la plataforma no usa tokens de API: entra a las cuentas como soporte desde el panel.');
     }
 
     // Attach user with active tenant roles

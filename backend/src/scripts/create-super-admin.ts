@@ -2,6 +2,7 @@ import { DataSource } from 'typeorm';
 import * as dotenv from 'dotenv';
 import * as bcrypt from 'bcrypt';
 import { randomBytes } from 'crypto';
+import { retireMembershipsForPlatform, type RemovedMembership } from '../common/platform-membership';
 
 dotenv.config();
 
@@ -14,7 +15,9 @@ dotenv.config();
  *
  * - Si el usuario no existe, se crea activo. La contraseña se toma de ADMIN_PASSWORD; si no existe,
  *   se genera una aleatoria y se imprime una sola vez (también puede usar «¿Olvidaste tu contraseña?»).
- * - Si ya existe, no se toca su contraseña: solo se le da el rol y se activa.
+ * - Si ya existe, no se toca su contraseña: solo se le da el rol y se activa. El equipo de la plataforma
+ *   no pertenece a cuentas: sus membresías se retiran (reversible); si es el único propietario de una
+ *   cuenta, no se hace nada.
  * - Como todo owner, debe configurar la verificación en dos pasos: el plazo de gracia empieza en su
  *   primer inicio de sesión y, mientras tanto, no tiene las acciones críticas.
  * - Queda registrado en admin_audit_logs (acción platform.role.set, autor «script»).
@@ -56,6 +59,7 @@ async function run() {
     let userId: string;
     let from: string | null = null;
     let password: string | null = null;
+    let removed: RemovedMembership[] = [];
     if (existing.length > 0) {
       userId = existing[0].id;
       from = existing[0].platform_role ?? (existing[0].is_super_admin ? 'platform_owner' : null);
@@ -65,6 +69,9 @@ async function run() {
         console.log(`✅ ${email} ya era owner de plataforma (se dejó activo; contraseña sin cambios).`);
         return;
       }
+      // El equipo de la plataforma no pertenece a cuentas: se retiran sus membresías (reversible).
+      // Si es el único propietario de alguna cuenta se detiene todo (la transacción se revierte).
+      removed = await retireMembershipsForPlatform(qr.manager, userId);
       // Recién promovido: el plazo para configurar la verificación empieza en su próximo inicio de sesión.
       await qr.query(
         `UPDATE users SET platform_role = 'platform_owner', is_super_admin = true, is_active = true,
@@ -87,11 +94,12 @@ async function run() {
     await qr.query(
       `INSERT INTO admin_audit_logs (admin_user_id, admin_email, action, target_type, target_id, target_label, metadata)
        VALUES ($1, 'script:create-super-admin', 'platform.role.set', 'user', $1, $2, $3)`,
-      [userId, email, JSON.stringify({ from, to: 'platform_owner', created: existing.length === 0 })],
+      [userId, email, JSON.stringify({ from, to: 'platform_owner', created: existing.length === 0, ...(removed.length ? { removedMemberships: removed } : {}) })],
     );
     await qr.commitTransaction();
 
     console.log(existing.length > 0 ? `✅ ${email} ahora es owner de plataforma.` : `✅ Owner de plataforma creado: ${email}`);
+    if (removed.length) console.log(`   Salió de ${removed.length} cuenta(s): ${removed.map((r) => r.tenantName).join(', ')} (el equipo de la plataforma no pertenece a cuentas).`);
     if (password) console.log(`   Contraseña generada (guárdala, no se vuelve a mostrar): ${password}`);
     console.log('   Al iniciar sesión deberá configurar la verificación en dos pasos.');
   } catch (err) {

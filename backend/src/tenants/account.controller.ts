@@ -1,3 +1,4 @@
+import { assertCanBeMember } from '../common/platform-membership';
 import {
   Controller,
   Get,
@@ -117,6 +118,7 @@ export class AccountController {
     if (typeof body?.userId !== 'string' || !UUID_RE.test(body.userId)) throw new BadRequestException('Usuario inválido');
     const target = await this.userRepo.findOne({ where: { id: body.userId } });
     if (!target) throw new NotFoundException('Usuario no encontrado');
+    assertCanBeMember(target);
     const existing = await this.userTenantRepo.findOne({
       where: { userId: body.userId, tenantId: tenant.id },
     });
@@ -186,6 +188,7 @@ export class AccountController {
       user = await this.userRepo.save(user);
     }
 
+    assertCanBeMember(user);
     // Assign to tenant
     const existing = await this.userTenantRepo.findOne({
       where: { userId: user.id, tenantId: tenant.id },

@@ -1,4 +1,5 @@
-import { Controller, Post, Body, Get, Patch, UseGuards, Req, UseInterceptors, UploadedFile, UnauthorizedException } from '@nestjs/common';
+import { assertCanBeMember, isPlatformUser } from '../common/platform-membership';
+import { Controller, Post, Body, Get, Patch, UseGuards, Req, UseInterceptors, UploadedFile, UnauthorizedException, ForbiddenException } from '@nestjs/common';
 import { FirebaseAuthService } from './firebase-auth.service';
 import { PasswordResetService, RESET_CODE_TTL_MINUTES } from './password-reset.service';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -145,6 +146,7 @@ export class AuthController {
       where: { userId, tenantId: body.tenantId, status: 'pending' },
     });
     if (!ut) return { error: 'No se encontró invitación pendiente' };
+    assertCanBeMember(await this.userRepo.findOne({ where: { id: userId } }));
     ut.status = 'active';
     await this.userTenantRepo.save(ut);
     return { status: 'active', message: 'Invitación aceptada' };
@@ -250,7 +252,7 @@ export class AuthController {
     const { randomBytes } = await import('crypto');
     const user = await this.userRepo.findOne({ where: { id: req.user.id } });
     if (!user) return { error: 'Usuario no encontrado' };
-
+    if (isPlatformUser(user)) throw new ForbiddenException('El equipo de la plataforma no usa tokens de API.');
     user.apiToken = randomBytes(32).toString('hex');
     await this.userRepo.save(user);
 
@@ -272,11 +274,13 @@ export class AuthController {
     (user as any).needsPasswordSetup = false;
     await this.userRepo.save(user);
 
-    // Activate all pending tenant roles
-    await this.userTenantRepo.update(
-      { userId: user.id, status: 'pending' },
-      { status: 'active' },
-    );
+    // Activate all pending tenant roles (el equipo de la plataforma no pertenece a cuentas).
+    if (!isPlatformUser(user)) {
+      await this.userTenantRepo.update(
+        { userId: user.id, status: 'pending' },
+        { status: 'active' },
+      );
+    }
 
     return { status: 'completed', message: 'Contraseña configurada correctamente' };
   }

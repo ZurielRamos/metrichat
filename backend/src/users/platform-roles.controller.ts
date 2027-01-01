@@ -39,7 +39,12 @@ export class PlatformRolesController {
       targetType: 'user',
       targetId: userId,
       targetLabel: updated.email,
-      metadata: { from: before.platformRole ?? (before.isSuperAdmin ? 'platform_owner' : null), to: updated.platformRole },
+      metadata: {
+        from: before.platformRole ?? (before.isSuperAdmin ? 'platform_owner' : null),
+        to: updated.platformRole,
+        // Cuentas de las que salió al entrar al equipo de la plataforma (reversible: status = 'removed').
+        ...(updated.removedMemberships?.length ? { removedMemberships: updated.removedMemberships } : {}),
+      },
     });
     return { id: updated.id, email: updated.email, platformRole: updated.platformRole };
   }

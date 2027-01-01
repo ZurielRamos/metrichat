@@ -15,6 +15,7 @@ import { splitPhoneCountryCode } from './017-split-phone-country-code.migration'
 import { addPlatformRoles } from './018-platform-roles.migration';
 import { addTenantSupportRole } from './019-tenant-support-role.migration';
 import { addFinanceLedger } from './020-finance-ledger.migration';
+import { platformUsersWithoutMemberships } from './021-platform-users-without-memberships.migration';
 
 dotenv.config();
 
@@ -41,6 +42,7 @@ const MIGRATIONS: Array<{ id: string; run: (ds: DataSource) => Promise<void> }> 
   { id: '018', run: addPlatformRoles },
   { id: '019', run: addTenantSupportRole },
   { id: '020', run: addFinanceLedger },
+  { id: '021', run: platformUsersWithoutMemberships },
 ];
 
 function selectedMigrations() {

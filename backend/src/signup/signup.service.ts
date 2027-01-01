@@ -1,3 +1,4 @@
+import { assertCanBeMember } from '../common/platform-membership';
 import {
   BadRequestException,
   ConflictException,
@@ -332,6 +333,7 @@ export class SignupService {
     const user = await this.users.findOne({ where: { id: userId } });
     if (!user || !user.isActive) throw new UnauthorizedException();
     if (!user.needsOnboarding) throw new ConflictException('Tu cuenta ya está configurada');
+    assertCanBeMember(user);
     if (this.onboarding.has(userId)) throw new ConflictException('Estamos creando tu cuenta, un momento');
 
     if (await this.trial.phoneInUse(input.phone.e164)) {
