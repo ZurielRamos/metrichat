@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { User, Pencil, X, Upload, Eye, EyeOff, Lock, Mail, Key, Copy, Check, RefreshCw, AlertTriangle, Bell, Camera } from "lucide-react";
+import { Pencil, X, Upload, Eye, EyeOff, Mail, Key, Copy, Check, RefreshCw, AlertTriangle, Bell, Camera, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
-import { Pill, SectionCard, btnGhost, btnPrimary, btnSecondary } from "@/components/ui/module-ui";
-import { PLATFORM_ROLE_LABELS } from "@/lib/platform";
+import { Pill, SectionCard, btnPrimary, btnSecondary } from "@/components/ui/module-ui";
+import { SecurityCard } from "@/components/profile/SecurityCard";
+import { SecurityActivity } from "@/components/profile/SecurityActivity";
+import { AccountsCard, PlatformRoleCard, SupportAccessCard } from "@/components/profile/AccessCards";
+import { PLATFORM_ROLE_LABELS, hasPlatformAccess } from "@/lib/platform";
 import { tenantRoleLabel } from "@/lib/tenantRoles";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { ImageCropper } from "@/components/ImageCropper";
@@ -102,12 +105,6 @@ export function Profile() {
   const [showRegenerateModal, setShowRegenerateModal] = useState(false);
 
   const currentTenant = user?.tenantRoles.find((tr) => tr.tenant.slug === slug);
-  // En el panel se muestra el rol de plataforma; dentro de una cuenta, el rol en esa cuenta.
-  const roleLabel = currentTenant
-    ? tenantRoleLabel(currentTenant.role)
-    : user?.platformRole
-      ? PLATFORM_ROLE_LABELS[user.platformRole]
-      : null;
 
   const initials = user?.name
     ?.split(" ")
@@ -231,12 +228,68 @@ export function Profile() {
     }
   }
 
+  const isPlatform = hasPlatformAccess(user);
+  const ownAccounts = user?.tenantRoles.filter((tr) => !tr.virtual) ?? [];
+
+  const tokenCard = (
+    <SectionCard
+      icon={Key}
+      title="Token de API"
+      description={
+        isPlatform
+          ? "Da acceso a la API con tus permisos de plataforma y no pide la verificación en dos pasos. Úsalo solo en integraciones de confianza y regenéralo si lo compartiste."
+          : "Para conectar otras herramientas con la API de tus cuentas. Trátalo como una contraseña: no lo compartas."
+      }
+    >
+      <div className="flex items-center gap-2 rounded-2xl border border-border bg-muted/30 py-2 pl-4 pr-2">
+        <code className="min-w-0 flex-1 truncate font-mono text-xs text-foreground">
+          {tokenVisible ? user?.apiToken : "••••••••••••••••••••••••••••••••"}
+        </code>
+        <button
+          type="button"
+          onClick={() => setTokenVisible(!tokenVisible)}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          title={tokenVisible ? "Ocultar" : "Mostrar"}
+          aria-label={tokenVisible ? "Ocultar token" : "Mostrar token"}
+        >
+          {tokenVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+        </button>
+        <button
+          type="button"
+          onClick={handleCopyToken}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          title="Copiar"
+          aria-label="Copiar token"
+        >
+          {tokenCopied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+        </button>
+      </div>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <AlertTriangle className="h-3.5 w-3.5 text-amber-500" /> Al regenerarlo, el token actual deja de funcionar.
+        </p>
+        <button type="button" onClick={() => setShowRegenerateModal(true)} disabled={regenerating} className={btnSecondary}>
+          <RefreshCw className={`h-3.5 w-3.5 ${regenerating ? "animate-spin" : ""}`} />
+          {regenerating ? "Regenerando..." : "Regenerar"}
+        </button>
+      </div>
+    </SectionCard>
+  );
+
+  const notificationsCard = (
+    <SectionCard icon={Bell} title="Notificaciones" description="Avisos de lo que pasa en tus cuentas. Los cambios se guardan solos.">
+      <NotificationPreferences />
+    </SectionCard>
+  );
+
   return (
     <div className="h-full flex flex-col overflow-hidden">
       {/* Encabezado claro, como el resto de vistas */}
       <div className="shrink-0 px-1 pt-4 pb-2">
         <h1 className="text-3xl font-extrabold tracking-tight text-foreground">Mi perfil</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Tu información personal, seguridad y preferencias.</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {isPlatform ? "Tu identidad, tu rol en la plataforma y la seguridad de tu acceso." : "Tu información, tus cuentas, la seguridad de tu acceso y tus preferencias."}
+        </p>
       </div>
 
       <motion.div
@@ -245,110 +298,83 @@ export function Profile() {
         transition={{ duration: 0.3, delay: 0.1, ease: "easeOut" }}
         className="flex-1 min-h-0 overflow-auto py-4"
       >
-        <div className="grid max-w-6xl gap-6 xl:grid-cols-2">
-          <div className="space-y-6">
-            {/* Foto y nombre */}
-            <SectionCard icon={User} title="Información personal" description="Tu foto y el nombre que ven los demás en la plataforma.">
-              <div className="flex flex-wrap items-center gap-5">
-                <button
-                  type="button"
-                  onClick={() => openEdit("avatar")}
-                  aria-label="Cambiar foto"
-                  className="group relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent-500 ring-4 ring-accent-100 transition dark:ring-accent-500/20"
-                >
-                  {user?.avatarPath ? (
-                    <img src={user.avatarPath.startsWith("http") ? user.avatarPath : `/${user.avatarPath}`} alt="Avatar" className="h-full w-full object-cover" />
-                  ) : (
-                    <span className="text-2xl font-extrabold text-white">{initials}</span>
+        <div className="max-w-6xl space-y-6">
+          {/* Identidad */}
+          <section className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+            <div className="flex flex-wrap items-center gap-5">
+              <button
+                type="button"
+                onClick={() => openEdit("avatar")}
+                aria-label="Cambiar foto"
+                className="group relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent-500 ring-4 ring-accent-100 transition dark:ring-accent-500/20"
+              >
+                {user?.avatarPath ? (
+                  <img src={user.avatarPath.startsWith("http") ? user.avatarPath : `/${user.avatarPath}`} alt="Avatar" className="h-full w-full object-cover" />
+                ) : (
+                  <span className="text-3xl font-extrabold text-white">{initials}</span>
+                )}
+                <span className="absolute inset-0 flex items-center justify-center rounded-full bg-brand-900/50 opacity-0 transition-opacity group-hover:opacity-100">
+                  <Camera className="h-6 w-6 text-white" />
+                </span>
+              </button>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-2xl font-extrabold tracking-tight text-foreground">{user?.name}</p>
+                <p className="mt-0.5 flex items-center gap-1.5 truncate text-sm text-muted-foreground">
+                  <Mail className="h-3.5 w-3.5 shrink-0" /> {user?.email}
+                  <span className="text-xs">· no se puede cambiar</span>
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  {isPlatform && user?.platformRole && <Pill tone="brand" icon={ShieldCheck}>{PLATFORM_ROLE_LABELS[user.platformRole]}</Pill>}
+                  {currentTenant && !currentTenant.virtual && (
+                    <Pill tone="neutral">
+                      {tenantRoleLabel(currentTenant.role)} en {currentTenant.tenant.name}
+                    </Pill>
                   )}
-                  <span className="absolute inset-0 flex items-center justify-center rounded-full bg-brand-900/50 opacity-0 transition-opacity group-hover:opacity-100">
-                    <Camera className="h-5 w-5 text-white" />
-                  </span>
-                </button>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-lg font-extrabold tracking-tight text-foreground">{user?.name}</p>
-                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                    {roleLabel && <Pill tone="brand">{roleLabel}</Pill>}
-                    <button type="button" onClick={() => openEdit("avatar")} className={btnGhost}>
-                      <Camera className="h-3.5 w-3.5" /> Cambiar foto
-                    </button>
-                  </div>
+                  {currentTenant?.virtual && <Pill tone="info">Soporte en {currentTenant.tenant.name}</Pill>}
+                  {isPlatform && user?.twoFactor?.required && (
+                    <Pill tone={user.twoFactor.enabled && user.twoFactor.verified ? "success" : "warning"}>
+                      {user.twoFactor.enabled ? (user.twoFactor.verified ? "Verificación en dos pasos activa" : "Sesión sin verificar") : "Verificación pendiente"}
+                    </Pill>
+                  )}
                 </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => openEdit("avatar")} className={btnSecondary}>
+                  <Camera className="h-3.5 w-3.5" /> Cambiar foto
+                </button>
                 <button type="button" onClick={() => openEdit("name")} className={btnSecondary}>
                   <Pencil className="h-3.5 w-3.5" /> Editar nombre
                 </button>
               </div>
-            </SectionCard>
+            </div>
+          </section>
 
-            {/* Correo */}
-            <SectionCard icon={Mail} title="Correo electrónico" description="Con este correo inicias sesión.">
-              <div className="flex items-center gap-3 rounded-2xl border border-border bg-muted/30 px-4 py-3">
-                <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
-                <p className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{user?.email}</p>
-                <Pill>No se puede cambiar</Pill>
+          {isPlatform ? (
+            <div className="grid gap-6 xl:grid-cols-2">
+              <div className="space-y-6">
+                <SecurityCard onChangePassword={() => openEdit("password")} />
+                <PlatformRoleCard />
               </div>
-            </SectionCard>
-
-            {/* Contraseña */}
-            <SectionCard
-              icon={Lock}
-              title="Contraseña"
-              description="Usa una contraseña que no uses en otros sitios."
-              action={
-                <button type="button" onClick={() => openEdit("password")} className={btnSecondary}>
-                  <Lock className="h-3.5 w-3.5" /> Cambiar
-                </button>
-              }
-            >
-              <div className="flex items-center gap-3 rounded-2xl border border-border bg-muted/30 px-4 py-3">
-                <Lock className="h-4 w-4 shrink-0 text-muted-foreground" />
-                <p className="flex-1 font-mono text-sm tracking-widest text-foreground">••••••••</p>
+              <div className="space-y-6">
+                <SupportAccessCard />
+                <SecurityActivity />
+                {ownAccounts.length > 0 && notificationsCard}
+                {tokenCard}
               </div>
-            </SectionCard>
-          </div>
-
-          <div className="space-y-6">
-            {/* Notificaciones */}
-            <SectionCard icon={Bell} title="Notificaciones" description="Elige de qué quieres enterarte. Los cambios se guardan solos.">
-              <NotificationPreferences />
-            </SectionCard>
-
-            {/* Token de API */}
-            <SectionCard icon={Key} title="Token de API" description="Para conectar otras herramientas con la API. Trátalo como una contraseña: no lo compartas.">
-              <div className="flex items-center gap-2 rounded-2xl border border-border bg-muted/30 py-2 pl-4 pr-2">
-                <code className="min-w-0 flex-1 truncate font-mono text-xs text-foreground">
-                  {tokenVisible ? user?.apiToken : "••••••••••••••••••••••••••••••••"}
-                </code>
-                <button
-                  type="button"
-                  onClick={() => setTokenVisible(!tokenVisible)}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                  title={tokenVisible ? "Ocultar" : "Mostrar"}
-                  aria-label={tokenVisible ? "Ocultar token" : "Mostrar token"}
-                >
-                  {tokenVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCopyToken}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                  title="Copiar"
-                  aria-label="Copiar token"
-                >
-                  {tokenCopied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
-                </button>
+            </div>
+          ) : (
+            <div className="grid gap-6 xl:grid-cols-2">
+              <div className="space-y-6">
+                <AccountsCard />
+                <SecurityCard onChangePassword={() => openEdit("password")} />
+                <SecurityActivity />
               </div>
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <AlertTriangle className="h-3.5 w-3.5 text-amber-500" /> Al regenerarlo, el token actual deja de funcionar.
-                </p>
-                <button type="button" onClick={() => setShowRegenerateModal(true)} disabled={regenerating} className={btnSecondary}>
-                  <RefreshCw className={`h-3.5 w-3.5 ${regenerating ? "animate-spin" : ""}`} />
-                  {regenerating ? "Regenerando..." : "Regenerar"}
-                </button>
+              <div className="space-y-6">
+                {notificationsCard}
+                {tokenCard}
               </div>
-            </SectionCard>
-          </div>
+            </div>
+          )}
         </div>
       </motion.div>
 

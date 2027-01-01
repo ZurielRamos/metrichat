@@ -14,6 +14,7 @@ import { User } from '../users/user.entity';
 import { UserTenant } from '../users/user-tenant.entity';
 import { MailService } from '../mail/mail.service';
 import { MediaStorageService } from '../media/media-storage.service';
+import { AuditService } from '../audit/audit.service';
 
 @Controller('auth')
 export class AuthController {
@@ -24,6 +25,7 @@ export class AuthController {
     private readonly mediaStorageService: MediaStorageService,
     private readonly firebaseAuth: FirebaseAuthService,
     private readonly passwordReset: PasswordResetService,
+    private readonly audit: AuditService,
     @InjectRepository(User)
     private readonly userRepo: Repository<User>,
     @InjectRepository(UserTenant)
@@ -162,6 +164,7 @@ export class AuthController {
       select: { id: true, name: true, email: true, password: true, avatarPath: true },
     });
     if (!user) return { error: 'Usuario no encontrado' };
+    let passwordChanged = false;
 
     // Update name
     if (body.name && body.name.trim()) {
@@ -178,6 +181,7 @@ export class AuthController {
         return { error: 'La contraseña actual es incorrecta' };
       }
       user.password = await bcrypt.hash(body.newPassword, 10);
+      passwordChanged = true;
     }
 
     // Update avatar — stored in Firebase Storage via MediaStorageService
@@ -200,12 +204,24 @@ export class AuthController {
 
     await this.userRepo.save(user);
 
+    if (passwordChanged) {
+      await this.audit
+        .log({ adminUserId: user.id, adminEmail: user.email, action: 'auth.password_changed', targetType: 'user', targetId: user.id, targetLabel: user.email })
+        .catch(() => undefined);
+    }
     return {
       id: user.id,
       name: user.name,
       email: user.email,
       avatarPath: user.avatarPath,
     };
+  }
+
+  /** Eventos de seguridad de la propia cuenta (para «Mi perfil»). */
+  @UseGuards(JwtAuthGuard)
+  @Get('security-activity')
+  securityActivity(@Req() req: any) {
+    return this.audit.securityEventsFor(req.user.id);
   }
 
   /** Actualizar preferencias de notificación */

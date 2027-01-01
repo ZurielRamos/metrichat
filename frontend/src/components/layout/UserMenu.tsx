@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { User, LogOut, Settings2, Coins, CreditCard, Users, Sun, Moon, Monitor, ShieldCheck } from "lucide-react";
-import { TWO_FACTOR_SETUP_PATH, useAuth } from "@/context/AuthContext";
+import { User, LogOut, Settings2, Coins, CreditCard, Users, Sun, Moon, Monitor } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
 import { useTheme, type ThemePreference } from "@/context/ThemeContext";
 import { api } from "@/services/api";
 import { PresenceIndicator } from "@/components/ui/PresenceIndicator";
@@ -150,18 +150,6 @@ export function UserMenu() {
                 <User className="h-4 w-4 text-muted-foreground" />
                 Perfil
               </button>
-              {user?.twoFactor?.required && (
-                <button
-                  onClick={() => {
-                    setOpen(false);
-                    navigate(TWO_FACTOR_SETUP_PATH);
-                  }}
-                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors rounded-xl"
-                >
-                  <ShieldCheck className="h-4 w-4 text-muted-foreground" />
-                  Seguridad y verificación
-                </button>
-              )}
               {isOnTenant && (
                 <button
                   onClick={() => {

@@ -33,6 +33,21 @@ export class AuditService {
     return this.auditRepo.save(entry);
   }
 
+  /**
+   * Eventos de seguridad de una persona sobre su propia cuenta de usuario (métodos de verificación,
+   * contraseña, rol de plataforma). Para «Mi perfil»: cada quien ve solo lo suyo.
+   */
+  async securityEventsFor(userId: string, limit = 15) {
+    return this.auditRepo
+      .createQueryBuilder('a')
+      .where('a.target_type = :type AND a.target_id = :userId', { type: 'user', userId })
+      .andWhere("(a.action LIKE 'auth.%' OR a.action = 'platform.role.set')")
+      .orderBy('a.created_at', 'DESC')
+      .limit(Math.min(Math.max(limit, 1), 50))
+      .select(['a.id', 'a.action', 'a.adminEmail', 'a.adminUserId', 'a.metadata', 'a.createdAt'])
+      .getMany();
+  }
+
   async findByTarget(targetId: string, options?: { limit?: number; offset?: number }) {
     const limit = options?.limit ?? 50;
     const offset = options?.offset ?? 0;

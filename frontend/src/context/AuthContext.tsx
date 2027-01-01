@@ -16,6 +16,8 @@ export interface TenantFeatures {
 interface TenantRole {
   tenantId: string;
   role: string;
+  /** Acceso de soporte de la plataforma a una cuenta a la que la persona no pertenece. */
+  virtual?: boolean;
   tenant: {
     id: string;
     name: string;
@@ -188,6 +190,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         tenantRoles: data.tenantRoles?.map((tr: any) => ({
           tenantId: tr.tenantId,
           role: tr.role,
+          ...(tr.virtual ? { virtual: true } : {}),
           tenant: {
             id: tr.tenant.id,
             name: tr.tenant.name,
@@ -201,6 +204,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         pendingInvites: data.pendingInvites?.map((tr: any) => ({
           tenantId: tr.tenantId,
           role: tr.role,
+          ...(tr.virtual ? { virtual: true } : {}),
           tenant: {
             id: tr.tenant.id,
             name: tr.tenant.name,
@@ -228,6 +232,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const mapTenant = (tr: any) => ({
         tenantId: tr.tenantId,
         role: tr.role,
+        ...(tr.virtual ? { virtual: true } : {}),
         tenant: {
           id: tr.tenant.id,
           name: tr.tenant.name,

@@ -176,7 +176,7 @@ export function TwoFactorSetup() {
         <SectionCard title="Recuperación y preferencias">
           <RecoveryAndPreference status={status} onChanged={load} onCodes={(codes) => { setRecovery(codes); setSaved(false); }} />
         </SectionCard>
-        <button type="button" className={btnSecondary} onClick={() => navigate("/admin")}>Ir al panel</button>
+        <button type="button" className={btnSecondary} onClick={() => navigate("/admin/profile")}>Volver a mi perfil</button>
       </>
     );
   }
