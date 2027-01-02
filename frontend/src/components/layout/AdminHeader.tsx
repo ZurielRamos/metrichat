@@ -8,7 +8,7 @@ type AdminItem = SidebarItem & { permission: PlatformPermission };
 const items: AdminItem[] = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true, permission: "tenants.manage" },
   { to: "/admin/accounts", label: "Cuentas", icon: Building2, permission: "tenants.read" },
-  { to: "/admin/users", label: "Usuarios", icon: Users, permission: "platform.roles.manage" },
+  { to: "/admin/users", label: "Usuarios", icon: Users, permission: "tenants.read" },
   { to: "/admin/finance", label: "Contabilidad", icon: Landmark, permission: "finance.read" },
   { to: "/admin/settings", label: "Configuración", icon: Settings, permission: "settings.manage" },
 ];

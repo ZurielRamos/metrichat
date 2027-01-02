@@ -39,6 +39,10 @@ export class User {
   isActive: boolean;
 
   /** true si el usuario fue creado por invitación y aún no ha configurado su contraseña */
+  /** Último inicio de sesión completo (con el segundo paso si lo pide). */
+  @Column({ name: 'last_login_at', type: 'timestamptz', nullable: true })
+  lastLoginAt: Date | null;
+
   @Column({ name: 'needs_password_setup', type: 'boolean', default: false })
   needsPasswordSetup: boolean;
 

@@ -301,6 +301,8 @@ export class AuthService {
     const grace = mfa ? { until: null, active: false } : await this.graceOf(raw as User);
     const user = AuthService.effective(raw, mfa, grace.active) as User & { twoFactorGrace?: boolean };
     const token = this.jwtService.sign({ sub: user.id, email: user.email, isSuperAdmin: user.isSuperAdmin, mfa });
+    // Último ingreso (para el directorio de personas). No frena el inicio de sesión si falla.
+    this.userRepo.update({ id: user.id }, { lastLoginAt: new Date() }).catch(() => undefined);
 
     const ownRoles = user.tenantRoles?.filter((tr) => tr.status === 'active' && tr.tenant && tr.tenant.isActive) || [];
     const activeRoles = await this.membershipsOf(user, ownRoles);

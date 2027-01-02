@@ -18,6 +18,7 @@ import { CampaignsModule } from './campaigns/campaigns.module';
 import { TenantsModule } from './tenants/tenants.module';
 import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
+import { PeopleModule } from './people/people.module';
 import { ChatsModule } from './chats/chats.module';
 import { FormsModule } from './forms/forms.module';
 import { EtlModule } from './etl/etl.module';
@@ -83,6 +84,7 @@ import { SignupModule } from './signup/signup.module';
     TenantsModule,
     UsersModule,
     AuthModule,
+    PeopleModule,
     ChatsModule,
     FormsModule,
     EtlModule,
