@@ -306,7 +306,7 @@ export function Dashboard() {
                   <TrendingUp className="h-6 w-6" />
                 </div>
                 <p className="text-muted-foreground text-sm">No hay envíos recientes</p>
-                <button type="button" onClick={() => navigate(`/${slug}/campaigns`)} className={`${btnPrimary} mt-3`}>
+                <button type="button" onClick={() => navigate(`/${slug}/comunicaciones/campanas`)} className={`${btnPrimary} mt-3`}>
                   Crear campaña
                 </button>
               </div>

@@ -19,8 +19,6 @@ const Clients = lazy(() => import("./pages/Clients").then((m) => ({ default: m.C
 const ClientDetail = lazy(() => import("./pages/ClientDetail").then((m) => ({ default: m.ClientDetail })));
 const DeletedContacts = lazy(() => import("./pages/DeletedContacts").then((m) => ({ default: m.DeletedContacts })));
 const ClientSchema = lazy(() => import("./pages/ClientSchema").then((m) => ({ default: m.ClientSchema })));
-const Campaigns = lazy(() => import("./pages/Campaigns").then((m) => ({ default: m.Campaigns })));
-const CampaignDetail = lazy(() => import("./pages/CampaignDetail").then((m) => ({ default: m.CampaignDetail })));
 const Settings = lazy(() => import("./pages/Settings").then((m) => ({ default: m.Settings })));
 const Team = lazy(() => import("./pages/Team").then((m) => ({ default: m.Team })));
 const Profile = lazy(() => import("./pages/Profile").then((m) => ({ default: m.Profile })));
@@ -244,8 +242,9 @@ function App() {
               <Route path="/:slug/clients/schema" element={<ClientSchema />} />
               <Route path="/:slug/clients/deleted" element={<DeletedContacts />} />
               <Route path="/:slug/clients/:id" element={<ClientDetail />} />
-              <Route path="/:slug/campaigns" element={<Campaigns />} />
-              <Route path="/:slug/campaigns/:id" element={<CampaignDetail />} />
+              {/* Las campañas viven en Comunicaciones; las rutas viejas llevan allí. */}
+              <Route path="/:slug/campaigns" element={<LegacyRedirect to="comunicaciones/campanas" />} />
+              <Route path="/:slug/campaigns/:id" element={<LegacyRedirect to="comunicaciones/campanas/:id" />} />
               <Route path="/:slug/comunicaciones" element={<ComunicacionesLayout />}>
                 <Route index element={<Navigate to="conversaciones" replace />} />
                 <Route path="conversaciones" element={<Conversaciones />} />
