@@ -2,7 +2,7 @@ import { NumberField } from "@/components/ui/number-field";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, Users, Send, Calendar, Clock, RefreshCw, Pencil, List } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Pill, btnPrimary, btnSecondary, inputBase, type Tone } from "@/components/ui/module-ui";
 import { MessageEditor } from "@/components/campaigns/MessageEditor";
 import { WhatsAppTemplateSelector } from "@/components/campaigns/WhatsAppTemplateSelector";
 import { CallEditor } from "@/components/campaigns/CallEditor";
@@ -12,7 +12,6 @@ import type { SegmentGroup } from "@/components/campaigns/SegmentBuilder";
 import { TimePicker } from "@/components/ui/time-picker";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
-import { HEADER_BG } from "@/lib/backgrounds";
 import { getRecordLists } from "@/services/api";
 import type { RecordListItem } from "@/services/api";
 import { api } from "@/services/api";
@@ -61,11 +60,11 @@ interface CampaignSendRecord {
   createdAt: string;
 }
 
-const statusColors: Record<string, { bg: string; text: string }> = {
-  draft: { bg: "bg-muted", text: "text-muted-foreground" },
-  active: { bg: "bg-green-100", text: "text-green-700" },
-  completed: { bg: "bg-blue-100", text: "text-blue-700" },
-  paused: { bg: "bg-orange-100", text: "text-orange-700" },
+const statusTones: Record<string, Tone> = {
+  draft: "neutral",
+  active: "success",
+  completed: "info",
+  paused: "warning",
 };
 
 const operatorLabels: Record<string, string> = {
@@ -387,93 +386,71 @@ export function CampaignDetail() {
 
   if (!campaign) return null;
 
-  const statusStyle = statusColors[campaign.status] || statusColors.draft;
+  const statusTone = statusTones[campaign.status] || "neutral";
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      {/* Dark section */}
-      <div
-        className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl"
-        style={{
-          backgroundImage: HEADER_BG,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }}
-      >
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => navigate("/campaigns")}
-              className="text-brand-300 hover:text-white transition-colors"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </button>
-            <div>
-              <div className="flex items-center gap-3">
-                <h1 className="text-xl font-bold text-white">{campaign.name}</h1>
-                <button
-                  onClick={() => { setNewName(campaign.name); setShowRenameModal(true); }}
-                  className="text-brand-400 hover:text-white transition-colors"
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                </button>
-                <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${statusStyle.bg} ${statusStyle.text}`}>
-                  {campaign.status}
-                </span>
-              </div>
-              {campaign.description && (
-                <p className="text-brand-300 mt-0.5 text-sm">{campaign.description}</p>
-              )}
+      <div className="shrink-0 px-1 pt-4 pb-2">
+        <button
+          type="button"
+          onClick={() => navigate("/campaigns")}
+          className="mb-2 inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground transition hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" /> Campañas
+        </button>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-3">
+              <h1 className="text-3xl font-extrabold tracking-tight text-foreground">{campaign.name}</h1>
+              <button
+                type="button"
+                aria-label="Renombrar campaña"
+                onClick={() => { setNewName(campaign.name); setShowRenameModal(true); }}
+                className="text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <Pencil className="h-4 w-4" />
+              </button>
+              <Pill tone={statusTone}>{campaign.status}</Pill>
             </div>
+            {campaign.description && (
+              <p className="mt-1 text-sm text-muted-foreground">{campaign.description}</p>
+            )}
           </div>
 
           <div className="flex items-center gap-2">
             {campaign.status === "draft" && (
-              <Button
-                onClick={() => handleStatusChange("active")}
-                size="sm"
-                className="gap-1.5 bg-accent-600 hover:bg-accent-700 text-white"
-              >
+              <button type="button" onClick={() => handleStatusChange("active")} className={btnPrimary}>
                 <Send className="h-3.5 w-3.5" />
                 Activar
-              </Button>
+              </button>
             )}
             {campaign.status === "active" && (
-              <Button
-                onClick={() => handleStatusChange("paused")}
-                size="sm"
-                variant="outline"
-                className="gap-1.5 text-brand-300 border-brand-700 hover:bg-brand-800"
-              >
+              <button type="button" onClick={() => handleStatusChange("paused")} className={btnSecondary}>
                 Pausar
-              </Button>
+              </button>
             )}
             {campaign.status === "paused" && (
-              <Button
-                onClick={() => handleStatusChange("active")}
-                size="sm"
-                className="gap-1.5 bg-accent-600 hover:bg-accent-700 text-white"
-              >
+              <button type="button" onClick={() => handleStatusChange("active")} className={btnPrimary}>
                 Reanudar
-              </Button>
+              </button>
             )}
           </div>
         </div>
       </div>
 
       {/* Content */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.1, ease: 'easeOut' }} className="flex-1 min-h-0 overflow-auto px-0 py-6">
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.1, ease: 'easeOut' }} className="flex-1 min-h-0 overflow-auto px-0 py-4">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Main info */}
           <div className="lg:col-span-2 space-y-6">
             {/* Segmentation */}
-            <div className="bg-card rounded-xl border border-border p-6">
+            <div className="rounded-3xl border border-border bg-card p-6 shadow-sm">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-base font-semibold text-foreground">Segmentación</h2>
+                <h2 className="text-base font-bold text-foreground">Segmentación</h2>
                 {!campaign.listId && (
                   <button
                     onClick={handleOpenSegmentEditor}
-                    className="px-3 py-1 rounded-md text-xs font-medium text-brand-700 border border-brand-200 hover:bg-brand-50 transition-colors flex items-center gap-1.5"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-foreground transition hover:border-brand-300 hover:bg-muted"
                   >
                     <Pencil className="h-3 w-3" />
                     Editar
@@ -497,9 +474,9 @@ export function CampaignDetail() {
                             setCampaign(updated);
                           }
                         }}
-                        className={`p-4 rounded-xl border-2 text-left transition-all ${!usesList ? "border-brand-500 bg-brand-50/50" : "border-border hover:border-border"}`}
+                        className={`p-4 rounded-2xl border-2 text-left transition-all ${!usesList ? "border-brand-500 bg-brand-50/50 dark:bg-brand-700/20" : "border-border hover:border-brand-300"}`}
                       >
-                        <p className={`text-sm font-semibold ${!usesList ? "text-brand-800" : "text-foreground"}`}>Segmentación</p>
+                        <p className={`text-sm font-semibold ${!usesList ? "text-brand-800 dark:text-brand-100" : "text-foreground"}`}>Segmentación</p>
                         <p className="text-[11px] text-muted-foreground mt-1">Define condiciones para filtrar contactos dinámicamente al enviar</p>
                       </button>
                       <button
@@ -508,11 +485,11 @@ export function CampaignDetail() {
                             setCampaign({ ...campaign, listId: "pending" });
                           }
                         }}
-                        className={`p-4 rounded-xl border-2 text-left transition-all ${usesList ? "border-brand-500 bg-brand-50/50" : "border-border hover:border-border"}`}
+                        className={`p-4 rounded-2xl border-2 text-left transition-all ${usesList ? "border-brand-500 bg-brand-50/50 dark:bg-brand-700/20" : "border-border hover:border-brand-300"}`}
                       >
                         <div className="flex items-center gap-1.5">
                           <List className="h-3.5 w-3.5 text-muted-foreground" />
-                          <p className={`text-sm font-semibold ${usesList ? "text-brand-800" : "text-foreground"}`}>Lista</p>
+                          <p className={`text-sm font-semibold ${usesList ? "text-brand-800 dark:text-brand-100" : "text-foreground"}`}>Lista</p>
                         </div>
                         <p className="text-[11px] text-muted-foreground mt-1">Usa una lista pre-definida de contactos (estática o dinámica)</p>
                       </button>
@@ -522,14 +499,14 @@ export function CampaignDetail() {
                     {usesList ? (
                       <div className="space-y-2">
                         {selectedList ? (
-                          <div className="flex items-center justify-between px-4 py-3 rounded-lg border border-brand-200 bg-brand-50/50">
+                          <div className="flex items-center justify-between px-4 py-3 rounded-xl border border-brand-200 bg-brand-50/50 dark:border-brand-700 dark:bg-brand-700/20">
                             <div>
                               <p className="text-sm font-medium text-foreground">{selectedList.name}</p>
                               <p className="text-[11px] text-muted-foreground">{selectedList.type === "dynamic" ? "Dinámica — se recalcula al enviar" : "Estática"}{selectedList.type === "static" && selectedList.recordIds ? ` · ${selectedList.recordIds.length} contactos` : ""}</p>
                             </div>
                             <button
                               onClick={() => setCampaign({ ...campaign, listId: "pending" })}
-                              className="text-xs text-brand-600 hover:text-brand-800 font-medium"
+                              className="text-xs font-semibold text-brand-600 hover:text-brand-800 dark:text-brand-200 dark:hover:text-brand-100"
                             >
                               Cambiar
                             </button>
@@ -548,7 +525,7 @@ export function CampaignDetail() {
                                     const { data: updated } = await api.put(`/campaigns/${campaign.id}`, { listId: list.id });
                                     setCampaign(updated);
                                   }}
-                                  className="w-full flex items-center justify-between px-4 py-3 rounded-lg border border-border hover:border-brand-300 hover:bg-brand-50/30 text-left transition-all"
+                                  className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-border hover:border-brand-300 hover:bg-muted text-left transition-all"
                                 >
                                   <div>
                                     <p className="text-sm font-medium text-foreground">{list.name}</p>
@@ -566,22 +543,20 @@ export function CampaignDetail() {
                         {campaign.segments.length === 0 ? (
                           <p className="text-xs text-muted-foreground py-3 text-center">Sin condiciones configuradas. Haz click en "Editar" para agregar filtros.</p>
                         ) : campaign.segments.map((group, gIdx) => (
-                          <div key={gIdx} className="rounded-lg border border-border bg-muted p-4">
+                          <div key={gIdx} className="rounded-2xl border border-border bg-muted p-4">
                             <div className="flex items-center gap-2 mb-3">
                               <span className="text-xs font-semibold text-muted-foreground uppercase">
                                 Grupo {gIdx + 1}
                               </span>
-                              <span className="px-2 py-0.5 rounded text-xs font-medium bg-brand-100 text-brand-700">
-                                {group.logic}
-                              </span>
+                              <Pill tone="brand">{group.logic}</Pill>
                             </div>
                             <div className="space-y-2">
                               {group.conditions.map((cond, cIdx) => (
                                 <div
                                   key={cIdx}
-                                  className="flex items-center gap-2 text-sm bg-card rounded-md border border-border px-3 py-2"
+                                  className="flex items-center gap-2 text-sm bg-card rounded-xl border border-border px-3 py-2"
                                 >
-                                  <span className="font-medium text-brand-700">
+                                  <span className="font-medium text-brand-700 dark:text-brand-200">
                                     {fieldLabels[cond.field] || cond.field}
                                   </span>
                                   <span className="text-muted-foreground">
@@ -605,14 +580,14 @@ export function CampaignDetail() {
             </div>
 
             {/* Audience */}
-            <div className="bg-card rounded-xl border border-border p-6">
-              <h2 className="text-base font-semibold text-foreground mb-2">Audiencia</h2>
+            <div className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+              <h2 className="text-base font-bold text-foreground mb-2">Audiencia</h2>
               <div className="flex items-center gap-3">
-                <div className="h-12 w-12 rounded-lg bg-accent-50 flex items-center justify-center">
-                  <Users className="h-6 w-6 text-accent-600" />
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400">
+                  <Users className="h-6 w-6" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold text-foreground">
+                  <p className="text-2xl font-extrabold tracking-tight text-foreground">
                     {campaign.matchedCount.toLocaleString()}
                   </p>
                   <p className="text-sm text-muted-foreground">clientes que cumplen las condiciones</p>
@@ -690,13 +665,13 @@ export function CampaignDetail() {
             )}
 
             {/* Send History */}
-            <div className="bg-card rounded-xl border border-border p-6">
+            <div className="rounded-3xl border border-border bg-card p-6 shadow-sm">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-base font-semibold text-foreground">Historial de Envíos</h2>
+                <h2 className="text-base font-bold text-foreground">Historial de Envíos</h2>
                 <button
                   onClick={handleSendCampaign}
                   disabled={sending || (campaign.channel === "sms" ? !campaign.messageTemplate : campaign.channel === "whatsapp" ? !campaign.whatsappTemplateName : campaign.channel === "llamada" ? (!campaign.messageTemplate && !campaign.callAudioCode) : (campaign.channel === "email" || campaign.channel === "email_transaccional") ? (!campaign.emailTemplateId && (!campaign.messageTemplate || !campaign.emailSubject)) : true)}
-                  className="px-3 py-1.5 rounded-md text-xs font-medium bg-accent-600 text-white hover:bg-accent-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-1.5"
+                  className={btnPrimary}
                 >
                   <Send className="h-3.5 w-3.5" />
                   {sending ? "Enviando..." : "Enviar ahora"}
@@ -710,7 +685,7 @@ export function CampaignDetail() {
               ) : (
                 <div className="space-y-2">
                   {sends.map((s) => (
-                    <div key={s.id} className="flex items-center justify-between p-3 rounded-lg border border-border bg-muted">
+                    <div key={s.id} className="flex items-center justify-between p-3 rounded-xl border border-border bg-muted">
                       <div className="flex items-center gap-3">
                         <div className={`h-2 w-2 rounded-full ${
                           s.status === "completed" ? "bg-green-500" :
@@ -734,11 +709,11 @@ export function CampaignDetail() {
                           <p className="text-muted-foreground">Destinos</p>
                         </div>
                         <div className="text-center">
-                          <p className="font-semibold text-green-600">{s.totalSent}</p>
+                          <p className="font-semibold text-green-600 dark:text-green-300">{s.totalSent}</p>
                           <p className="text-muted-foreground">Enviados</p>
                         </div>
                         <div className="text-center">
-                          <p className="font-semibold text-red-600">{s.totalFailed}</p>
+                          <p className="font-semibold text-red-600 dark:text-red-300">{s.totalFailed}</p>
                           <p className="text-muted-foreground">Fallidos</p>
                         </div>
                       </div>
@@ -752,12 +727,12 @@ export function CampaignDetail() {
           {/* Sidebar info */}
           <div className="space-y-6">
             {/* Schedule */}
-            <div className="bg-card rounded-xl border border-border p-6">
+            <div className="rounded-3xl border border-border bg-card p-6 shadow-sm">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-base font-semibold text-foreground">Programación</h2>
+                <h2 className="text-base font-bold text-foreground">Programación</h2>
                 <button
                   onClick={handleOpenScheduleModal}
-                  className="p-1.5 rounded-md text-muted-foreground hover:text-brand-700 hover:bg-brand-50 transition-colors"
+                  className="rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >
                   <Pencil className="h-3.5 w-3.5" />
                 </button>
@@ -791,12 +766,7 @@ export function CampaignDetail() {
                 {campaign.recurrenceDays && campaign.recurrenceDays.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 mt-2">
                     {campaign.recurrenceDays.map((day) => (
-                      <span
-                        key={day}
-                        className="px-2 py-0.5 rounded-md text-xs font-medium bg-brand-100 text-brand-700"
-                      >
-                        {day}
-                      </span>
+                      <Pill key={day} tone="brand">{day}</Pill>
                     ))}
                   </div>
                 )}
@@ -827,7 +797,7 @@ export function CampaignDetail() {
                   value={editMaxSends === "" ? null : editMaxSends}
                   onChange={(v) => setEditMaxSends(v ?? "")}
                   placeholder="Sin límite"
-                  className="w-full px-3 py-2.5 border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
+                  className={inputBase}
                 />
               </div>
 
@@ -839,7 +809,7 @@ export function CampaignDetail() {
                   onClick={() => setEditIsRecurring(!editIsRecurring)}
                   className={cn(
                     "relative w-10 h-5 rounded-full transition-colors",
-                    editIsRecurring ? "bg-accent-500" : "bg-gray-300"
+                    editIsRecurring ? "bg-accent-500" : "bg-muted-foreground/30"
                   )}
                 >
                   <span className={cn(
@@ -857,7 +827,7 @@ export function CampaignDetail() {
                     type="date"
                     value={editSendDate}
                     onChange={(e) => setEditSendDate(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
+                    className={inputBase}
                   />
                 </div>
               )}
@@ -891,7 +861,7 @@ export function CampaignDetail() {
                             "px-4 py-2 rounded-full text-sm font-medium transition-colors",
                             isSelected
                               ? "bg-brand-600 text-white"
-                              : "bg-muted text-muted-foreground hover:bg-muted"
+                              : "bg-muted text-muted-foreground hover:text-foreground"
                           )}
                         >
                           {day}
@@ -904,17 +874,12 @@ export function CampaignDetail() {
             </div>
 
             <div className="flex justify-end gap-2 mt-6">
-              <Button variant="outline" size="sm" onClick={() => setShowScheduleModal(false)}>
+              <button type="button" onClick={() => setShowScheduleModal(false)} className={btnSecondary}>
                 Cancelar
-              </Button>
-              <Button
-                size="sm"
-                onClick={handleSaveSchedule}
-                disabled={savingSchedule}
-                className="bg-brand-800 hover:bg-brand-700 text-white"
-              >
+              </button>
+              <button type="button" onClick={handleSaveSchedule} disabled={savingSchedule} className={btnPrimary}>
                 {savingSchedule ? "Guardando..." : "Guardar"}
-              </Button>
+              </button>
             </div>
           </div>
         </div>
@@ -930,17 +895,17 @@ export function CampaignDetail() {
                 {/* Status icon */}
                 <div className="flex justify-center mb-4">
                   {activeSend.status === 'sending' && (
-                    <div className="h-16 w-16 rounded-full bg-amber-50 flex items-center justify-center">
+                    <div className="h-16 w-16 rounded-full bg-amber-50 dark:bg-amber-500/15 flex items-center justify-center">
                       <Send className="h-7 w-7 text-amber-500 animate-pulse" />
                     </div>
                   )}
                   {activeSend.status === 'completed' && (
-                    <div className="h-16 w-16 rounded-full bg-green-50 flex items-center justify-center">
+                    <div className="h-16 w-16 rounded-full bg-green-50 dark:bg-green-500/15 flex items-center justify-center">
                       <Send className="h-7 w-7 text-green-500" />
                     </div>
                   )}
                   {activeSend.status === 'failed' && (
-                    <div className="h-16 w-16 rounded-full bg-red-50 flex items-center justify-center">
+                    <div className="h-16 w-16 rounded-full bg-red-50 dark:bg-red-500/15 flex items-center justify-center">
                       <Send className="h-7 w-7 text-red-500" />
                     </div>
                   )}
@@ -983,28 +948,29 @@ export function CampaignDetail() {
 
                 {/* Stats */}
                 <div className="grid grid-cols-3 gap-4 mb-6">
-                  <div className="text-center p-3 bg-muted rounded-lg">
+                  <div className="text-center p-3 bg-muted rounded-2xl">
                     <p className="text-xl font-bold text-foreground">{activeSend.totalRecipients}</p>
                     <p className="text-xs text-muted-foreground">Destinatarios</p>
                   </div>
-                  <div className="text-center p-3 bg-green-50 rounded-lg">
-                    <p className="text-xl font-bold text-green-600">{activeSend.totalSent}</p>
+                  <div className="text-center p-3 bg-green-50 dark:bg-green-500/15 rounded-2xl">
+                    <p className="text-xl font-bold text-green-600 dark:text-green-300">{activeSend.totalSent}</p>
                     <p className="text-xs text-muted-foreground">Enviados</p>
                   </div>
-                  <div className="text-center p-3 bg-red-50 rounded-lg">
-                    <p className="text-xl font-bold text-red-600">{activeSend.totalFailed}</p>
+                  <div className="text-center p-3 bg-red-50 dark:bg-red-500/15 rounded-2xl">
+                    <p className="text-xl font-bold text-red-600 dark:text-red-300">{activeSend.totalFailed}</p>
                     <p className="text-xs text-muted-foreground">Fallidos</p>
                   </div>
                 </div>
 
                 {/* Close button */}
                 {(activeSend.status === 'completed' || activeSend.status === 'failed') && (
-                  <Button
+                  <button
+                    type="button"
                     onClick={() => { setShowSendModal(false); setActiveSend(null); }}
-                    className="w-full bg-brand-800 hover:bg-brand-700 text-white"
+                    className={`${btnPrimary} w-full`}
                   >
                     Cerrar
-                  </Button>
+                  </button>
                 )}
               </div>
             ) : (
@@ -1030,21 +996,12 @@ export function CampaignDetail() {
             <div className="flex items-center justify-between p-5 border-b border-border shrink-0">
               <h3 className="text-lg font-extrabold text-foreground tracking-tight">Editar Segmentación</h3>
               <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowSegmentEditor(false)}
-                >
+                <button type="button" onClick={() => setShowSegmentEditor(false)} className={btnSecondary}>
                   Cancelar
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={handleSaveSegments}
-                  disabled={savingSegments}
-                  className="bg-brand-800 hover:bg-brand-700 text-white"
-                >
+                </button>
+                <button type="button" onClick={handleSaveSegments} disabled={savingSegments} className={btnPrimary}>
                   {savingSegments ? "Guardando..." : "Guardar"}
-                </Button>
+                </button>
               </div>
             </div>
             <div className="flex-1 min-h-0 p-5 overflow-hidden">
@@ -1077,25 +1034,16 @@ export function CampaignDetail() {
               onChange={(e) => setNewName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleRename()}
               placeholder="Nombre de la campaña"
-              className="w-full px-3 py-2.5 border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
+              className={inputBase}
               autoFocus
             />
             <div className="flex justify-end gap-2 mt-4">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setShowRenameModal(false)}
-              >
+              <button type="button" onClick={() => setShowRenameModal(false)} className={btnSecondary}>
                 Cancelar
-              </Button>
-              <Button
-                size="sm"
-                onClick={handleRename}
-                disabled={!newName.trim()}
-                className="bg-brand-800 hover:bg-brand-700 text-white"
-              >
+              </button>
+              <button type="button" onClick={handleRename} disabled={!newName.trim()} className={btnPrimary}>
                 Guardar
-              </Button>
+              </button>
             </div>
           </div>
         </div>

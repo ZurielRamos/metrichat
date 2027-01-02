@@ -1,10 +1,8 @@
 import { NumberField } from "@/components/ui/number-field";
 import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { HEADER_BG } from "@/lib/backgrounds";
 import {
   Building2,
-  Search,
   Plus,
   X,
   Upload,
@@ -16,7 +14,7 @@ import {
   Coins,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Button } from "@/components/ui/button";
+import { btnPrimary, FilterChips, Pill, SearchInput, StatTile } from "@/components/ui/module-ui";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { ImageCropper } from "@/components/ImageCropper";
 import { useAuth } from "@/context/AuthContext";
@@ -38,6 +36,7 @@ export function AdminAccounts() {
   const navigate = useNavigate();
   const [tenants, setTenants] = useState<Tenant[]>([]);
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({
     name: "",
@@ -243,110 +242,124 @@ export function AdminAccounts() {
     return `/${path}`;
   };
 
+  const activeCount = tenants.filter((t) => t.isActive).length;
+  const inactiveCount = tenants.length - activeCount;
+  const visibleTenants = filteredTenants.filter((t) =>
+    statusFilter === "all" ? true : statusFilter === "active" ? t.isActive : !t.isActive,
+  );
+
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      {/* Dark section */}
-      <div
-        className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl"
-        style={{
-          backgroundImage: HEADER_BG,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }}
-      >
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-white">Cuentas</h1>
-          <Button
-            onClick={() => setShowForm(true)}
-            className="bg-brand-700 hover:bg-brand-600 text-white gap-2"
-          >
+      <div className="shrink-0 px-1 pt-4 pb-2">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-extrabold tracking-tight text-foreground">Cuentas</h1>
+            <p className="mt-1 text-sm text-muted-foreground">Organizaciones de la plataforma, su estado y sus créditos.</p>
+          </div>
+          <button type="button" onClick={() => setShowForm(true)} className={btnPrimary}>
             <Plus className="h-4 w-4" />
-            Nueva Cuenta
-          </Button>
+            Nueva cuenta
+          </button>
         </div>
       </div>
 
-      {/* Light section */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.1, ease: 'easeOut' }} className="py-6 flex-1 min-h-0 overflow-auto">
-        {/* Search */}
-        <div className="mb-6">
-          <div className="relative max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <input
-              type="text"
-              placeholder="Buscar cuentas..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-border bg-card text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-            />
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.1, ease: 'easeOut' }} className="min-h-0 flex-1 overflow-auto py-4">
+        <div className="space-y-5">
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+            <StatTile icon={Building2} label="Cuentas" value={tenants.length.toLocaleString("es-CO")} />
+            <StatTile icon={CheckCircle2} label="Activas" value={activeCount.toLocaleString("es-CO")} tone={activeCount ? "success" : "neutral"} />
+            <StatTile icon={XCircle} label="Inactivas" value={inactiveCount.toLocaleString("es-CO")} tone={inactiveCount ? "danger" : "neutral"} />
+          </div>
+
+          <div className="max-w-md">
+            <SearchInput value={search} onChange={setSearch} placeholder="Buscar por nombre o identificador" />
+          </div>
+
+          <FilterChips<"all" | "active" | "inactive">
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={[
+              { value: "all", label: "Todas" },
+              { value: "active", label: "Activas" },
+              { value: "inactive", label: "Inactivas" },
+            ]}
+          />
+
+          <div className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
+            {visibleTenants.length === 0 ? (
+              <div className="flex flex-col items-center px-6 py-14 text-center">
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400">
+                  <Building2 className="h-5 w-5" />
+                </span>
+                <p className="mt-3 text-sm font-bold text-foreground">
+                  {tenants.length === 0 ? "Sin cuentas registradas" : "Ninguna cuenta coincide"}
+                </p>
+                <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+                  {tenants.length === 0
+                    ? "Aún no hay cuentas creadas. Crea la primera cuenta para comenzar a gestionar organizaciones."
+                    : "Prueba con otra búsqueda o filtro."}
+                </p>
+                {tenants.length === 0 && (
+                  <button type="button" onClick={() => setShowForm(true)} className={`${btnPrimary} mt-5`}>
+                    <Plus className="h-4 w-4" />
+                    Crear primera cuenta
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[640px] text-sm">
+                  <thead>
+                    <tr className="border-b border-border text-left text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                      <th className="px-5 py-3">Cuenta</th>
+                      <th className="px-5 py-3">Máx. agentes</th>
+                      <th className="px-5 py-3">Creada</th>
+                      <th className="px-5 py-3">Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleTenants.map((tenant) => (
+                      <tr
+                        key={tenant.id}
+                        onClick={() => navigate(`/admin/accounts/${tenant.id}`)}
+                        onContextMenu={(e) => handleContextMenu(e, tenant)}
+                        className="cursor-pointer select-none border-b border-border transition-colors last:border-0 hover:bg-muted/40"
+                      >
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center gap-3">
+                            {tenant.iconPath ? (
+                              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-800 p-1.5">
+                                <img src={getFileUrl(tenant.iconPath)!} alt="" className="h-full w-full rounded-full object-cover" />
+                              </span>
+                            ) : (
+                              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-bold text-brand-700 dark:bg-brand-700/40 dark:text-brand-100">
+                                {tenant.name.charAt(0).toUpperCase()}
+                              </span>
+                            )}
+                            <div className="min-w-0">
+                              <p className="truncate font-semibold text-foreground">{tenant.name}</p>
+                              <p className="truncate text-xs text-muted-foreground">/{tenant.slug}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-5 py-3.5 text-muted-foreground">{tenant.maxAgents}</td>
+                        <td className="px-5 py-3.5 text-xs text-muted-foreground">
+                          {tenant.createdAt ? new Date(tenant.createdAt).toLocaleDateString("es-CO") : "—"}
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <div className="flex flex-wrap items-center gap-1">
+                            <Pill tone={tenant.isActive ? "success" : "danger"}>{tenant.isActive ? "Activa" : "Inactiva"}</Pill>
+                            {tenant.isDev && <Pill tone="info">Desarrollo</Pill>}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
-
-        {/* List or empty */}
-        {filteredTenants.length === 0 && !showForm ? (
-          <div className="bg-card rounded-xl border border-border p-12">
-            <div className="flex flex-col items-center justify-center text-center">
-              <div className="h-16 w-16 rounded-full bg-brand-50 flex items-center justify-center mb-4">
-                <Building2 className="h-7 w-7 text-brand-400" />
-              </div>
-              <h3 className="text-lg font-semibold text-foreground mb-1">
-                Sin cuentas registradas
-              </h3>
-              <p className="text-muted-foreground text-sm max-w-sm">
-                Aún no hay cuentas creadas. Crea la primera cuenta para comenzar a gestionar organizaciones.
-              </p>
-              <Button
-                onClick={() => setShowForm(true)}
-                className="mt-6 bg-brand-700 hover:bg-brand-600 text-white gap-2"
-              >
-                <Plus className="h-4 w-4" />
-                Crear primera cuenta
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredTenants.map((tenant) => (
-              <div
-                key={tenant.id}
-                onClick={() => navigate(`/admin/accounts/${tenant.id}`)}
-                onContextMenu={(e) => handleContextMenu(e, tenant)}
-                className="bg-card rounded-xl border border-border p-5 hover:shadow-md transition-shadow cursor-pointer select-none"
-              >
-                <div className="flex items-start justify-between mb-3">
-                  <div className="flex items-center gap-3">
-                    {tenant.iconPath ? (
-                      <div className="h-10 w-10 rounded-full bg-brand-800 flex items-center justify-center p-1.5">
-                        <img
-                          src={getFileUrl(tenant.iconPath)!}
-                          alt=""
-                          className="h-full w-full rounded-full object-cover"
-                        />
-                      </div>
-                    ) : (
-                      <div className="h-10 w-10 rounded-full bg-brand-800 flex items-center justify-center text-white text-sm font-bold">
-                        {tenant.name.charAt(0).toUpperCase()}
-                      </div>
-                    )}
-                    <div>
-                      <h3 className="font-semibold text-foreground">{tenant.name}</h3>
-                      <p className="text-xs text-muted-foreground">/{tenant.slug}</p>
-                    </div>
-                  </div>
-                  <span
-                    className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                      tenant.isActive
-                        ? "bg-green-100 text-green-700"
-                        : "bg-red-100 text-red-700"
-                    }`}
-                  >
-                    {tenant.isActive ? "Activa" : "Inactiva"}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
 
         {/* Context Menu */}
         {contextMenu && (
@@ -372,7 +385,7 @@ export function AdminAccounts() {
             <div className="border-t border-border my-1.5" />
             <button
               onClick={() => handleDeleteTenant(contextMenu.tenant)}
-              className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors rounded-xl"
+              className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10 transition-colors rounded-xl"
             >
               <Trash2 className="h-4 w-4 text-red-400" />
               Eliminar
@@ -602,10 +615,10 @@ export function AdminAccounts() {
                     <button
                       type="submit"
                       disabled={loading || nameStatus === "taken" || nameStatus === "checking" || !form.name.trim()}
-                      className="relative px-6 py-2.5 rounded-full text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden shadow-lg border border-white/10 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-accent-500/30"
+                      className={btnPrimary}
                     >
                       <span className="absolute inset-0 rounded-full bg-gradient-to-br from-white/20 via-white/5 to-transparent pointer-events-none" />
-                      <span className="relative">{loading ? "Creando..." : "Crear Cuenta"}</span>
+                      <span>{loading ? "Creando..." : "Crear Cuenta"}</span>
                     </button>
                   </div>
                 </form>
@@ -705,10 +718,10 @@ export function AdminAccounts() {
                 <button
                   onClick={handleRecharge}
                   disabled={rechargeLoading || rechargeValue < 1}
-                  className="relative px-6 py-2.5 rounded-full text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden shadow-lg border border-white/10 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-accent-500/30"
+                  className={btnPrimary}
                 >
                   <span className="absolute inset-0 rounded-full bg-gradient-to-br from-white/20 via-white/5 to-transparent pointer-events-none" />
-                  <span className="relative">{rechargeLoading ? 'Cargando...' : 'Cargar créditos'}</span>
+                  <span>{rechargeLoading ? 'Cargando...' : 'Cargar créditos'}</span>
                 </button>
               </div>
             </motion.div>

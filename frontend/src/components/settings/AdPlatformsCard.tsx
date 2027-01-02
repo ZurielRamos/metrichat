@@ -4,6 +4,7 @@ import { Radio, Plus, Trash2, ShoppingCart, CalendarCheck, Star, UserPlus, Arrow
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { api } from "@/services/api";
+import { SectionCard, btnPrimary, btnSecondary, btnGhost, inputBase } from "@/components/ui/module-ui";
 
 interface AdPlatform {
   id: string;
@@ -143,23 +144,18 @@ export function AdPlatformsCard() {
   const currentConfig = PLATFORMS.find((p) => p.value === selectedPlatform);
 
   return (
-    <div className="bg-card rounded-xl border border-border overflow-hidden">
-      <div className="px-5 py-4 border-b border-border flex items-center gap-2">
-        <Radio className="h-4 w-4 text-muted-foreground" />
-        <h2 className="text-sm font-semibold text-foreground">Plataformas de Ads</h2>
-      </div>
-
-      <div className="p-5 space-y-6">
+    <SectionCard icon={Radio} title="Plataformas de Ads">
+      <div className="space-y-6">
         {/* Info */}
-        <div className="bg-blue-50 border border-blue-100 rounded-lg p-3">
-          <p className="text-xs text-blue-700">
+        <div className="bg-blue-50 border border-blue-100 dark:bg-blue-500/10 dark:border-blue-500/30 rounded-2xl p-4">
+          <p className="text-xs text-blue-700 dark:text-blue-300">
             Conecta tus plataformas de ads para reportar conversiones automáticamente. Cuando un contacto que llegó por un anuncio complete un evento (compra, cita, etc.), se notificará a la plataforma correspondiente.
           </p>
         </div>
 
         {/* Google account selection */}
         {googleAccounts.length > 0 && (
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
+          <div className="bg-amber-50 border border-amber-200 dark:bg-amber-500/10 dark:border-amber-500/30 rounded-2xl p-4">
             <p className="text-sm font-medium text-foreground mb-1">Selecciona tu cuenta de Google Ads</p>
             <p className="text-xs text-muted-foreground mb-3">Se encontraron múltiples cuentas. Selecciona la que quieres usar para reportar conversiones.</p>
             <div className="space-y-2">
@@ -167,7 +163,7 @@ export function AdPlatformsCard() {
                 <button
                   key={id}
                   onClick={() => handleSelectGoogleAccount(id)}
-                  className="w-full flex items-center gap-3 p-3 rounded-lg border border-border bg-card hover:border-brand-500 hover:bg-brand-50/30 transition-all text-left"
+                  className="w-full flex items-center gap-3 p-3 rounded-2xl border border-border bg-card hover:border-brand-500 hover:bg-brand-50/30 dark:hover:bg-brand-700/20 transition-all text-left"
                 >
                   <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
                   <div>
@@ -182,7 +178,7 @@ export function AdPlatformsCard() {
 
         {/* Meta pixel selection */}
         {metaPixels.length > 0 && (
-          <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
+          <div className="bg-blue-50 border border-blue-200 dark:bg-blue-500/10 dark:border-blue-500/30 rounded-2xl p-4">
             <p className="text-sm font-medium text-foreground mb-1">Selecciona tu Pixel de Meta</p>
             <p className="text-xs text-muted-foreground mb-3">Se encontraron múltiples pixels. Selecciona el que quieres usar para reportar conversiones.</p>
             <div className="space-y-2">
@@ -190,7 +186,7 @@ export function AdPlatformsCard() {
                 <button
                   key={pixel.id}
                   onClick={() => handleSelectMetaPixel(pixel.id)}
-                  className="w-full flex items-center gap-3 p-3 rounded-lg border border-border bg-card hover:border-brand-500 hover:bg-brand-50/30 transition-all text-left"
+                  className="w-full flex items-center gap-3 p-3 rounded-2xl border border-border bg-card hover:border-brand-500 hover:bg-brand-50/30 dark:hover:bg-brand-700/20 transition-all text-left"
                 >
                   <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="#1877F2"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
                   <div>
@@ -207,8 +203,8 @@ export function AdPlatformsCard() {
         <div>
           <div className="flex items-center justify-between mb-3">
             <p className="text-xs font-medium text-foreground">Plataformas conectadas</p>
-            <button onClick={() => setShowAddPlatform(true)} className="flex items-center gap-1 text-xs text-brand-600 hover:text-brand-700 font-medium">
-              <Plus className="h-3 w-3" /> Conectar
+            <button onClick={() => setShowAddPlatform(true)} className={btnGhost}>
+              <Plus className="h-3.5 w-3.5" /> Conectar
             </button>
           </div>
 
@@ -220,8 +216,8 @@ export function AdPlatformsCard() {
             {platforms.map((p) => {
               const config = PLATFORMS.find((pl) => pl.value === p.platform);
               return (
-                <div key={p.id} className="flex items-center gap-3 p-3 rounded-lg border border-border bg-muted/50">
-                  <div className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center">
+                <div key={p.id} className="flex items-center gap-3 p-3 rounded-2xl border border-border bg-muted/50">
+                  <div className="h-9 w-9 rounded-xl bg-muted flex items-center justify-center">
                     {p.platform === "meta" && <svg className="h-4 w-4" viewBox="0 0 24 24" fill="#1877F2"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>}
                     {p.platform === "google" && <svg className="h-4 w-4" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>}
                     {p.platform === "tiktok" && <svg className="h-4 w-4" viewBox="0 0 24 24" fill="#000"><path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.88 2.89 2.89 0 01-2.88-2.88 2.89 2.89 0 012.88-2.88c.28 0 .56.04.82.11v-3.5a6.37 6.37 0 00-.82-.05A6.34 6.34 0 003.15 15.7a6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.34-6.34V9.4a8.16 8.16 0 004.76 1.52v-3.4a4.85 4.85 0 01-1-.83z"/></svg>}
@@ -235,7 +231,7 @@ export function AdPlatformsCard() {
                       {" — "}{p.totalSent} conversiones enviadas{p.lastSentAt ? ` — Última: ${new Date(p.lastSentAt).toLocaleDateString()}` : ""}
                     </p>
                   </div>
-                  <button onClick={() => handleDeletePlatform(p.id)} className="p-1.5 rounded-lg text-muted-foreground hover:text-red-500 hover:bg-red-50 transition-colors">
+                  <button onClick={() => handleDeletePlatform(p.id)} className="p-2 rounded-full text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors">
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
@@ -245,7 +241,7 @@ export function AdPlatformsCard() {
 
           {/* Add platform form */}
           {showAddPlatform && (
-            <div className="mt-3 p-4 rounded-xl border border-border bg-muted/50 space-y-4">
+            <div className="mt-3 p-4 rounded-2xl border border-border bg-muted/50 space-y-4">
               {/* Platform selector (buttons instead of native select) */}
               <div>
                 <p className="text-[11px] font-medium text-muted-foreground mb-2">Selecciona la plataforma</p>
@@ -256,7 +252,7 @@ export function AdPlatformsCard() {
                       <button
                         key={p.value}
                         onClick={() => { setSelectedPlatform(p.value); setCredentials({}); }}
-                        className={`p-2.5 rounded-lg border text-center transition-all ${isSelected ? "border-brand-500 bg-brand-50 ring-1 ring-brand-500/20" : "border-border hover:border-border hover:bg-card"}`}
+                        className={`p-2.5 rounded-2xl border text-center transition-all ${isSelected ? "border-brand-500 bg-brand-50 dark:bg-brand-700/30 ring-1 ring-brand-500/20" : "border-border hover:border-border hover:bg-card"}`}
                       >
                         <div className="flex justify-center mb-1.5">
                           {p.value === "meta" && <svg className="h-5 w-5" viewBox="0 0 24 24" fill={isSelected ? "#1877F2" : "#9CA3AF"}><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>}
@@ -273,7 +269,7 @@ export function AdPlatformsCard() {
 
               {/* Credential fields */}
               {selectedPlatform === "google" || selectedPlatform === "meta" ? (
-                <div className="bg-muted rounded-lg p-3">
+                <div className="bg-muted rounded-2xl p-4">
                   <p className="text-xs text-muted-foreground">
                     Al hacer click en "Conectar", serás redirigido a {selectedPlatform === "google" ? "Google" : "Facebook"} para autorizar el acceso. No necesitas ingresar credenciales manualmente.
                   </p>
@@ -288,7 +284,7 @@ export function AdPlatformsCard() {
                         placeholder={field.placeholder}
                         value={credentials[field.key] || ""}
                         onChange={(e) => setCredentials({ ...credentials, [field.key]: e.target.value })}
-                        className="w-full px-3 py-2 text-sm border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500"
+                        className={inputBase}
                       />
                       {field.help && <p className="text-[10px] text-muted-foreground mt-0.5">{field.help}</p>}
                     </div>
@@ -297,8 +293,8 @@ export function AdPlatformsCard() {
               )}
 
               <div className="flex justify-end gap-2 pt-1">
-                <button onClick={() => { setShowAddPlatform(false); setCredentials({}); }} className="px-3 py-1.5 text-xs text-muted-foreground hover:bg-muted rounded-lg">Cancelar</button>
-                <button onClick={handleAddPlatform} className="px-4 py-1.5 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg">Conectar</button>
+                <button onClick={() => { setShowAddPlatform(false); setCredentials({}); }} className={btnSecondary}>Cancelar</button>
+                <button onClick={handleAddPlatform} className={btnPrimary}>Conectar</button>
               </div>
             </div>
           )}
@@ -321,7 +317,7 @@ export function AdPlatformsCard() {
                   })
                   .filter(Boolean);
                 return (
-                  <div key={evt.type} className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-muted">
+                  <div key={evt.type} className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-muted">
                     <Icon className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-medium text-foreground">{evt.label}{evt.value ? " (con valor)" : ""}</p>
@@ -335,6 +331,6 @@ export function AdPlatformsCard() {
           </div>
         )}
       </div>
-    </div>
+    </SectionCard>
   );
 }

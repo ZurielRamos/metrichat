@@ -1,11 +1,11 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Copy, Loader2, Plus, Search, Trash2, Workflow, X } from "lucide-react";
+import { Copy, Loader2, Plus, Trash2, Workflow, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
-import { cn } from "@/lib/utils";
+import { Pill, SearchInput, ListEmpty, btnPrimary, btnSecondary, inputBase } from "@/components/ui/module-ui";
 import { ConfirmModal } from "@/components/ConfirmModal";
-import { automationsApi, statusColors, statusLabels, type AutomationSummary } from "@/services/automatizaciones";
+import { automationsApi, statusLabels, type AutomationSummary } from "@/services/automatizaciones";
 import { NODE_BY_TYPE } from "./nodeCatalog";
 
 export function Automatizaciones() {
@@ -63,70 +63,53 @@ export function Automatizaciones() {
 
   return (
     <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-      <div className="flex items-center gap-3 border-b border-border px-4 py-3">
-        <div className="relative max-w-xs flex-1">
-          <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-          <input
-            type="text"
-            aria-label="Buscar automatización"
-            placeholder="Buscar automatización…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-lg border border-border bg-background py-1.5 pl-8 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
-          />
+      <div className="flex items-center gap-3 border-b border-border px-5 py-4">
+        <div className="max-w-xs flex-1">
+          <SearchInput value={search} onChange={setSearch} placeholder="Buscar automatización…" />
         </div>
-        <button
-          type="button"
-          onClick={() => setShowCreate(true)}
-          className="ml-auto flex items-center gap-1.5 rounded-lg bg-brand-700 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-brand-600"
-        >
-          <Plus className="h-3.5 w-3.5" /> Nueva automatización
+        <button type="button" onClick={() => setShowCreate(true)} className={`${btnPrimary} ml-auto`}>
+          <Plus className="h-4 w-4" /> Nueva automatización
         </button>
       </div>
-
-      <div className="flex-1 overflow-y-auto p-4">
+      <div className="flex-1 overflow-y-auto p-5">
         {loading ? (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {[...Array(6)].map((_, i) => (
-              <div key={i} className="h-28 animate-pulse rounded-xl bg-muted" />
+              <div key={i} className="h-28 animate-pulse rounded-3xl bg-muted" />
             ))}
           </div>
         ) : filtered.length === 0 ? (
-          <div className="mx-auto mt-16 max-w-sm text-center">
-            <Workflow className="mx-auto mb-3 h-10 w-10 text-muted-foreground/40" />
-            <p className="text-sm font-medium text-foreground">{list.length ? "Sin resultados" : "Aún no tienes automatizaciones"}</p>
-            {!list.length && (
-              <p className="mt-1 text-xs text-muted-foreground">
-                Crea tu primer flujo: elige un disparador, agrega acciones e intégralo con Slack, correo, APIs y más.
-              </p>
-            )}
-          </div>
+          <ListEmpty
+            icon={Workflow}
+            title={list.length ? "Sin resultados" : "Aún no tienes automatizaciones"}
+            hint={list.length ? undefined : "Crea tu primer flujo: elige un disparador, agrega acciones e intégralo con Slack, correo, APIs y más."}
+          />
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {filtered.map((a) => {
               const trig = a.triggerType ? NODE_BY_TYPE[a.triggerType] : null;
               const TrigIcon = trig?.icon ?? Workflow;
               return (
-                <li key={a.id} className="group relative rounded-xl border border-border bg-background transition-shadow hover:shadow-md">
-                  <button type="button" onClick={() => open(a.id)} className="block w-full rounded-xl p-4 text-left">
+                <li key={a.id} className="group relative rounded-3xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md">
+                  <button type="button" onClick={() => open(a.id)} className="block w-full rounded-3xl p-5 text-left">
                     <div className="flex items-start justify-between gap-2">
-                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500 text-white">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400">
                         <TrigIcon className="h-4 w-4" />
                       </span>
-                      <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium", statusColors[a.status])}>{statusLabels[a.status]}</span>
+                      <Pill tone={a.status === "active" ? "success" : a.status === "inactive" ? "warning" : "neutral"}>{statusLabels[a.status]}</Pill>
                     </div>
-                    <p className="mt-3 truncate text-sm font-semibold text-foreground">{a.name}</p>
+                    <p className="mt-3 truncate text-sm font-bold text-foreground">{a.name}</p>
                     <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{a.description || trig?.label || "Sin disparador"}</p>
-                    <p className="mt-3 text-[10px] text-muted-foreground">
+                    <p className="mt-3 text-xs text-muted-foreground">
                       {a.nodeCount} nodos · {a.runCount} ejecuciones
                       {a.lastRunAt ? ` · última ${new Date(a.lastRunAt).toLocaleDateString()}` : ""}
                     </p>
                   </button>
                   <div className="absolute bottom-2 right-2 flex gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
-                    <button type="button" aria-label="Duplicar" title="Duplicar" onClick={() => handleDuplicate(a)} className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+                    <button type="button" aria-label="Duplicar" title="Duplicar" onClick={() => handleDuplicate(a)} className="rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
                       <Copy className="h-3.5 w-3.5" />
                     </button>
-                    <button type="button" aria-label="Eliminar" title="Eliminar" onClick={() => setToDelete(a)} className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-rose-500">
+                    <button type="button" aria-label="Eliminar" title="Eliminar" onClick={() => setToDelete(a)} className="rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-rose-500">
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
@@ -178,8 +161,7 @@ function CreateModal({ open, onClose, onCreate }: { open: boolean; onClose: () =
     }
   };
 
-  const inputClass =
-    "w-full px-3 py-2 rounded-lg border border-border bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand-300 focus:ring-1 focus:ring-brand-200";
+  const inputClass = inputBase;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="create-auto-title">
@@ -193,21 +175,21 @@ function CreateModal({ open, onClose, onCreate }: { open: boolean; onClose: () =
         </div>
         <div className="space-y-3 px-5 py-4">
           <div>
-            <label htmlFor="auto-name" className="mb-1 block text-xs font-medium text-foreground">Nombre</label>
+            <label htmlFor="auto-name" className="mb-1.5 block text-xs font-medium text-muted-foreground">Nombre</label>
             <input id="auto-name" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Alertar a ventas por nuevo lead" maxLength={255} className={inputClass} />
           </div>
           <div>
-            <label htmlFor="auto-desc" className="mb-1 block text-xs font-medium text-foreground">
+            <label htmlFor="auto-desc" className="mb-1.5 block text-xs font-medium text-muted-foreground">
               Descripción <span className="font-normal text-muted-foreground">(opcional)</span>
             </label>
             <input id="auto-desc" value={description} onChange={(e) => setDescription(e.target.value)} className={inputClass} />
           </div>
         </div>
         <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3">
-          <button type="button" onClick={onClose} disabled={saving} className="rounded-full border border-border px-4 py-2 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted disabled:opacity-50">
+          <button type="button" onClick={onClose} disabled={saving} className={btnSecondary}>
             Cancelar
           </button>
-          <button type="submit" disabled={!name.trim() || saving} className="flex items-center gap-1.5 rounded-full px-5 py-2 text-sm transition-colors disabled:opacity-50 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-lg shadow-accent-500/30">
+          <button type="submit" disabled={!name.trim() || saving} className={btnPrimary}>
             {saving && <Loader2 className="h-3 w-3 animate-spin" />} Crear
           </button>
         </div>

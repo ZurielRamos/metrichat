@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, RotateCcw, Loader2, Search, Trash2 } from "lucide-react";
+import { ArrowLeft, RotateCcw, Loader2, Trash2 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
 import { api } from "@/services/api";
 import type { ClientRecord } from "@/services/api";
-import { HEADER_BG } from "@/lib/backgrounds";
+import { btnPrimary, btnSecondary, Pill, SearchInput } from "@/components/ui/module-ui";
 import { formatContactPhone } from "@/lib/phone";
 
 export function DeletedContacts() {
@@ -46,46 +46,34 @@ export function DeletedContacts() {
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      {/* Hero */}
-      <div className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl" style={{ backgroundImage: HEADER_BG, backgroundSize: "cover", backgroundPosition: "center" }}>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <button onClick={() => navigate(`/${slug}/clients`)} className="h-8 w-8 rounded-lg flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 transition-colors">
-              <ArrowLeft className="h-5 w-5" />
-            </button>
-            <div>
-              <h1 className="text-xl font-bold text-white">Contactos eliminados</h1>
-              <p className="text-brand-300 mt-0.5 text-sm">{total.toLocaleString()} contactos archivados · Puedes restaurarlos para que vuelvan a ser visibles</p>
-            </div>
+      <div className="shrink-0 px-1 pt-4 pb-2">
+        <button
+          onClick={() => navigate(`/${slug}/clients`)}
+          className="mb-2 inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground transition hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" /> Contactos
+        </button>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-extrabold tracking-tight text-foreground">Contactos eliminados</h1>
+            <p className="mt-1 text-sm text-muted-foreground">{total.toLocaleString()} contactos archivados · Puedes restaurarlos para que vuelvan a ser visibles</p>
           </div>
           {selectedIds.size > 0 && (
-            <button
-              onClick={() => handleRestore([...selectedIds])}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white/15 hover:bg-white/25 text-white text-sm font-medium transition-colors"
-            >
+            <button onClick={() => handleRestore([...selectedIds])} className={btnPrimary}>
               <RotateCcw className="h-4 w-4" />
               Restaurar ({selectedIds.size})
             </button>
           )}
         </div>
       </div>
-
       {/* Content */}
-      <div className="flex-1 min-h-0 flex flex-col overflow-hidden pt-4 px-0">
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden pt-2 px-0">
         {/* Search bar */}
-        <div className="px-4 pb-3 shrink-0">
-          <div className="relative max-w-xs">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar en eliminados..."
-              className="w-full pl-9 pr-3 py-2 border border-border bg-background text-foreground placeholder:text-muted-foreground rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-            />
+        <div className="px-1 pb-3 shrink-0">
+          <div className="max-w-xs">
+            <SearchInput value={search} onChange={setSearch} placeholder="Buscar en eliminados..." />
           </div>
         </div>
-
         {loading ? (
           <div className="flex-1 flex items-center justify-center">
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -93,20 +81,22 @@ export function DeletedContacts() {
         ) : total === 0 ? (
           <div className="flex-1 flex items-center justify-center">
             <div className="text-center">
-              <Trash2 className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
-              <p className="text-muted-foreground">{search ? "Sin resultados" : "No hay contactos eliminados"}</p>
-              <button onClick={() => navigate(`/${slug}/clients`)} className="text-sm text-brand-600 hover:text-brand-700 font-medium mt-2">
+              <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400">
+                <Trash2 className="h-6 w-6" />
+              </span>
+              <p className="text-sm font-bold text-foreground">{search ? "Sin resultados" : "No hay contactos eliminados"}</p>
+              <button onClick={() => navigate(`/${slug}/clients`)} className={`${btnSecondary} mt-3`}>
                 Volver a contactos
               </button>
             </div>
           </div>
         ) : (
-          <div className="flex-1 min-h-0 flex flex-col bg-card rounded-xl border border-border overflow-hidden">
+          <div className="flex-1 min-h-0 flex flex-col bg-card rounded-3xl border border-border shadow-sm overflow-hidden">
             <div className="flex-1 min-h-0 overflow-auto">
               <table className="w-full text-sm">
                 <thead className="sticky top-0 z-10">
-                  <tr className="bg-muted text-muted-foreground border-b border-border">
-                    <th className="px-3 py-3 w-10">
+                  <tr className="bg-card border-b border-border text-left text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                    <th className="px-5 py-3 w-10">
                       <input
                         type="checkbox"
                         checked={selectedIds.size === clients.length && clients.length > 0}
@@ -114,12 +104,12 @@ export function DeletedContacts() {
                         className="h-3.5 w-3.5 rounded border-gray-300 text-brand-600 focus:ring-brand-500"
                       />
                     </th>
-                    <th className="px-4 py-3 text-left font-semibold text-foreground">Nombre</th>
-                    <th className="px-4 py-3 text-left font-semibold text-foreground">Email</th>
-                    <th className="px-4 py-3 text-left font-semibold text-foreground">Teléfono</th>
-                    <th className="px-4 py-3 text-left font-semibold text-foreground">Estado</th>
-                    <th className="px-4 py-3 text-left font-semibold text-foreground">Eliminado</th>
-                    <th className="px-4 py-3 w-16"></th>
+                    <th className="px-5 py-3 text-left font-bold">Nombre</th>
+                    <th className="px-5 py-3 text-left font-bold">Email</th>
+                    <th className="px-5 py-3 text-left font-bold">Teléfono</th>
+                    <th className="px-5 py-3 text-left font-bold">Estado</th>
+                    <th className="px-5 py-3 text-left font-bold">Eliminado</th>
+                    <th className="px-5 py-3 w-16"></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -127,7 +117,7 @@ export function DeletedContacts() {
                     const name = [client.firstName, client.lastName].filter(Boolean).join(" ") || "Sin nombre";
                     return (
                       <tr key={client.id} className="border-b border-border hover:bg-muted">
-                        <td className="px-3 py-2.5">
+                        <td className="px-5 py-3">
                           <input
                             type="checkbox"
                             checked={selectedIds.has(client.id)}
@@ -135,19 +125,19 @@ export function DeletedContacts() {
                             className="h-3.5 w-3.5 rounded border-gray-300 text-brand-600 focus:ring-brand-500"
                           />
                         </td>
-                        <td className="px-4 py-2.5 text-foreground">{name}</td>
-                        <td className="px-4 py-2.5 text-muted-foreground">{client.email || "—"}</td>
-                        <td className="px-4 py-2.5 text-muted-foreground">{formatContactPhone(client) || "—"}</td>
-                        <td className="px-4 py-2.5">
-                          <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground capitalize">{client.status || "—"}</span>
+                        <td className="px-5 py-3 text-foreground">{name}</td>
+                        <td className="px-5 py-3 text-muted-foreground">{client.email || "—"}</td>
+                        <td className="px-5 py-3 text-muted-foreground">{formatContactPhone(client) || "—"}</td>
+                        <td className="px-5 py-3">
+                          <Pill className="capitalize">{client.status || "—"}</Pill>
                         </td>
-                        <td className="px-4 py-2.5 text-xs text-muted-foreground">
+                        <td className="px-5 py-3 text-xs text-muted-foreground">
                           {client.deletedAt ? new Date(client.deletedAt).toLocaleString("es-CO") : "—"}
                         </td>
-                        <td className="px-4 py-2.5">
+                        <td className="px-5 py-3">
                           <button
                             onClick={() => handleRestore([client.id])}
-                            className="h-7 w-7 rounded flex items-center justify-center text-muted-foreground hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-400 transition-colors"
+                            className="h-8 w-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-400 transition-colors"
                             title="Restaurar"
                           >
                             <RotateCcw className="h-3.5 w-3.5" />
@@ -162,11 +152,11 @@ export function DeletedContacts() {
 
             {/* Pagination */}
             {totalPages > 1 && (
-              <div className="shrink-0 flex items-center justify-between px-4 py-3 border-t border-border">
+              <div className="shrink-0 flex items-center justify-between px-5 py-3 border-t border-border">
                 <p className="text-sm text-muted-foreground">{total.toLocaleString()} eliminados · Página {page} de {totalPages}</p>
                 <div className="flex gap-2">
-                  <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1} className="px-3 py-1.5 text-sm border border-border rounded-lg hover:bg-muted disabled:opacity-50">Anterior</button>
-                  <button onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page === totalPages} className="px-3 py-1.5 text-sm border border-border rounded-lg hover:bg-muted disabled:opacity-50">Siguiente</button>
+                  <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1} className={btnSecondary}>Anterior</button>
+                  <button onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page === totalPages} className={btnSecondary}>Siguiente</button>
                 </div>
               </div>
             )}

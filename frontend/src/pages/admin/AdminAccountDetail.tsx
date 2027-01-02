@@ -1,8 +1,8 @@
 import { NumberField } from "@/components/ui/number-field";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { HEADER_BG } from "@/lib/backgrounds";
-import { ArrowLeft, Users, Coins, Calendar, Activity, Loader2, MoreVertical, Settings2, Wrench, X, Save, Phone, Mail, Bot, ArrowUpCircle, ArrowDownCircle, Smartphone } from "lucide-react";
+import { btnPrimary, btnSecondary, KeyValueList, Pill, SectionCard, StatTile } from "@/components/ui/module-ui";
+import { ArrowLeft, Users, Coins, Calendar, Activity, Loader2, Settings2, Wrench, X, Save, Phone, Mail, Bot, ArrowUpCircle, ArrowDownCircle, Smartphone } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { api } from "@/services/api";
 import { ModelSelector } from "@/components/ModelSelector";
@@ -16,14 +16,14 @@ const WhatsAppIcon = ({ className }: { className?: string }) => (
 );
 
 const ACTIONS = [
-  { action: "sms", label: "Envío SMS", icon: Smartphone, color: "text-blue-600", bg: "bg-blue-50" },
-  { action: "whatsapp_utility", label: "WhatsApp - Utilidad", icon: WhatsAppIcon, color: "text-green-600", bg: "bg-green-50" },
-  { action: "whatsapp_marketing", label: "WhatsApp - Marketing", icon: WhatsAppIcon, color: "text-green-600", bg: "bg-green-50" },
-  { action: "whatsapp_authentication", label: "WhatsApp - Autenticación", icon: WhatsAppIcon, color: "text-green-600", bg: "bg-green-50" },
-  { action: "call", label: "Llamada", icon: Phone, color: "text-purple-600", bg: "bg-purple-50" },
-  { action: "email", label: "Email", icon: Mail, color: "text-orange-600", bg: "bg-orange-50" },
-  { action: "ai_input_tokens", label: "1M Tokens Entrada", icon: Bot, color: "text-emerald-600", bg: "bg-emerald-50" },
-  { action: "ai_output_tokens", label: "1M Tokens Salida", icon: Bot, color: "text-emerald-600", bg: "bg-emerald-50" },
+  { action: "sms", label: "Envío SMS", icon: Smartphone, color: "text-blue-600 dark:text-blue-400", bg: "bg-blue-50 dark:bg-blue-500/15" },
+  { action: "whatsapp_utility", label: "WhatsApp - Utilidad", icon: WhatsAppIcon, color: "text-green-600 dark:text-green-400", bg: "bg-green-50 dark:bg-green-500/15" },
+  { action: "whatsapp_marketing", label: "WhatsApp - Marketing", icon: WhatsAppIcon, color: "text-green-600 dark:text-green-400", bg: "bg-green-50 dark:bg-green-500/15" },
+  { action: "whatsapp_authentication", label: "WhatsApp - Autenticación", icon: WhatsAppIcon, color: "text-green-600 dark:text-green-400", bg: "bg-green-50 dark:bg-green-500/15" },
+  { action: "call", label: "Llamada", icon: Phone, color: "text-purple-600 dark:text-purple-400", bg: "bg-purple-50 dark:bg-purple-500/15" },
+  { action: "email", label: "Email", icon: Mail, color: "text-orange-600 dark:text-orange-400", bg: "bg-orange-50 dark:bg-orange-500/15" },
+  { action: "ai_input_tokens", label: "1M Tokens Entrada", icon: Bot, color: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-50 dark:bg-emerald-500/15" },
+  { action: "ai_output_tokens", label: "1M Tokens Salida", icon: Bot, color: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-50 dark:bg-emerald-500/15" },
 ];
 
 interface TenantDetail {
@@ -65,12 +65,12 @@ const TYPE_LABELS: Record<string, string> = {
 };
 
 const TYPE_COLORS: Record<string, { text: string; bg: string; icon: any }> = {
-  grant: { text: "text-green-700", bg: "bg-green-50", icon: ArrowDownCircle },
-  purchase: { text: "text-blue-700", bg: "bg-blue-50", icon: ArrowDownCircle },
-  consume: { text: "text-red-700", bg: "bg-red-50", icon: ArrowUpCircle },
-  refund: { text: "text-emerald-700", bg: "bg-emerald-50", icon: ArrowDownCircle },
+  grant: { text: "text-green-700 dark:text-green-300", bg: "bg-green-50 dark:bg-green-500/15", icon: ArrowDownCircle },
+  purchase: { text: "text-blue-700 dark:text-blue-300", bg: "bg-blue-50 dark:bg-blue-500/15", icon: ArrowDownCircle },
+  consume: { text: "text-red-700 dark:text-red-300", bg: "bg-red-50 dark:bg-red-500/15", icon: ArrowUpCircle },
+  refund: { text: "text-emerald-700 dark:text-emerald-300", bg: "bg-emerald-50 dark:bg-emerald-500/15", icon: ArrowDownCircle },
   expire: { text: "text-foreground", bg: "bg-muted", icon: ArrowUpCircle },
-  adjustment: { text: "text-purple-700", bg: "bg-purple-50", icon: Activity },
+  adjustment: { text: "text-purple-700 dark:text-purple-300", bg: "bg-purple-50 dark:bg-purple-500/15", icon: Activity },
 };
 
 export function AdminAccountDetail() {
@@ -83,8 +83,6 @@ export function AdminAccountDetail() {
   const [loading, setLoading] = useState(true);
 
   // More dropdown
-  const [showMore, setShowMore] = useState(false);
-  const moreRef = useRef<HTMLDivElement>(null);
 
   // Cost config modal
   const [showCostModal, setShowCostModal] = useState(false);
@@ -183,18 +181,8 @@ export function AdminAccountDetail() {
       .catch(() => {});
     fetchTransactions(0, true);
   }, [tenantId, fetchTransactions]);
-  // Close more dropdown on click outside
-  useEffect(() => {
-    if (!showMore) return;
-    function handleClick(e: MouseEvent) {
-      if (moreRef.current && !moreRef.current.contains(e.target as Node)) setShowMore(false);
-    }
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, [showMore]);
 
   const openConfigModal = () => {
-    setShowMore(false);
     if (tenant) {
       setConfigForm({
         name: tenant.name,
@@ -232,7 +220,6 @@ export function AdminAccountDetail() {
   };
 
   const openCostModal = async () => {
-    setShowMore(false);
     try {
       const [globalRes, tenantRes, modelRes] = await Promise.all([
         api.get<{ action: string; cost: number }[]>("/billing/config/costs"),
@@ -346,120 +333,68 @@ export function AdminAccountDetail() {
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      {/* Header */}
-      <div
-        className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl"
-        style={{ backgroundImage: HEADER_BG, backgroundSize: "cover", backgroundPosition: "center" }}
-      >
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => navigate("/admin/accounts")}
-            className="h-9 w-9 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"
-          >
-            <ArrowLeft className="h-4 w-4 text-white" />
-          </button>
-          {tenant.iconPath ? (
-            <div className="h-14 w-14 rounded-xl bg-white/10 flex items-center justify-center p-1">
-              <img src={getFileUrl(tenant.iconPath)!} alt="" className="h-full w-full rounded-lg object-cover" />
-            </div>
-          ) : (
-            <div className="h-14 w-14 rounded-xl bg-white/10 flex items-center justify-center text-white text-xl font-bold">
-              {tenant.name.charAt(0).toUpperCase()}
-            </div>
-          )}
-          <div className="flex-1">
-            <h1 className="text-2xl font-bold text-white">{tenant.name}</h1>
-            <p className="text-brand-300 text-sm">/{tenant.slug}</p>
-          </div>
-          <span
-            className={`text-xs px-2.5 py-1 rounded-full font-medium ${
-              tenant.isActive ? "bg-green-500/20 text-green-300" : "bg-red-500/20 text-red-300"
-            }`}
-          >
-            {tenant.isActive ? "Activa" : "Inactiva"}
-          </span>
-          {tenant.isDev && (
-            <span className="text-xs px-2.5 py-1 rounded-full font-medium bg-yellow-500/20 text-yellow-300">
-              Desarrollo
-            </span>
-          )}
-
-          {/* More button */}
-          <div className="relative" ref={moreRef}>
-            <button
-              onClick={() => setShowMore(!showMore)}
-              className="h-9 w-9 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"
-            >
-              <MoreVertical className="h-4 w-4 text-white" />
-            </button>
-            {showMore && (
-              <div className="absolute right-0 top-11 w-52 bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100">
-                <button
-                  onClick={openConfigModal}
-                  className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors rounded-xl"
-                >
-                  <Wrench className="h-4 w-4 text-muted-foreground" />
-                  Configurar cuenta
-                </button>
-                <button
-                  onClick={openCostModal}
-                  className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors rounded-xl"
-                >
-                  <Settings2 className="h-4 w-4 text-muted-foreground" />
-                  Configurar consumos
-                </button>
-              </div>
+      <div className="shrink-0 px-1 pt-4 pb-2">
+        <button
+          type="button"
+          onClick={() => navigate("/admin/accounts")}
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground transition hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" /> Cuentas
+        </button>
+        <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-4">
+            {tenant.iconPath ? (
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-brand-800 p-1.5">
+                <img src={getFileUrl(tenant.iconPath)!} alt="" className="h-full w-full rounded-xl object-cover" />
+              </span>
+            ) : (
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-xl font-bold text-brand-700 dark:bg-brand-700/40 dark:text-brand-100">
+                {tenant.name.charAt(0).toUpperCase()}
+              </span>
             )}
+            <div className="min-w-0">
+              <h1 className="truncate text-3xl font-extrabold tracking-tight text-foreground">{tenant.name}</h1>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <p className="text-sm text-muted-foreground">/{tenant.slug}</p>
+                <Pill tone={tenant.isActive ? "success" : "danger"}>{tenant.isActive ? "Activa" : "Inactiva"}</Pill>
+                {tenant.isDev && <Pill tone="warning">Desarrollo</Pill>}
+              </div>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={openConfigModal} className={btnSecondary}>
+              <Wrench className="h-4 w-4" />
+              Configurar cuenta
+            </button>
+            <button type="button" onClick={openCostModal} className={btnSecondary}>
+              <Settings2 className="h-4 w-4" />
+              Configurar consumos
+            </button>
           </div>
         </div>
       </div>
 
-      {/* Content */}
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, delay: 0.1, ease: "easeOut" }}
-        className="py-6 px-8 flex-1 min-h-0 overflow-auto"
+        className="min-h-0 flex-1 overflow-auto py-4"
       >
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
-          <div className="bg-card rounded-xl border border-border p-5">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="h-9 w-9 rounded-lg bg-amber-50 flex items-center justify-center">
-                <Coins className="h-4 w-4 text-amber-600" />
-              </div>
-              <p className="text-sm font-medium text-muted-foreground">Créditos disponibles</p>
-            </div>
-            <p className="text-2xl font-bold text-foreground">
-              {balance ? balance.available.toLocaleString("es-CO", { maximumFractionDigits: 2 }) : "—"}
-            </p>
-            {balance && balance.reserved > 0 && (
-              <p className="text-xs text-muted-foreground mt-1">{balance.reserved.toLocaleString()} reservados</p>
-            )}
-          </div>
-
-          <div className="bg-card rounded-xl border border-border p-5">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="h-9 w-9 rounded-lg bg-blue-50 flex items-center justify-center">
-                <Users className="h-4 w-4 text-blue-600" />
-              </div>
-              <p className="text-sm font-medium text-muted-foreground">Miembros</p>
-            </div>
-            <p className="text-2xl font-bold text-foreground">{members.length}</p>
-            <p className="text-xs text-muted-foreground mt-1">Máx. {tenant.maxAgents} agentes</p>
-          </div>
-
-          <div className="bg-card rounded-xl border border-border p-5">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="h-9 w-9 rounded-lg bg-purple-50 flex items-center justify-center">
-                <Activity className="h-4 w-4 text-purple-600" />
-              </div>
-              <p className="text-sm font-medium text-muted-foreground">Plan</p>
-            </div>
-            <p className="text-2xl font-bold text-foreground capitalize">{plan ? plan.type : "Sin plan"}</p>
-            {plan && plan.type === "monthly" && (
-              <p className="text-xs text-muted-foreground mt-1">{plan.monthlyCredits.toLocaleString()} créditos/mes</p>
-            )}
-          </div>
+      <div className="space-y-5">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <StatTile
+            icon={Coins}
+            label="Créditos disponibles"
+            value={balance ? balance.available.toLocaleString("es-CO", { maximumFractionDigits: 2 }) : "—"}
+            hint={balance && balance.reserved > 0 ? `${balance.reserved.toLocaleString()} reservados` : undefined}
+          />
+          <StatTile icon={Users} label="Miembros" value={members.length} hint={`Máx. ${tenant.maxAgents} agentes`} />
+          <StatTile
+            icon={Activity}
+            label="Plan"
+            value={<span className="capitalize">{plan ? plan.type : "Sin plan"}</span>}
+            hint={plan && plan.type === "monthly" ? `${plan.monthlyCredits.toLocaleString()} créditos/mes` : undefined}
+          />
         </div>
 
         {/* Prueba gratis */}
@@ -476,69 +411,60 @@ export function AdminAccountDetail() {
             }}
           />
         )}
-        {/* Members */}
-        <div className="bg-card rounded-xl border border-border p-5 mb-6">
-          <h3 className="text-sm font-semibold text-foreground mb-4 flex items-center gap-2">
-            <Users className="h-4 w-4 text-muted-foreground" />
-            Miembros de la cuenta
-          </h3>
+        <SectionCard title="Miembros de la cuenta" icon={Users}>
           {members.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-4">Sin miembros asignados</p>
+            <p className="py-4 text-center text-sm text-muted-foreground">Sin miembros asignados</p>
           ) : (
             <div className="space-y-2">
               {members.map((m) => (
-                <div key={m.id} className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 border border-border">
-                  <div className="h-8 w-8 rounded-full bg-brand-100 flex items-center justify-center text-xs font-bold text-brand-700">
+                <div key={m.id} className="flex items-center gap-3 rounded-2xl border border-border bg-muted/40 p-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-bold text-brand-700 dark:bg-brand-700/40 dark:text-brand-100">
                     {m.user.name?.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "U"}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">{m.user.name}</p>
-                    <p className="text-xs text-muted-foreground truncate">{m.user.email}</p>
-                  </div>
-                  <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                    m.role === "owner" ? "bg-amber-100 text-amber-700" : m.role === "admin" ? "bg-purple-100 text-purple-700" : "bg-muted text-muted-foreground"
-                  }`}>
-                    {m.role === "owner" ? "Propietario" : m.role === "admin" ? "Administrador" : "Agente"}
                   </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-foreground">{m.user.name}</p>
+                    <p className="truncate text-xs text-muted-foreground">{m.user.email}</p>
+                  </div>
+                  <Pill tone={m.role === "owner" ? "warning" : m.role === "admin" ? "brand" : "neutral"}>
+                    {m.role === "owner" ? "Propietario" : m.role === "admin" ? "Administrador" : "Agente"}
+                  </Pill>
                 </div>
               ))}
             </div>
           )}
-        </div>
+        </SectionCard>
 
-        {/* Transactions */}
-        <div className="bg-card rounded-xl border border-border p-5 mb-6 w-1/2">
-          <h3 className="text-sm font-semibold text-foreground mb-4 flex items-center gap-2">
-            <Coins className="h-4 w-4 text-muted-foreground" />
-            Historial de consumos
-            {txTotal > 0 && <span className="text-xs text-muted-foreground font-normal ml-1">({txTotal})</span>}
-          </h3>
-          <div
-            ref={txContainerRef}
-            onScroll={handleTxScroll}
-            className="max-h-64 overflow-y-auto space-y-1"
-          >
+        <SectionCard
+          title={
+            <>
+              Historial de consumos
+              {txTotal > 0 && <span className="ml-1.5 text-xs font-normal text-muted-foreground">({txTotal})</span>}
+            </>
+          }
+          icon={Coins}
+        >
+          <div ref={txContainerRef} onScroll={handleTxScroll} className="max-h-64 space-y-1 overflow-y-auto">
             {transactions.length === 0 && !txLoading ? (
-              <p className="text-sm text-muted-foreground text-center py-4">Sin movimientos registrados</p>
+              <p className="py-4 text-center text-sm text-muted-foreground">Sin movimientos registrados</p>
             ) : (
               transactions.map((tx) => {
                 const typeInfo = TYPE_COLORS[tx.type] || TYPE_COLORS.adjustment;
                 const TypeIcon = typeInfo.icon;
                 return (
-                  <div key={tx.id} className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-muted/50 transition-colors">
-                    <div className={`h-7 w-7 rounded-lg ${typeInfo.bg} flex items-center justify-center shrink-0`}>
+                  <div key={tx.id} className="flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors hover:bg-muted/50">
+                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${typeInfo.bg}`}>
                       <TypeIcon className={`h-3.5 w-3.5 ${typeInfo.text}`} />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-medium text-foreground truncate">
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-semibold text-foreground">
                         {tx.description || tx.source || TYPE_LABELS[tx.type]}
                       </p>
                       <p className="text-[10px] text-muted-foreground">
                         {new Date(tx.createdAt).toLocaleDateString("es-CO", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
                       </p>
                     </div>
-                    <div className="text-right shrink-0">
-                      <p className={`text-xs font-bold ${tx.amount >= 0 ? "text-green-600" : "text-red-600"}`}>
+                    <div className="shrink-0 text-right">
+                      <p className={`text-xs font-bold ${tx.amount >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}>
                         {tx.amount >= 0 ? "+" : ""}{tx.amount.toLocaleString("es-CO", { maximumFractionDigits: 2 })}
                       </p>
                       <p className="text-[10px] text-muted-foreground">{tx.balanceAfter.toLocaleString("es-CO", { maximumFractionDigits: 2 })}</p>
@@ -553,74 +479,57 @@ export function AdminAccountDetail() {
               </div>
             )}
           </div>
-        </div>
+        </SectionCard>
 
-        {/* Info */}
-        <div className="bg-card rounded-xl border border-border p-5">
-          <h3 className="text-sm font-semibold text-foreground mb-4 flex items-center gap-2">
-            <Calendar className="h-4 w-4 text-muted-foreground" />
-            Información
-          </h3>
-          <div className="grid grid-cols-2 gap-4 text-sm">
-            <div>
-              <p className="text-muted-foreground text-xs">ID</p>
-              <p className="text-foreground font-mono text-xs mt-0.5">{tenant.id}</p>
-            </div>
-            <div>
-              <p className="text-muted-foreground text-xs">Slug</p>
-              <p className="text-foreground mt-0.5">/{tenant.slug}</p>
-            </div>
-            <div>
-              <p className="text-muted-foreground text-xs">Creada</p>
-              <p className="text-foreground mt-0.5">{formatDate(tenant.createdAt)}</p>
-            </div>
-            <div>
-              <p className="text-muted-foreground text-xs">Última actualización</p>
-              <p className="text-foreground mt-0.5">{formatDate(tenant.updatedAt)}</p>
-            </div>
-          </div>
-        </div>
+        <SectionCard title="Información" icon={Calendar}>
+          <KeyValueList
+            items={[
+              { label: "ID", value: tenant.id, mono: true },
+              { label: "Slug", value: `/${tenant.slug}` },
+              { label: "Creada", value: formatDate(tenant.createdAt) },
+              { label: "Última actualización", value: formatDate(tenant.updatedAt) },
+            ]}
+          />
+        </SectionCard>
 
-        {/* Audit Log */}
-        <div className="bg-card rounded-xl border border-border p-5">
-          <h3 className="text-sm font-semibold text-foreground mb-4 flex items-center gap-2">
-            <Activity className="h-4 w-4 text-muted-foreground" />
-            Registro de actividad
-            {auditTotal > 0 && (
-              <span className="text-xs text-muted-foreground font-normal">({auditTotal})</span>
-            )}
-          </h3>
+        <SectionCard
+          title={
+            <>
+              Registro de actividad
+              {auditTotal > 0 && <span className="ml-1.5 text-xs font-normal text-muted-foreground">({auditTotal})</span>}
+            </>
+          }
+          icon={Activity}
+        >
           {auditLoading ? (
             <div className="flex justify-center py-6">
               <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
             </div>
           ) : auditLogs.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-4">Sin actividad registrada</p>
+            <p className="py-4 text-center text-sm text-muted-foreground">Sin actividad registrada</p>
           ) : (
-            <div className="space-y-2 max-h-64 overflow-y-auto">
+            <div className="max-h-64 space-y-2 overflow-y-auto">
               {auditLogs.map((log) => (
-                <div key={log.id} className="flex items-start gap-3 py-2 border-b border-border last:border-0">
-                  <div className="h-7 w-7 rounded-full bg-muted flex items-center justify-center shrink-0 mt-0.5">
+                <div key={log.id} className="flex items-start gap-3 border-b border-border py-2 last:border-0">
+                  <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted">
                     <Activity className="h-3.5 w-3.5 text-muted-foreground" />
-                  </div>
-                  <div className="flex-1 min-w-0">
+                  </span>
+                  <div className="min-w-0 flex-1">
                     <p className="text-sm text-foreground">
-                      <span className="font-medium">{log.adminEmail}</span>
-                      {' '}
+                      <span className="font-semibold">{log.adminEmail}</span>{" "}
                       <span className="text-muted-foreground">{formatAuditAction(log.action)}</span>
                     </p>
                     {log.metadata && (
-                      <p className="text-xs text-muted-foreground mt-0.5 truncate">
-                        {formatAuditMetadata(log.action, log.metadata)}
-                      </p>
+                      <p className="mt-0.5 truncate text-xs text-muted-foreground">{formatAuditMetadata(log.action, log.metadata)}</p>
                     )}
                   </div>
-                  <p className="text-xs text-muted-foreground shrink-0 mt-0.5">{formatRelativeDate(log.createdAt)}</p>
+                  <p className="mt-0.5 shrink-0 text-xs text-muted-foreground">{formatRelativeDate(log.createdAt)}</p>
                 </div>
               ))}
             </div>
           )}
-        </div>
+        </SectionCard>
+      </div>
       </motion.div>
 
       {/* Config Modal */}
@@ -638,10 +547,7 @@ export function AdminAccountDetail() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.15, ease: "easeIn" } }}
               transition={{ type: "spring", stiffness: 380, damping: 30, mass: 0.8 }}
-              className="rounded-2xl w-full max-w-md border border-white/15 shadow-[0_0_15px_rgba(255,255,255,0.05)]"
-              style={{
-                background: 'hsl(var(--popover))',
-              }}
+              className="rounded-3xl w-full max-w-md border border-border bg-popover shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between p-6 border-b border-border">
@@ -662,7 +568,7 @@ export function AdminAccountDetail() {
                     type="text"
                     value={configForm.name}
                     onChange={(e) => setConfigForm({ ...configForm, name: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                    className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                   />
                 </div>
 
@@ -674,13 +580,13 @@ export function AdminAccountDetail() {
                     min={1}
                     value={configForm.maxAgents}
                     onChange={(v) => v != null && setConfigForm({ ...configForm, maxAgents: Math.max(1, v) })}
-                    className="w-full px-3 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                    className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                   />
                   <p className="text-xs text-muted-foreground mt-1">Número máximo de usuarios permitidos</p>
                 </div>
 
                 {/* isDev toggle */}
-                <div className="flex items-center justify-between p-3 rounded-lg border border-border bg-muted/50">
+                <div className="flex items-center justify-between p-3 rounded-2xl border border-border bg-muted/50">
                   <div>
                     <p className="text-sm font-medium text-foreground">Cuenta de desarrollo</p>
                     <p className="text-xs text-muted-foreground mt-0.5">Webhooks al entorno de desarrollo</p>
@@ -711,13 +617,13 @@ export function AdminAccountDetail() {
                         min={0}
                         value={configForm.monthlyCredits}
                         onChange={(v) => setConfigForm({ ...configForm, monthlyCredits: v ?? 0 })}
-                        className="w-full px-3 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                        className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                       />
                       <p className="text-xs text-muted-foreground mt-1">Créditos otorgados al inicio de cada mes</p>
                     </div>
 
                     {/* Rollover toggle */}
-                    <div className="flex items-center justify-between p-3 rounded-lg border border-border bg-muted/50">
+                    <div className="flex items-center justify-between p-3 rounded-2xl border border-border bg-muted/50">
                       <div>
                         <p className="text-sm font-medium text-foreground">Acumular créditos</p>
                         <p className="text-xs text-muted-foreground mt-0.5">Los créditos no usados se acumulan al renovar</p>
@@ -750,10 +656,10 @@ export function AdminAccountDetail() {
                   <button
                     onClick={handleSaveConfig}
                     disabled={configLoading || !configForm.name.trim()}
-                    className="relative px-6 py-2.5 rounded-full text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden shadow-lg border border-white/10 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-accent-500/30"
+                    className={btnPrimary}
                   >
                     <span className="absolute inset-0 rounded-full bg-gradient-to-br from-white/20 via-white/5 to-transparent pointer-events-none" />
-                    <span className="relative">{configLoading ? "Guardando..." : "Guardar"}</span>
+                    <span>{configLoading ? "Guardando..." : "Guardar"}</span>
                   </button>
                 </div>
               </div>
@@ -796,7 +702,7 @@ export function AdminAccountDetail() {
               {/* Actions grid */}
               <div className="space-y-3">
                 {ACTIONS.map(({ action, label, icon: Icon, color, bg }) => (
-                  <div key={action} className="flex items-center gap-4 p-3 rounded-lg border border-border bg-muted/50">
+                  <div key={action} className="flex items-center gap-4 p-3 rounded-2xl border border-border bg-muted/50">
                     <div className={`h-9 w-9 rounded-lg ${bg} flex items-center justify-center shrink-0`}>
                       <Icon className={`h-4 w-4 ${color}`} />
                     </div>
@@ -846,10 +752,10 @@ export function AdminAccountDetail() {
                 <button
                   onClick={handleSaveCosts}
                   disabled={savingCosts}
-                  className="relative px-6 py-2.5 rounded-full text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden shadow-lg border border-white/10 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-accent-500/30"
+                  className={btnPrimary}
                 >
                   <span className="absolute inset-0 rounded-full bg-gradient-to-br from-white/20 via-white/5 to-transparent pointer-events-none" />
-                  <span className="relative flex items-center gap-2">
+                  <span className="flex items-center gap-2">
                     {savingCosts ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                     Guardar
                   </span>

@@ -4,6 +4,7 @@ import { LifeBuoy } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { api } from "@/services/api";
 import { tenantRoleLabel } from "@/lib/tenantRoles";
+import { Pill, SectionCard, btnSecondary } from "@/components/ui/module-ui";
 
 interface ActivityEntry {
   id: string;
@@ -58,15 +59,12 @@ export function ActivityCard() {
   if (!canSee) return null;
 
   return (
-    <div className="bg-card rounded-xl border border-border overflow-hidden">
-      <div className="px-5 py-4 border-b border-border flex items-center gap-2">
-        <LifeBuoy className="h-4 w-4 text-brand-600" />
-        <h2 className="text-sm font-semibold text-foreground">Actividad de soporte</h2>
-      </div>
-      <div className="p-5">
-        <p className="text-xs text-muted-foreground mb-4">
-          Cambios que hizo el equipo de soporte de la plataforma en esta cuenta, con quién los hizo y cuándo.
-        </p>
+    <SectionCard
+      icon={LifeBuoy}
+      title="Actividad de soporte"
+      description="Cambios que hizo el equipo de soporte de la plataforma en esta cuenta, con quién los hizo y cuándo."
+    >
+      <div>
         {items.length === 0 && !loading && <p className="text-sm text-muted-foreground">No hay actividad de soporte registrada.</p>}
         <ul className="divide-y divide-border">
           {items.map((e) => (
@@ -74,9 +72,9 @@ export function ActivityCard() {
               <div className="min-w-0">
                 <p className="text-sm text-foreground truncate">
                   {e.actorLabel ?? "Soporte"}
-                  <span className="ml-2 text-[10px] px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300 font-medium">
+                  <Pill tone="info" className="ml-2">
                     {ROLE_LABELS[e.actorRole ?? ""] ?? tenantRoleLabel(e.actorRole)}
-                  </span>
+                  </Pill>
                 </p>
                 <p className="text-xs text-muted-foreground truncate">
                   {e.action === "platform.read" ? "Consultó" : "Modificó"} · {e.targetType}
@@ -92,12 +90,12 @@ export function ActivityCard() {
           <button
             onClick={() => load(items.length)}
             disabled={loading}
-            className="mt-3 text-xs font-medium text-brand-600 hover:text-brand-700 disabled:opacity-50"
+            className={`${btnSecondary} mt-3`}
           >
             {loading ? "Cargando..." : "Ver más"}
           </button>
         )}
       </div>
-    </div>
+    </SectionCard>
   );
 }

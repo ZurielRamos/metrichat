@@ -5,7 +5,7 @@ import { Users, Plus, X, Loader2, CheckCircle2, Pencil, Mail, Trash2, UserMinus,
 import { motion } from "framer-motion";
 import { api } from "@/services/api";
 import { ConfirmModal } from "@/components/ConfirmModal";
-import { HEADER_BG } from "@/lib/backgrounds";
+import { btnPrimary, btnSecondary, inputBase, Pill } from "@/components/ui/module-ui";
 
 interface Agent {
   id: string;
@@ -236,49 +236,34 @@ export function Team() {
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      {/* Header */}
-      <div
-        className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl"
-        style={{
-          backgroundImage: HEADER_BG,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-        }}
-      >
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Users className="h-5 w-5 text-brand-300" />
-            <div>
-              <h1 className="text-xl font-bold text-white">Equipo</h1>
-              <p className="text-brand-300 mt-0.5 text-sm">
-                Gestiona los miembros y permisos de {currentTenant?.tenant.name ?? "la cuenta"}
-              </p>
-            </div>
+      <div className="shrink-0 px-1 pt-4 pb-2">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-extrabold tracking-tight text-foreground">Equipo</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Gestiona los miembros y permisos de {currentTenant?.tenant.name ?? "la cuenta"}
+            </p>
           </div>
           {!isAtLimit && (
-            <button
-              onClick={() => setShowInviteModal(true)}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-sm font-medium transition-colors border border-white/10"
-            >
+            <button onClick={() => setShowInviteModal(true)} className={btnPrimary}>
               <Plus className="h-4 w-4" />
               Agregar miembro
             </button>
           )}
         </div>
       </div>
-
       {/* Content */}
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, delay: 0.1, ease: "easeOut" }}
-        className="flex-1 min-h-0 overflow-auto py-6"
+        className="flex-1 min-h-0 overflow-auto py-4"
       >
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-6 max-w-6xl">
           {/* Left: Members */}
           <div>
             {/* Usage bar */}
-            <div className="flex items-center gap-3 mb-4">
+            <div className="flex items-center gap-3 mb-4 rounded-3xl border border-border bg-card px-5 py-3 shadow-sm">
               <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
                 <Users className="h-4 w-4" />
                 <span className="font-medium">{agents.length}</span>
@@ -291,7 +276,7 @@ export function Team() {
                 />
               </div>
               {isAtLimit && (
-                <span className="text-xs text-red-600 font-medium">Limite alcanzado</span>
+                <Pill tone="danger">Límite alcanzado</Pill>
               )}
             </div>
 
@@ -301,7 +286,7 @@ export function Team() {
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
               </div>
             ) : (
-              <div className="bg-card rounded-xl border border-border overflow-hidden">
+              <div className="bg-card rounded-3xl border border-border shadow-sm overflow-hidden">
                 {agents.map((agent, i) => (
                   <div
                     key={agent.id}
@@ -310,27 +295,21 @@ export function Team() {
                       i > 0 ? "border-t border-border" : ""
                     }`}
                   >
-                    <div className="h-10 w-10 rounded-full bg-brand-100 flex items-center justify-center text-sm font-bold text-brand-700 shrink-0">
+                    <div className="h-10 w-10 rounded-full bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400 flex items-center justify-center text-sm font-bold shrink-0">
                       {agent.user.name.charAt(0).toUpperCase()}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <p className="text-sm font-medium text-foreground truncate">{agent.user.name}</p>
                         {agent.status === "pending" && (
-                          <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700 font-medium border border-amber-200">
-                            Pendiente
-                          </span>
+                          <Pill tone="warning">Pendiente</Pill>
                         )}
                       </div>
                       <p className="text-xs text-muted-foreground truncate">{agent.user.email}</p>
                     </div>
-                    <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${
-                      agent.role === "owner" ? "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300" :
-                      agent.role === "admin" ? "bg-purple-100 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300" :
-                      "bg-muted text-muted-foreground"
-                    }`}>
+                    <Pill tone={agent.role === "owner" ? "warning" : agent.role === "admin" ? "brand" : "neutral"}>
                       {agent.role === "owner" ? "Propietario" : agent.role === "admin" ? "Administrador" : "Agente"}
-                    </span>
+                    </Pill>
                   </div>
                 ))}
               </div>
@@ -338,13 +317,13 @@ export function Team() {
           </div>
 
           {/* Right: Teams */}
-          <div className="bg-card rounded-xl border border-border overflow-hidden flex flex-col max-h-[calc(100vh-220px)]">
+          <div className="bg-card rounded-3xl border border-border shadow-sm overflow-hidden flex flex-col max-h-[calc(100vh-220px)]">
             {/* Teams header */}
-            <div className="px-4 py-3 border-b border-border flex items-center justify-between shrink-0">
-              <h3 className="text-sm font-semibold text-foreground">Equipos</h3>
+            <div className="px-5 py-4 border-b border-border flex items-center justify-between shrink-0">
+              <h3 className="text-base font-extrabold tracking-tight text-foreground">Equipos</h3>
               <button
                 onClick={() => setShowCreateTeam(true)}
-                className="p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-muted-foreground transition-colors"
+                className="p-1.5 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
                 title="Crear equipo"
               >
                 <Plus className="h-4 w-4" />
@@ -355,11 +334,13 @@ export function Team() {
             <div className="flex-1 overflow-y-auto">
               {teams.length === 0 ? (
                 <div className="py-8 text-center">
-                  <Users className="h-6 w-6 text-muted-foreground mx-auto mb-2" />
-                  <p className="text-xs text-muted-foreground">Sin equipos creados</p>
+                  <span className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-2xl bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400">
+                    <Users className="h-5 w-5" />
+                  </span>
+                  <p className="text-sm font-bold text-foreground">Sin equipos creados</p>
                   <button
                     onClick={() => setShowCreateTeam(true)}
-                    className="mt-2 text-xs text-brand-600 hover:text-brand-800 font-medium"
+                    className={`${btnSecondary} mt-3`}
                   >
                     Crear primer equipo
                   </button>
@@ -372,12 +353,12 @@ export function Team() {
                       onClick={() => setSelectedTeam(selectedTeam?.id === team.id ? null : team)}
                       onContextMenu={(e) => { e.preventDefault(); setTeamContextMenu({ x: e.clientX, y: e.clientY, team }); }}
                       className={`w-full text-left px-4 py-3 border-b border-border hover:bg-muted transition-colors ${
-                        selectedTeam?.id === team.id ? "bg-brand-50" : ""
+                        selectedTeam?.id === team.id ? "bg-brand-50 dark:bg-brand-700/30" : ""
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
-                        <div className="h-8 w-8 rounded-lg bg-brand-100 flex items-center justify-center shrink-0">
-                          <Users className="h-4 w-4 text-brand-600" />
+                        <div className="h-8 w-8 rounded-xl bg-accent-50 dark:bg-accent-500/15 flex items-center justify-center shrink-0">
+                          <Users className="h-4 w-4 text-accent-600 dark:text-accent-400" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium text-foreground truncate">{team.name}</p>
@@ -405,7 +386,7 @@ export function Team() {
                           </div>
                           <button
                             onClick={() => handleRemoveTeamMember(m.userId)}
-                            className="p-1 rounded hover:bg-red-50 text-muted-foreground hover:text-red-500 transition-colors"
+                            className="p-1 rounded hover:bg-red-50 dark:hover:bg-red-500/10 text-muted-foreground hover:text-red-500 transition-colors"
                           >
                             <X className="h-3 w-3" />
                           </button>
@@ -419,7 +400,7 @@ export function Team() {
                             <button
                               key={a.userId}
                               onClick={() => handleAddTeamMember(a.userId)}
-                              className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs text-muted-foreground hover:bg-brand-50 hover:text-brand-700 transition-colors"
+                              className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs text-muted-foreground hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-brand-700/30 dark:hover:text-brand-200 transition-colors"
                             >
                               <UserPlus className="h-3 w-3" />
                               {a.user.name}
@@ -467,7 +448,7 @@ export function Team() {
               <div className="border-t border-border my-1.5" />
               <button
                 onClick={() => { setRemoveAgent(contextMenu.agent); setContextMenu(null); }}
-                className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors rounded-xl"
+                className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors rounded-xl"
               >
                 <UserMinus className="h-4 w-4 text-red-400" />
                 Eliminar del equipo
@@ -500,7 +481,7 @@ export function Team() {
                 disabled={!!changingRole}
                 className={`p-3 rounded-xl border-2 text-left transition-all disabled:opacity-70 ${
                   roleChangeAgent.role === "agent"
-                    ? "border-brand-500 bg-brand-50"
+                    ? "border-brand-500 bg-brand-50 dark:bg-brand-700/30"
                     : "border-border hover:border-border"
                 }`}
               >
@@ -519,7 +500,7 @@ export function Team() {
                 disabled={!!changingRole}
                 className={`p-3 rounded-xl border-2 text-left transition-all disabled:opacity-70 ${
                   roleChangeAgent.role === "admin"
-                    ? "border-purple-500 bg-purple-50"
+                    ? "border-purple-500 bg-purple-50 dark:bg-purple-500/15"
                     : "border-border hover:border-border"
                 }`}
               >
@@ -574,7 +555,7 @@ export function Team() {
                   value={inviteForm.name}
                   onChange={(e) => setInviteForm({ ...inviteForm, name: e.target.value })}
                   placeholder="Ej: María García"
-                  className="w-full px-3 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                  className={inputBase}
                 />
               </div>
               <div>
@@ -584,7 +565,7 @@ export function Team() {
                   value={inviteForm.email}
                   onChange={(e) => setInviteForm({ ...inviteForm, email: e.target.value })}
                   placeholder="maria@empresa.com"
-                  className="w-full px-3 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                  className={inputBase}
                 />
                 <p className="text-[10px] text-muted-foreground mt-1">
                   Si ya tiene cuenta, se le dará acceso. Si no, se le creará una cuenta nueva.
@@ -598,7 +579,7 @@ export function Team() {
                     onClick={() => setInviteForm({ ...inviteForm, role: "agent" })}
                     className={`p-3 rounded-xl border-2 text-left transition-all ${
                       inviteForm.role === "agent"
-                        ? "border-brand-500 bg-brand-50"
+                        ? "border-brand-500 bg-brand-50 dark:bg-brand-700/30"
                         : "border-border hover:border-border"
                     }`}
                   >
@@ -617,12 +598,12 @@ export function Team() {
                     onClick={() => setInviteForm({ ...inviteForm, role: "admin" })}
                     className={`p-3 rounded-xl border-2 text-left transition-all ${
                       inviteForm.role === "admin"
-                        ? "border-purple-500 bg-purple-50"
+                        ? "border-purple-500 bg-purple-50 dark:bg-purple-500/15"
                         : "border-border hover:border-border"
                     }`}
                   >
                     <div className="flex items-center gap-2 mb-1.5">
-                      <div className={`h-7 w-7 rounded-lg flex items-center justify-center ${inviteForm.role === "admin" ? "bg-purple-100" : "bg-muted"}`}>
+                      <div className={`h-7 w-7 rounded-lg flex items-center justify-center ${inviteForm.role === "admin" ? "bg-purple-100 dark:bg-purple-500/15" : "bg-muted"}`}>
                         <Users className={`h-4 w-4 ${inviteForm.role === "admin" ? "text-purple-600" : "text-muted-foreground"}`} />
                       </div>
                       <span className={`text-sm font-semibold ${inviteForm.role === "admin" ? "text-purple-700" : "text-foreground"}`}>Administrador</span>
@@ -636,10 +617,10 @@ export function Team() {
             </div>
 
             {inviteResult && (
-              <div className={`mt-4 p-3 rounded-lg text-xs font-medium ${
+              <div className={`mt-4 p-3 rounded-2xl text-xs font-medium ${
                 inviteResult.status === "error"
-                  ? "bg-red-50 text-red-700 border border-red-200"
-                  : "bg-green-50 text-green-700 border border-green-200"
+                  ? "bg-red-50 text-red-700 border border-red-200 dark:bg-red-500/10 dark:text-red-300 dark:border-red-500/30"
+                  : "bg-green-50 text-green-700 border border-green-200 dark:bg-green-500/10 dark:text-green-300 dark:border-green-500/30"
               }`}>
                 <div className="flex items-center gap-2">
                   {inviteResult.status !== "error" && <CheckCircle2 className="h-3.5 w-3.5" />}
@@ -651,20 +632,16 @@ export function Team() {
             <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-border">
               <button
                 onClick={() => { setShowInviteModal(false); setInviteResult(null); }}
-                className="px-5 py-2.5 rounded-full border border-border text-sm font-semibold text-foreground hover:bg-muted transition-colors"
+                className={btnSecondary}
               >
                 Cancelar
               </button>
               <button
                 onClick={handleInvite}
                 disabled={inviting || !inviteForm.name || !inviteForm.email}
-                className="relative px-6 py-2.5 rounded-full text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden shadow-lg border border-white/10 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-accent-500/30"
-              >
-                <span className="absolute inset-0 rounded-full bg-gradient-to-br from-white/20 via-white/5 to-transparent pointer-events-none" />
-                <span className="relative flex items-center gap-2">
-                  {inviting && <Loader2 className="h-4 w-4 animate-spin" />}
-                  {inviting ? "Enviando..." : "Invitar"}
-                </span>
+                className={btnPrimary}>
+                {inviting && <Loader2 className="h-4 w-4 animate-spin" />}
+                {inviting ? "Enviando..." : "Invitar"}
               </button>
             </div>
           </div>
@@ -717,7 +694,7 @@ export function Team() {
           <div className="border-t border-border my-1.5" />
           <button
             onClick={() => { setDeleteTeam(teamContextMenu.team); setTeamContextMenu(null); }}
-            className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors rounded-xl"
+            className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors rounded-xl"
           >
             <Trash2 className="h-4 w-4 text-red-400" />
             Eliminar
@@ -745,7 +722,7 @@ export function Team() {
                   onKeyDown={(e) => { if (e.key === "Enter") handleCreateTeam(); }}
                   placeholder="Ej: Soporte, Ventas, Marketing"
                   autoFocus
-                  className="w-full px-3 py-2.5 text-sm rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                  className={inputBase}
                 />
               </div>
               <div>
@@ -755,18 +732,18 @@ export function Team() {
                   value={newTeamDesc}
                   onChange={(e) => setNewTeamDesc(e.target.value)}
                   placeholder="Descripción del equipo"
-                  className="w-full px-3 py-2.5 text-sm rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                  className={inputBase}
                 />
               </div>
             </div>
             <div className="flex justify-end gap-2 mt-5 pt-4 border-t border-border">
-              <button onClick={() => setShowCreateTeam(false)} className="px-5 py-2.5 rounded-full border border-border text-sm font-semibold text-foreground hover:bg-muted">
+              <button onClick={() => setShowCreateTeam(false)} className={btnSecondary}>
                 Cancelar
               </button>
               <button
                 onClick={handleCreateTeam}
                 disabled={!newTeamName.trim() || creatingTeam}
-                className="px-5 py-2.5 rounded-full text-sm disabled:opacity-50 flex items-center gap-1.5 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-lg shadow-accent-500/30"
+                className={btnPrimary}
               >
                 {creatingTeam && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 {creatingTeam ? "Creando..." : "Crear equipo"}
@@ -795,7 +772,7 @@ export function Team() {
                   onChange={(e) => setEditName(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter") handleEditTeam(); }}
                   autoFocus
-                  className="w-full px-3 py-2.5 text-sm rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                  className={inputBase}
                 />
               </div>
               <div>
@@ -805,18 +782,18 @@ export function Team() {
                   value={editDesc}
                   onChange={(e) => setEditDesc(e.target.value)}
                   placeholder="Descripción del equipo"
-                  className="w-full px-3 py-2.5 text-sm rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+                  className={inputBase}
                 />
               </div>
             </div>
             <div className="flex justify-end gap-2 mt-5 pt-4 border-t border-border">
-              <button onClick={() => setEditingTeam(null)} className="px-5 py-2.5 rounded-full border border-border text-sm font-semibold text-foreground hover:bg-muted">
+              <button onClick={() => setEditingTeam(null)} className={btnSecondary}>
                 Cancelar
               </button>
               <button
                 onClick={handleEditTeam}
                 disabled={!editName.trim()}
-                className="px-5 py-2.5 rounded-full text-sm disabled:opacity-50 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-lg shadow-accent-500/30"
+                className={btnPrimary}
               >
                 Guardar
               </button>

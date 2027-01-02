@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Plus, Megaphone, MessageSquare, Phone, X, Send, Mail } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Plus, Megaphone, MessageSquare, Phone, Send, Mail } from "lucide-react";
+import { ModalShell } from "@/components/form-ui";
+import { Pill, btnPrimary, btnSecondary, inputBase, type Tone } from "@/components/ui/module-ui";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import axios from "axios";
-import { HEADER_BG } from "@/lib/backgrounds";
 
 const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || "/api" });
 api.interceptors.request.use((config) => {
@@ -31,32 +31,32 @@ const channels = [
     label: "SMS",
     description: "Mensajes de texto cortos y directos",
     icon: MessageSquare,
-    color: "border-blue-200 bg-blue-50 text-blue-700",
-    activeColor: "border-blue-500 bg-blue-50 ring-2 ring-blue-200",
+    
+    activeColor: "border-blue-500 bg-blue-50 text-blue-700 ring-2 ring-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:ring-blue-500/30",
   },
   {
     value: "whatsapp",
     label: "WhatsApp",
     description: "Mensajes enriquecidos con plantillas",
     icon: Send,
-    color: "border-green-200 bg-green-50 text-green-700",
-    activeColor: "border-green-500 bg-green-50 ring-2 ring-green-200",
+    
+    activeColor: "border-green-500 bg-green-50 text-green-700 ring-2 ring-green-200 dark:bg-green-500/15 dark:text-green-300 dark:ring-green-500/30",
   },
   {
     value: "email",
     label: "Email",
     description: "Correos electrónicos personalizados",
     icon: Mail,
-    color: "border-purple-200 bg-purple-50 text-purple-700",
-    activeColor: "border-purple-500 bg-purple-50 ring-2 ring-purple-200",
+    
+    activeColor: "border-purple-500 bg-purple-50 text-purple-700 ring-2 ring-purple-200 dark:bg-purple-500/15 dark:text-purple-300 dark:ring-purple-500/30",
   },
   {
     value: "llamada",
     label: "Llamada",
     description: "Llamadas automatizadas de voz",
     icon: Phone,
-    color: "border-orange-200 bg-orange-50 text-orange-700",
-    activeColor: "border-orange-500 bg-orange-50 ring-2 ring-orange-200",
+    
+    activeColor: "border-orange-500 bg-orange-50 text-orange-700 ring-2 ring-orange-200 dark:bg-orange-500/15 dark:text-orange-300 dark:ring-orange-500/30",
   },
 ];
 
@@ -122,11 +122,11 @@ export function Campaigns() {
     setChannel("sms");
   };
 
-  const statusColors: Record<string, string> = {
-    draft: "bg-muted text-muted-foreground",
-    active: "bg-green-100 text-green-700",
-    completed: "bg-blue-100 text-blue-700",
-    paused: "bg-orange-100 text-orange-700",
+  const statusTones: Record<string, Tone> = {
+    draft: "neutral",
+    active: "success",
+    completed: "info",
+    paused: "warning",
   };
 
   const channelIcon = (ch: string | null) => {
@@ -150,30 +150,16 @@ export function Campaigns() {
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      {/* Dark section - title */}
-      <div
-        className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl"
-        style={{
-          backgroundImage: HEADER_BG,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }}
-      >
-        <div className="flex items-center justify-between">
+      <div className="shrink-0 px-1 pt-4 pb-2">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-xl font-bold text-white">Campañas</h1>
-            <p className="text-brand-300 mt-0.5 text-sm">
-              Crea y gestiona campañas publicitarias
-            </p>
+            <h1 className="text-3xl font-extrabold tracking-tight text-foreground">Campañas</h1>
+            <p className="mt-1 text-sm text-muted-foreground">Crea y gestiona campañas publicitarias</p>
           </div>
-          <Button
-            onClick={() => setShowModal(true)}
-            size="sm"
-            className="gap-1.5 bg-accent-600 hover:bg-accent-700 text-white"
-          >
+          <button type="button" onClick={() => setShowModal(true)} className={btnPrimary}>
             <Plus className="h-4 w-4" />
             Nueva Campaña
-          </Button>
+          </button>
         </div>
       </div>
 
@@ -184,26 +170,22 @@ export function Campaigns() {
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-700" />
           </div>
         ) : campaigns.length === 0 ? (
-          <div className="bg-card rounded-xl border border-border p-6">
+          <div className="rounded-3xl border border-border bg-card p-6 shadow-sm">
             <div className="flex flex-col items-center justify-center py-12 text-center">
-              <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center mb-4">
-                <Megaphone className="h-8 w-8 text-muted-foreground" />
+              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400">
+                <Megaphone className="h-8 w-8" />
               </div>
-              <h2 className="text-xl font-semibold text-foreground">
+              <h2 className="text-sm font-bold text-foreground">
                 Sin campañas creadas
               </h2>
               <p className="text-muted-foreground mt-2 text-sm max-w-md">
                 Las campañas te permiten segmentar tu base de clientes y enviar comunicaciones
                 personalizadas por SMS, WhatsApp o llamada.
               </p>
-              <Button
-                onClick={() => setShowModal(true)}
-                size="sm"
-                className="mt-4 bg-accent-600 hover:bg-accent-700 text-white gap-1.5"
-              >
+              <button type="button" onClick={() => setShowModal(true)} className={`${btnPrimary} mt-4`}>
                 <Plus className="h-4 w-4" />
                 Crear primera campaña
-              </Button>
+              </button>
             </div>
           </div>
         ) : (
@@ -212,18 +194,14 @@ export function Campaigns() {
               <div
                 key={c.id}
                 onClick={() => navigate(`/${slug}/campaigns/${c.id}`)}
-                className="bg-card rounded-xl border border-border p-5 hover:shadow-md transition-shadow cursor-pointer"
+                className="cursor-pointer rounded-3xl border border-border bg-card p-6 shadow-sm transition hover:border-brand-300 hover:shadow-md"
               >
                 <div className="flex items-start justify-between mb-2">
                   <div className="flex items-center gap-2">
                     {channelIcon(c.channel)}
                     <h3 className="font-semibold text-foreground">{c.name}</h3>
                   </div>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColors[c.status] || statusColors.draft}`}
-                  >
-                    {c.status}
-                  </span>
+                  <Pill tone={statusTones[c.status] || "neutral"}>{c.status}</Pill>
                 </div>
                 {c.description && (
                   <p className="text-sm text-muted-foreground mb-3">{c.description}</p>
@@ -242,52 +220,12 @@ export function Campaigns() {
         )}
       </motion.div>
 
-      {/* Create Campaign Modal */}
-      <AnimatePresence>
-        {showModal && (
-          <>
-            {/* Backdrop */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-brand-900/60 z-50 backdrop-blur-sm"
-              onClick={() => { setShowModal(false); resetForm(); }}
-            />
-
-            {/* Modal */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 16 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.15, ease: "easeIn" } }}
-              transition={{ duration: 0.2, ease: "easeOut" }}
-              className="fixed inset-0 z-50 flex items-center justify-center p-4"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="bg-card rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden border border-border" onClick={(e) => e.stopPropagation()}>
-                {/* Header */}
-                <div className="px-6 pt-6 pb-4 border-b border-border">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h2 className="text-lg font-extrabold text-foreground tracking-tight">
-                        Nueva Campaña
-                      </h2>
-                      <p className="text-sm text-muted-foreground mt-0.5">
-                        Define los datos básicos de tu campaña. Podrás configurar la segmentación
-                        y el mensaje después.
-                      </p>
-                    </div>
-                    <button
-                      onClick={() => { setShowModal(false); resetForm(); }}
-                      className="text-muted-foreground hover:text-muted-foreground transition-colors"
-                    >
-                      <X className="h-5 w-5" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Body */}
-                <div className="px-6 py-5 space-y-5">
+      {showModal && (
+        <ModalShell title="Nueva Campaña" busy={saving} onClose={() => { setShowModal(false); resetForm(); }}>
+          <div className="space-y-5 px-6 py-5">
+            <p className="text-sm text-muted-foreground">
+              Define los datos básicos de tu campaña. Podrás configurar la segmentación y el mensaje después.
+            </p>
                   {/* Name */}
                   <div>
                     <label className="block text-sm font-medium text-foreground mb-1.5">
@@ -298,7 +236,7 @@ export function Campaigns() {
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Ej: Promoción fin de semana"
-                      className="w-full px-4 py-2.5 border border-border rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all"
+                      className={inputBase}
                     />
                     <p className="text-xs text-muted-foreground mt-1">
                       Un nombre descriptivo te ayudará a identificarla rápidamente.
@@ -316,7 +254,7 @@ export function Campaigns() {
                       onChange={(e) => setDescription(e.target.value)}
                       placeholder="Ej: Campaña dirigida a clientes premium con bonos activos"
                       rows={3}
-                      className="w-full px-4 py-2.5 border border-border rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all resize-none"
+                      className={`${inputBase} resize-none`}
                     />
                   </div>
 
@@ -328,7 +266,7 @@ export function Campaigns() {
                     <p className="text-xs text-muted-foreground mb-3">
                       Selecciona cómo llegarás a tus clientes.
                     </p>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div className="grid grid-cols-2 gap-3">
                       {channels.map((ch) => {
                         const Icon = ch.icon;
                         const isActive = channel === ch.value;
@@ -338,7 +276,7 @@ export function Campaigns() {
                             type="button"
                             onClick={() => setChannel(ch.value)}
                             className={cn(
-                              "flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all cursor-pointer",
+                              "flex flex-col items-center gap-2 p-4 rounded-2xl border-2 transition-all cursor-pointer",
                               isActive ? ch.activeColor : "border-border hover:border-border bg-card"
                             )}
                           >
@@ -354,31 +292,18 @@ export function Campaigns() {
                       })}
                     </div>
                   </div>
-                </div>
 
-                {/* Footer */}
-                <div className="px-6 py-4 border-t border-border bg-muted flex items-center justify-end gap-3">
-                  <Button
-                    onClick={() => { setShowModal(false); resetForm(); }}
-                    variant="outline"
-                    size="sm"
-                  >
-                    Cancelar
-                  </Button>
-                  <Button
-                    onClick={handleCreate}
-                    disabled={saving || !name.trim()}
-                    size="sm"
-                    className="bg-brand-800 hover:bg-brand-700 text-white gap-1.5"
-                  >
-                    {saving ? "Creando..." : "Crear Campaña"}
-                  </Button>
-                </div>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+            <div className="flex items-center justify-end gap-3 pt-1">
+              <button type="button" onClick={() => { setShowModal(false); resetForm(); }} className={btnSecondary}>
+                Cancelar
+              </button>
+              <button type="button" onClick={handleCreate} disabled={saving || !name.trim()} className={btnPrimary}>
+                {saving ? "Creando..." : "Crear Campaña"}
+              </button>
+            </div>
+          </div>
+        </ModalShell>
+      )}
     </div>
   );
 }

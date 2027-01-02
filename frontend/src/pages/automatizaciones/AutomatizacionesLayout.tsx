@@ -1,6 +1,5 @@
 import { Outlet, useLocation, useNavigate, useParams } from "react-router-dom";
 import { KeyRound, ListChecks, Workflow } from "lucide-react";
-import { HEADER_BG } from "@/lib/backgrounds";
 
 const navItems = [
   { key: "flujos", path: "", icon: <Workflow className="h-4.5 w-4.5" />, label: "Automatizaciones" },
@@ -20,16 +19,8 @@ export function AutomatizacionesLayout() {
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      <div
-        className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl"
-        style={{ backgroundImage: HEADER_BG, backgroundSize: "cover", backgroundPosition: "center" }}
-      >
-        <h1 className="text-xl font-bold text-white">Automatizaciones</h1>
-        <p className="text-brand-300 mt-0.5 text-sm">Diseña flujos que conectan tus herramientas y trabajan por ti</p>
-      </div>
-
-      <div className="flex-1 flex overflow-hidden mt-4 rounded-t-xl border border-border bg-card min-w-0">
-        <nav aria-label="Secciones de automatizaciones" className="w-12 border-r border-border flex flex-col items-center py-3 gap-1 shrink-0 bg-muted/50">
+      <div className="flex-1 flex overflow-hidden rounded-3xl border border-border bg-card shadow-sm min-w-0">
+        <nav aria-label="Secciones de automatizaciones" className="w-16 border-r border-border flex flex-col items-center py-4 gap-1.5 shrink-0 bg-muted/30">
           {navItems.map((item) => (
             <div key={item.key} className="relative group/tip">
               <button
@@ -37,15 +28,15 @@ export function AutomatizacionesLayout() {
                 aria-label={item.label}
                 aria-current={activeView === item.key ? "page" : undefined}
                 onClick={() => navigate(`/${slug}/automatizaciones${item.path ? `/${item.path}` : ""}`)}
-                className={`p-2.5 rounded-lg transition-colors ${
+                className={`flex h-10 w-10 items-center justify-center rounded-xl transition-colors ${
                   activeView === item.key
-                    ? "bg-brand-100 text-brand-700 dark:bg-brand-700 dark:text-brand-100"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                    ? "bg-brand-600 text-white shadow-md shadow-brand-600/25"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >
                 {item.icon}
               </button>
-              <span className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2 py-1 rounded-md bg-gray-900 dark:bg-gray-700 text-white text-[10px] whitespace-nowrap opacity-0 group-hover/tip:opacity-100 pointer-events-none transition-opacity duration-150 z-50">
+              <span className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2.5 py-1 rounded-lg bg-foreground text-background text-[11px] font-semibold whitespace-nowrap shadow-lg opacity-0 group-hover/tip:opacity-100 pointer-events-none transition-opacity duration-150 z-50">
                 {item.label}
               </span>
             </div>

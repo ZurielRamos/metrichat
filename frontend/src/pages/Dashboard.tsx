@@ -1,16 +1,15 @@
 import { TrialDashboardCard } from "@/components/trial/TrialDashboardCard";
 import { useEffect, useState } from "react";
-import { Users, Megaphone, Upload, Send, TrendingUp, MessageSquare, Phone } from "lucide-react";
-import { UsersThree, PaperPlaneTilt, ChartLineUp, ChatCircleDots, Funnel, Megaphone as PhMegaphone, Lightning } from "@phosphor-icons/react";
+import { Users, Megaphone, Upload, Send, TrendingUp } from "lucide-react";
+import { UsersThree, PaperPlaneTilt, ChatCircleDots, Funnel, Megaphone as PhMegaphone, Lightning } from "@phosphor-icons/react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Button } from "@/components/ui/button";
+import { StatTile, btnPrimary } from "@/components/ui/module-ui";
 import { useAuth } from "@/context/AuthContext";
 import { motion } from "framer-motion";
 import {
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
-  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
+  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from "recharts";
-import { HEADER_BG } from "@/lib/backgrounds";
 import axios from "axios";
 
 const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || "/api" });
@@ -125,10 +124,10 @@ export function Dashboard() {
   }, [tenantId]);
 
   const statCards = [
-    { label: "Total Clientes", value: stats.totalClients.toLocaleString(), icon: Users, color: "text-brand-200", bg: "bg-white/15" },
-    { label: "Mensajes Enviados", value: stats.totalMessagesSent.toLocaleString(), icon: Send, color: "text-accent-300", bg: "bg-accent-500/25" },
-    { label: "Campañas", value: stats.totalCampaigns.toLocaleString(), icon: Megaphone, color: "text-brand-200", bg: "bg-white/15" },
-    { label: "Última Importación", value: stats.lastImportDate ? new Date(stats.lastImportDate).toLocaleDateString() : "Sin datos", icon: Upload, color: "text-accent-300", bg: "bg-accent-500/25" },
+    { label: "Total Clientes", value: stats.totalClients.toLocaleString(), icon: Users },
+    { label: "Mensajes Enviados", value: stats.totalMessagesSent.toLocaleString(), icon: Send },
+    { label: "Campañas", value: stats.totalCampaigns.toLocaleString(), icon: Megaphone },
+    { label: "Última Importación", value: stats.lastImportDate ? new Date(stats.lastImportDate).toLocaleDateString() : "Sin datos", icon: Upload },
   ];
 
   // Format date for chart axis
@@ -139,34 +138,17 @@ export function Dashboard() {
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      {/* Dark section - title + stats */}
-      <div
-        className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl"
-        style={{ backgroundImage: HEADER_BG, backgroundSize: "cover", backgroundPosition: "center" }}
-      >
-        <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+      <div className="shrink-0 px-1 pt-4 pb-2">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-white">Dashboard</h1>
-            {currentTenant && <p className="text-sm text-white/70 mt-0.5">{currentTenant.tenant.name}</p>}
+            <h1 className="text-3xl font-extrabold tracking-tight text-foreground">Dashboard</h1>
+            {currentTenant && <p className="mt-1 text-sm text-muted-foreground">{currentTenant.tenant.name}</p>}
           </div>
           <TrialDashboardCard />
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
           {statCards.map((stat) => (
-            <div
-              key={stat.label}
-              className="relative rounded-xl p-5 flex items-center justify-between overflow-hidden border border-white/15 shadow-[0_0_15px_rgba(255,255,255,0.05)]"
-              style={{ background: "linear-gradient(135deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.04) 100%)", }}
-            >
-              <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent" />
-              <div>
-                <p className="text-sm text-brand-300">{stat.label}</p>
-                <p className="text-3xl font-bold text-white mt-1">{stat.value}</p>
-              </div>
-              <div className={`${stat.bg} h-10 w-10 rounded-lg flex items-center justify-center`}>
-                <stat.icon className={`h-5 w-5 ${stat.color}`} />
-              </div>
-            </div>
+            <StatTile key={stat.label} label={stat.label} value={stat.value} icon={stat.icon} />
           ))}
         </div>
       </div>
@@ -320,18 +302,18 @@ export function Dashboard() {
           <ChartCard title="Actividad reciente" subtitle="Últimos envíos" icon={Lightning}>
             {stats.recentSends.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-8 text-center">
-                <div className="h-14 w-14 rounded-full bg-brand-50 flex items-center justify-center mb-3">
-                  <TrendingUp className="h-6 w-6 text-brand-400" />
+                <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400">
+                  <TrendingUp className="h-6 w-6" />
                 </div>
                 <p className="text-muted-foreground text-sm">No hay envíos recientes</p>
-                <Button onClick={() => navigate(`/${slug}/campaigns`)} size="sm" className="mt-3 bg-accent-600 hover:bg-accent-700 text-white">
+                <button type="button" onClick={() => navigate(`/${slug}/campaigns`)} className={`${btnPrimary} mt-3`}>
                   Crear campaña
-                </Button>
+                </button>
               </div>
             ) : (
               <div className="space-y-2 max-h-[220px] overflow-y-auto">
                 {stats.recentSends.map((send) => (
-                  <div key={send.id} className="flex items-center justify-between p-2.5 rounded-lg bg-muted border border-border">
+                  <div key={send.id} className="flex items-center justify-between p-2.5 rounded-xl bg-muted border border-border">
                     <div className="flex items-center gap-3">
                       <div className={`h-2 w-2 rounded-full shrink-0 ${send.status === "completed" ? "bg-green-500" : send.status === "sending" ? "bg-amber-500 animate-pulse" : send.status === "failed" ? "bg-red-500" : "bg-gray-400"}`} />
                       <div>
@@ -360,16 +342,12 @@ function ChartCard({ title, subtitle, icon: Icon, children }: { title: string; s
       initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: "easeOut" }}
-      className="relative rounded-xl p-5 overflow-hidden bg-card border border-border shadow-sm"
+      className="relative overflow-hidden rounded-3xl border border-border bg-card p-6 shadow-sm"
     >
-      {/* Top shine line */}
-      <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent-300/60 to-transparent" />
-      {/* Left glow */}
-      <span className="absolute inset-y-0 left-0 w-px bg-gradient-to-b from-accent-300/40 via-transparent to-transparent" />
       <div className="relative z-10 flex items-center gap-2.5 mb-4">
-        <Icon className="h-5 w-5 text-accent-600 dark:text-accent-400" weight="duotone" />
+        <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400"><Icon className="h-5 w-5" weight="duotone" /></div>
         <div>
-          <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+          <h3 className="text-sm font-bold text-foreground">{title}</h3>
           <p className="text-[11px] text-muted-foreground">{subtitle}</p>
         </div>
       </div>

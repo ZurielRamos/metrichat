@@ -1,9 +1,11 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Plus, Webhook, Trash2, Edit3, X, Loader2, Save, ToggleLeft, ToggleRight } from "lucide-react";
+import { ArrowLeft, Plus, Webhook, Trash2, Edit3, Loader2, Save, ToggleLeft, ToggleRight } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { api } from "@/services/api";
-import { HEADER_BG } from "@/lib/backgrounds";
+import { ConfirmModal } from "@/components/ConfirmModal";
+import { ModalShell } from "@/components/form-ui";
+import { Pill, btnPrimary, btnSecondary, inputBase } from "@/components/ui/module-ui";
 
 interface WebhookItem {
   id: string;
@@ -87,6 +89,7 @@ export function Webhooks() {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState<WebhookItem | null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
 
   const fetchWebhooks = () => {
     setLoading(true);
@@ -104,63 +107,61 @@ export function Webhooks() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("¿Eliminar este webhook?")) return;
     await api.delete(`/user-webhooks/${id}`);
     fetchWebhooks();
   };
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      <div className="px-5 pt-3 pb-3 shrink-0 rounded-b-2xl" style={{ backgroundImage: HEADER_BG, backgroundSize: "cover", backgroundPosition: "center" }}>
-        <div className="flex items-center gap-3">
-          <button onClick={() => navigate(`/${slug}/integraciones`)} className="p-1.5 rounded-lg hover:bg-white/10 text-white transition-colors">
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-          <div className="flex-1">
-            <h1 className="text-xl font-bold text-white flex items-center gap-2"><Webhook className="h-5 w-5" /> Webhooks</h1>
-            <p className="text-brand-300 mt-0.5 text-sm">Recibe notificaciones HTTP cuando ocurren eventos en tu cuenta</p>
+      <div className="shrink-0 px-1 pt-4 pb-2">
+        <button onClick={() => navigate(`/${slug}/integraciones`)} className="mb-2 inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground transition hover:text-foreground">
+          <ArrowLeft className="h-4 w-4" /> Integraciones
+        </button>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-extrabold tracking-tight text-foreground">Webhooks</h1>
+            <p className="mt-1 text-sm text-muted-foreground">Recibe notificaciones HTTP cuando ocurren eventos en tu cuenta</p>
           </div>
-          <button onClick={() => { setEditing(null); setShowModal(true); }} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-sm font-medium border border-white/20">
+          <button onClick={() => { setEditing(null); setShowModal(true); }} className={btnPrimary}>
             <Plus className="h-4 w-4" /> Añadir webhook
           </button>
         </div>
       </div>
-
-      <div className="flex-1 overflow-y-auto p-6">
-        <div className="max-w-3xl mx-auto">
+      <div className="min-h-0 flex-1 overflow-auto py-4">
+        <div className="max-w-3xl">
           {loading ? (
             <div className="flex justify-center py-12"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
           ) : webhooks.length === 0 ? (
-            <div className="text-center py-16">
-              <Webhook className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
-              <p className="text-sm text-muted-foreground">No hay webhooks configurados</p>
-              <p className="text-xs text-muted-foreground mt-1">Crea uno para recibir notificaciones en tiempo real</p>
+            <div className="rounded-3xl border border-border bg-card px-6 py-16 text-center shadow-sm">
+              <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400">
+                <Webhook className="h-6 w-6" />
+              </span>
+              <p className="text-sm font-bold text-foreground">No hay webhooks configurados</p>
+              <p className="mt-1 text-sm text-muted-foreground">Crea uno para recibir notificaciones en tiempo real</p>
             </div>
           ) : (
             <div className="space-y-3">
               {webhooks.map((wh) => (
-                <div key={wh.id} className={`bg-card rounded-xl border p-4 transition-colors ${wh.enabled ? "border-border" : "border-border opacity-60"}`}>
+                <div key={wh.id} className={`rounded-3xl border border-border bg-card p-5 shadow-sm transition-colors ${wh.enabled ? "" : "opacity-60"}`}>
                   <div className="flex items-start justify-between">
-                    <div className="flex-1 min-w-0">
+                    <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <p className="text-sm font-semibold text-foreground">{wh.name}</p>
-                        <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-medium ${wh.enabled ? "bg-green-50 text-green-700" : "bg-muted text-muted-foreground"}`}>
-                          {wh.enabled ? "Activo" : "Inactivo"}
-                        </span>
+                        <p className="text-sm font-bold text-foreground">{wh.name}</p>
+                        <Pill tone={wh.enabled ? "success" : "neutral"}>{wh.enabled ? "Activo" : "Inactivo"}</Pill>
                       </div>
-                      <p className="text-xs text-muted-foreground font-mono mt-1 truncate">{wh.url}</p>
-                      <div className="flex gap-1 mt-2 flex-wrap">
+                      <p className="mt-1 truncate font-mono text-xs text-muted-foreground">{wh.url}</p>
+                      <div className="mt-2 flex flex-wrap gap-1.5">
                         {wh.events.map((ev) => (
-                          <span key={ev} className="text-[10px] px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 font-medium">{AVAILABLE_EVENTS.find(e => e.key === ev)?.label || ev}</span>
+                          <Pill key={ev} tone="brand">{AVAILABLE_EVENTS.find(e => e.key === ev)?.label || ev}</Pill>
                         ))}
                       </div>
                     </div>
-                    <div className="flex items-center gap-1 shrink-0 ml-3">
-                      <button onClick={() => handleToggle(wh)} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground" title={wh.enabled ? "Desactivar" : "Activar"}>
+                    <div className="ml-3 flex shrink-0 items-center gap-1">
+                      <button onClick={() => handleToggle(wh)} className="rounded-full p-1.5 text-muted-foreground hover:bg-muted" title={wh.enabled ? "Desactivar" : "Activar"}>
                         {wh.enabled ? <ToggleRight className="h-4 w-4 text-green-500" /> : <ToggleLeft className="h-4 w-4" />}
                       </button>
-                      <button onClick={() => { setEditing(wh); setShowModal(true); }} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground"><Edit3 className="h-4 w-4" /></button>
-                      <button onClick={() => handleDelete(wh.id)} className="p-1.5 rounded-lg hover:bg-red-50 text-muted-foreground hover:text-red-500"><Trash2 className="h-4 w-4" /></button>
+                      <button onClick={() => { setEditing(wh); setShowModal(true); }} className="rounded-full p-1.5 text-muted-foreground hover:bg-muted"><Edit3 className="h-4 w-4" /></button>
+                      <button onClick={() => setDeleteId(wh.id)} className="rounded-full p-1.5 text-muted-foreground hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/15"><Trash2 className="h-4 w-4" /></button>
                     </div>
                   </div>
                 </div>
@@ -169,7 +170,15 @@ export function Webhooks() {
           )}
         </div>
       </div>
-
+      <ConfirmModal
+        open={deleteId !== null}
+        onClose={() => setDeleteId(null)}
+        onConfirm={async () => { if (deleteId) await handleDelete(deleteId); setDeleteId(null); }}
+        title="Eliminar webhook"
+        description="¿Eliminar este webhook?"
+        confirmLabel="Eliminar"
+        variant="danger"
+      />
       {showModal && <WebhookModal tenantId={tenantId} webhook={editing} onClose={() => setShowModal(false)} onSaved={() => { setShowModal(false); fetchWebhooks(); }} />}
     </div>
   );
@@ -201,32 +210,28 @@ function WebhookModal({ tenantId, webhook, onClose, onSaved }: { tenantId: strin
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/60 backdrop-blur-sm">
-      <div className="bg-card rounded-3xl shadow-2xl w-full max-w-lg max-h-[85vh] overflow-hidden flex flex-col mx-4 border border-border">
-        <div className="px-5 py-4 border-b border-border flex items-center justify-between shrink-0">
-          <h3 className="text-lg font-extrabold text-foreground tracking-tight">{webhook ? "Editar webhook" : "Añadir nuevo webhook"}</h3>
-          <button onClick={onClose} className="p-1 rounded-full hover:bg-muted"><X className="h-4 w-4 text-muted-foreground" /></button>
-        </div>
-        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+    <ModalShell title={webhook ? "Editar webhook" : "Añadir nuevo webhook"} onClose={onClose} busy={saving} wide>
+      <div>
+        <div className="space-y-4 p-6">
           <p className="text-xs text-muted-foreground">Los webhooks envían notificaciones HTTP POST a tu URL cuando ocurren eventos en tu cuenta.</p>
           <div>
             <label className="text-[11px] text-muted-foreground font-medium mb-1 block">Nombre del webhook</label>
-            <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Mi webhook" className="w-full px-3 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Mi webhook" className={inputBase} />
           </div>
           <div>
             <label className="text-[11px] text-muted-foreground font-medium mb-1 block">URL del webhook</label>
-            <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com/api/webhook" className="w-full px-3 py-2.5 rounded-xl border border-border text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com/api/webhook" className={`${inputBase} font-mono`} />
           </div>
           <div>
             <label className="text-[11px] text-muted-foreground font-medium mb-1 block">Secret (opcional)</label>
-            <input type="text" value={secret} onChange={(e) => setSecret(e.target.value)} placeholder="Token secreto para verificar firma HMAC" className="w-full px-3 py-2.5 rounded-xl border border-border text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            <input type="text" value={secret} onChange={(e) => setSecret(e.target.value)} placeholder="Token secreto para verificar firma HMAC" className={`${inputBase} font-mono`} />
             <p className="text-[10px] text-muted-foreground mt-1">Se enviará una firma HMAC-SHA256 en el header X-Webhook-Signature</p>
           </div>
           <div>
             <label className="text-[11px] text-muted-foreground font-medium mb-2 block">Eventos suscritos</label>
             <div className="space-y-1.5">
               {AVAILABLE_EVENTS.map((ev) => (
-                <label key={ev.key} className="flex items-center gap-2.5 px-3 py-2 rounded-lg border border-border hover:bg-muted cursor-pointer transition-colors group relative">
+                <label key={ev.key} className="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-border hover:bg-muted cursor-pointer transition-colors group relative">
                   <input type="checkbox" checked={events.has(ev.key)} onChange={() => toggleEvent(ev.key)} className="rounded border-border text-brand-600 focus:ring-brand-500" />
                   <span className="text-sm text-foreground flex-1">{ev.label}</span>
                   <span className="text-[10px] text-muted-foreground font-mono">{ev.key}</span>
@@ -238,16 +243,16 @@ function WebhookModal({ tenantId, webhook, onClose, onSaved }: { tenantId: strin
               ))}
             </div>
           </div>
-          {error && <p className="text-xs text-red-600 bg-red-50 px-3 py-2 rounded-lg">{error}</p>}
+          {error && <p className="text-xs text-red-600 bg-red-50 dark:bg-red-500/15 dark:text-red-300 px-3 py-2 rounded-xl">{error}</p>}
         </div>
-        <div className="px-5 py-3 border-t border-border flex justify-end gap-2 shrink-0">
-          <button onClick={onClose} className="px-4 py-2 rounded-full border border-border text-sm text-muted-foreground hover:bg-muted">Cancelar</button>
-          <button onClick={handleSave} disabled={saving} className="flex items-center gap-1.5 px-5 py-2 rounded-full text-sm disabled:opacity-50 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-lg shadow-accent-500/30">
+        <div className="px-6 py-4 border-t border-border flex justify-end gap-2">
+          <button onClick={onClose} className={btnSecondary}>Cancelar</button>
+          <button onClick={handleSave} disabled={saving} className={btnPrimary}>
             {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
             {webhook ? "Guardar cambios" : "Crear webhook"}
           </button>
         </div>
       </div>
-    </div>
+    </ModalShell>
   );
 }

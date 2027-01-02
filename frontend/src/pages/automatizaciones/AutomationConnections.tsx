@@ -4,10 +4,10 @@ import { KeyRound, Loader2, Pencil, Plus, ShieldCheck, Trash2, X } from "lucide-
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { ConfirmModal } from "@/components/ConfirmModal";
+import { ListEmpty, btnPrimary, btnSecondary, inputBase } from "@/components/ui/module-ui";
 import { automationsApi, type AutomationConnection, type ConnectionTypeDef } from "@/services/automatizaciones";
 
-const inputClass =
-  "w-full px-3 py-2 rounded-lg border border-border bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand-300 focus:ring-1 focus:ring-brand-200";
+const inputClass = inputBase;
 
 export function AutomationConnections() {
   const { slug } = useParams();
@@ -43,48 +43,43 @@ export function AutomationConnections() {
 
   return (
     <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-      <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+      <div className="flex items-center gap-3 border-b border-border px-5 py-4">
         <div>
-          <h2 className="text-sm font-semibold text-foreground">Conexiones</h2>
+          <h2 className="text-lg font-extrabold tracking-tight text-foreground">Conexiones</h2>
           <p className="flex items-center gap-1 text-xs text-muted-foreground">
             <ShieldCheck className="h-3 w-3" /> Las credenciales se guardan cifradas y no se vuelven a mostrar.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setEditing("new")}
-          className="ml-auto flex items-center gap-1.5 rounded-lg bg-brand-700 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-brand-600"
-        >
-          <Plus className="h-3.5 w-3.5" /> Nueva conexión
+        <button type="button" onClick={() => setEditing("new")} className={`${btnPrimary} ml-auto`}>
+          <Plus className="h-4 w-4" /> Nueva conexión
         </button>
       </div>
-
-      <div className="flex-1 overflow-y-auto p-4">
+      <div className="flex-1 overflow-y-auto p-5">
         {loading ? (
           <div className="flex justify-center p-8">
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="Cargando" />
           </div>
         ) : items.length === 0 ? (
-          <div className="mx-auto mt-16 max-w-sm text-center">
-            <KeyRound className="mx-auto mb-3 h-10 w-10 text-muted-foreground/40" />
-            <p className="text-sm font-medium text-foreground">Sin conexiones</p>
-            <p className="mt-1 text-xs text-muted-foreground">Crea conexiones para Slack, Discord, Telegram, IA o APIs con autenticación y reutilízalas en tus flujos.</p>
-          </div>
+          <ListEmpty
+            icon={KeyRound}
+            title="Sin conexiones"
+            hint="Crea conexiones para Slack, Discord, Telegram, IA o APIs con autenticación y reutilízalas en tus flujos."
+          />
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {items.map((c) => (
-              <li key={c.id} className="flex items-start gap-3 rounded-xl border border-border bg-background p-4">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-500 text-white">
+              <li key={c.id} className="flex items-start gap-3 rounded-3xl border border-border bg-card p-5 shadow-sm">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400">
                   <KeyRound className="h-4 w-4" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-foreground">{c.name}</p>
+                  <p className="truncate text-sm font-bold text-foreground">{c.name}</p>
                   <p className="truncate text-xs text-muted-foreground">{typeLabel(c.type)}</p>
                 </div>
-                <button type="button" aria-label={`Editar ${c.name}`} onClick={() => setEditing(c)} className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+                <button type="button" aria-label={`Editar ${c.name}`} onClick={() => setEditing(c)} className="rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
                   <Pencil className="h-3.5 w-3.5" />
                 </button>
-                <button type="button" aria-label={`Eliminar ${c.name}`} onClick={() => setToDelete(c)} className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-rose-500">
+                <button type="button" aria-label={`Eliminar ${c.name}`} onClick={() => setToDelete(c)} className="rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-rose-500">
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
               </li>
@@ -167,7 +162,7 @@ function ConnectionModal({
         </div>
         <div className="space-y-3 px-5 py-4">
           <div>
-            <label htmlFor="conn-type" className="mb-1 block text-xs font-medium text-foreground">Servicio</label>
+            <label htmlFor="conn-type" className="mb-1.5 block text-xs font-medium text-muted-foreground">Servicio</label>
             <select id="conn-type" value={type} disabled={!!connection} onChange={(e) => { setType(e.target.value); setData({}); }} className={inputClass}>
               {types.map((t) => (
                 <option key={t.type} value={t.type}>{t.label}</option>
@@ -175,14 +170,14 @@ function ConnectionModal({
             </select>
           </div>
           <div>
-            <label htmlFor="conn-name" className="mb-1 block text-xs font-medium text-foreground">Nombre</label>
+            <label htmlFor="conn-name" className="mb-1.5 block text-xs font-medium text-muted-foreground">Nombre</label>
             <input id="conn-name" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Slack · #ventas" maxLength={255} className={inputClass} />
           </div>
           {def?.fields.map((f) => {
             const isSet = connection?.secretsSet.includes(f.key);
             return (
               <div key={f.key}>
-                <label htmlFor={`cf-${f.key}`} className="mb-1 block text-xs font-medium text-foreground">{f.label}</label>
+                <label htmlFor={`cf-${f.key}`} className="mb-1.5 block text-xs font-medium text-muted-foreground">{f.label}</label>
                 <input
                   id={`cf-${f.key}`}
                   type={f.secret ? "password" : "text"}
@@ -197,10 +192,10 @@ function ConnectionModal({
           })}
         </div>
         <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3">
-          <button type="button" onClick={onClose} disabled={saving} className="rounded-full border border-border px-4 py-2 text-sm font-semibold text-muted-foreground hover:bg-muted disabled:opacity-50">
+          <button type="button" onClick={onClose} disabled={saving} className={btnSecondary}>
             Cancelar
           </button>
-          <button type="submit" disabled={!name.trim() || saving} className="flex items-center gap-1.5 rounded-full px-5 py-2 text-sm disabled:opacity-50 bg-accent-400 text-brand-900 font-bold hover:bg-accent-300 shadow-lg shadow-accent-500/30">
+          <button type="submit" disabled={!name.trim() || saving} className={btnPrimary}>
             {saving && <Loader2 className="h-3 w-3 animate-spin" />} Guardar
           </button>
         </div>

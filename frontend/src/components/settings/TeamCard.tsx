@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { Users, Plus, X, Loader2, Trash2, Mail, UserPlus, CheckCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Pill, SectionCard, btnPrimary, btnSecondary, inputBase } from "@/components/ui/module-ui";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
 import axios from "axios";
@@ -225,9 +225,11 @@ export function TeamCard() {
 
   return (
     <>
-      <div className="bg-card rounded-xl border border-border p-6">
-        <div className="flex items-center justify-between mb-1">
-          <h2 className="text-lg font-semibold text-foreground">Equipo</h2>
+      <SectionCard
+        icon={Users}
+        title="Equipo"
+        description="Gestiona los miembros y permisos del equipo en esta cuenta."
+        action={
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2">
               <Users className="h-4 w-4 text-muted-foreground" />
@@ -235,21 +237,14 @@ export function TeamCard() {
               <span className="text-sm text-muted-foreground">/ {maxUsers}</span>
             </div>
             {canAdd && (
-              <Button
-                onClick={openAdd}
-                size="sm"
-                className="gap-1 bg-accent-600 hover:bg-accent-700 text-white h-8 text-xs"
-              >
+              <button onClick={openAdd} className={cn(btnPrimary, "px-4 py-2")}>
                 <Plus className="h-3.5 w-3.5" />
                 Agregar
-              </Button>
+              </button>
             )}
           </div>
-        </div>
-        <p className="text-sm text-muted-foreground mb-4">
-          Gestiona los miembros y permisos del equipo en esta cuenta.
-        </p>
-
+        }
+      >
         {loading ? (
           <div className="flex items-center justify-center py-6">
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
@@ -275,9 +270,9 @@ export function TeamCard() {
                 <button
                   key={member.id}
                   onClick={() => openEdit(member)}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-muted transition-colors text-left"
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl hover:bg-muted transition-colors text-left"
                 >
-                  <div className="h-9 w-9 rounded-full bg-brand-100 flex items-center justify-center text-xs font-bold text-brand-700 shrink-0">
+                  <div className="h-9 w-9 rounded-full bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400 flex items-center justify-center text-xs font-bold shrink-0">
                     {getInitials(member.user.name)}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -288,20 +283,15 @@ export function TeamCard() {
                       {member.user.email}
                     </p>
                   </div>
-                  <span className={cn(
-                    "text-xs font-medium px-2 py-0.5 rounded-full",
-                    member.role === "owner" ? "bg-amber-100 text-amber-700" :
-                    member.role === "admin" ? "bg-brand-100 text-brand-700" :
-                    "bg-muted text-muted-foreground"
-                  )}>
+                  <Pill tone={member.role === "owner" ? "warning" : member.role === "admin" ? "brand" : "neutral"}>
                     {member.role === "owner" ? "Propietario" : member.role === "admin" ? "Administrador" : "Agente"}
-                  </span>
+                  </Pill>
                 </button>
               ))}
             </div>
           </>
         )}
-      </div>
+      </SectionCard>
 
       {/* Edit Modal */}
       <AnimatePresence>
@@ -327,7 +317,7 @@ export function TeamCard() {
                     <h3 className="text-lg font-extrabold text-foreground tracking-tight">Editar miembro</h3>
                     <p className="text-sm text-muted-foreground mt-0.5">{editingMember.user.name}</p>
                   </div>
-                  <button onClick={closeModal} className="text-muted-foreground hover:text-muted-foreground">
+                  <button onClick={closeModal} className="text-muted-foreground hover:text-foreground">
                     <X className="h-5 w-5" />
                   </button>
                 </div>
@@ -372,15 +362,10 @@ export function TeamCard() {
                     Quitar del equipo
                   </button>
                   <div className="flex items-center gap-3">
-                    <Button onClick={closeModal} variant="outline" size="sm">Cancelar</Button>
-                    <Button
-                      onClick={handleUpdateRole}
-                      disabled={saving}
-                      size="sm"
-                      className="bg-brand-800 hover:bg-brand-700 text-white"
-                    >
+                    <button className={btnSecondary} onClick={closeModal}>Cancelar</button>
+                    <button className={btnPrimary} onClick={handleUpdateRole} disabled={saving} >
                       {saving ? "Guardando..." : "Guardar"}
-                    </Button>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -419,7 +404,7 @@ export function TeamCard() {
                       {addStep === "done" && "Miembro agregado exitosamente"}
                     </p>
                   </div>
-                  <button onClick={closeModal} className="text-muted-foreground hover:text-muted-foreground">
+                  <button onClick={closeModal} className="text-muted-foreground hover:text-foreground">
                     <X className="h-5 w-5" />
                   </button>
                 </div>
@@ -429,8 +414,8 @@ export function TeamCard() {
                   {/* Step 1: Email */}
                   {addStep === "email" && (
                     <div className="space-y-4">
-                      <div className="h-12 w-12 rounded-full bg-brand-50 flex items-center justify-center mx-auto mb-2">
-                        <Mail className="h-6 w-6 text-brand-600" />
+                      <div className="h-12 w-12 rounded-2xl bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400 flex items-center justify-center mx-auto mb-2">
+                        <Mail className="h-6 w-6" />
                       </div>
                       <p className="text-center text-sm text-muted-foreground">
                         Si el usuario ya existe en la plataforma, se agregará directamente al equipo.
@@ -447,8 +432,8 @@ export function TeamCard() {
                           onKeyDown={(e) => e.key === "Enter" && handleCheckEmail()}
                           placeholder="nombre@empresa.com"
                           className={cn(
-                            "w-full px-4 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none",
-                            emailError ? "border-red-300" : "border-border"
+                            inputBase,
+                            emailError && "border-red-300"
                           )}
                         />
                         {emailError && (
@@ -461,10 +446,10 @@ export function TeamCard() {
                   {/* Step 2a: Existing user — pick role */}
                   {addStep === "existing-role" && foundUser && (
                     <div className="space-y-4">
-                      <div className="flex items-center gap-3 p-3 bg-green-50 border border-green-200 rounded-lg">
+                      <div className="flex items-center gap-3 p-3 bg-green-50 border border-green-200 dark:bg-green-500/10 dark:border-green-500/30 rounded-2xl">
                         <CheckCircle className="h-5 w-5 text-green-600 shrink-0" />
                         <div>
-                          <p className="text-sm font-medium text-green-800">Usuario encontrado</p>
+                          <p className="text-sm font-medium text-green-800 dark:text-green-300">Usuario encontrado</p>
                           <p className="text-xs text-green-600">{foundUser.name} · {foundUser.email}</p>
                         </div>
                       </div>
@@ -506,10 +491,10 @@ export function TeamCard() {
                   {/* Step 2b: New user — create account */}
                   {addStep === "new-user" && (
                     <div className="space-y-4">
-                      <div className="flex items-center gap-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                      <div className="flex items-center gap-3 p-3 bg-blue-50 border border-blue-200 dark:bg-blue-500/10 dark:border-blue-500/30 rounded-2xl">
                         <UserPlus className="h-5 w-5 text-blue-600 shrink-0" />
                         <div>
-                          <p className="text-sm font-medium text-blue-800">Usuario nuevo</p>
+                          <p className="text-sm font-medium text-blue-800 dark:text-blue-300">Usuario nuevo</p>
                           <p className="text-xs text-blue-600">Se creará una cuenta con el email: {email}</p>
                         </div>
                       </div>
@@ -521,7 +506,7 @@ export function TeamCard() {
                           value={newName}
                           onChange={(e) => setNewName(e.target.value)}
                           placeholder="Juan Pérez"
-                          className="w-full px-4 py-2.5 border border-border rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none"
+                          className={inputBase}
                         />
                       </div>
 
@@ -532,7 +517,7 @@ export function TeamCard() {
                           value={newPassword}
                           onChange={(e) => setNewPassword(e.target.value)}
                           placeholder="Mín. 6 caracteres"
-                          className="w-full px-4 py-2.5 border border-border rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none"
+                          className={inputBase}
                         />
                         <p className="text-xs text-muted-foreground mt-1">El usuario deberá cambiarla al primer ingreso.</p>
                       </div>
@@ -587,51 +572,36 @@ export function TeamCard() {
                 <div className="px-6 py-4 border-t border-border bg-muted flex items-center justify-end gap-3">
                   {addStep === "email" && (
                     <>
-                      <Button onClick={closeModal} variant="outline" size="sm">Cancelar</Button>
-                      <Button
-                        onClick={handleCheckEmail}
-                        disabled={checking || !email.trim() || !email.includes("@")}
-                        size="sm"
-                        className="bg-brand-800 hover:bg-brand-700 text-white gap-1.5"
-                      >
+                      <button className={btnSecondary} onClick={closeModal}>Cancelar</button>
+                      <button className={btnPrimary} onClick={handleCheckEmail} disabled={checking || !email.trim() || !email.includes("@")} >
                         {checking ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
                         {checking ? "Verificando..." : "Continuar"}
-                      </Button>
+                      </button>
                     </>
                   )}
 
                   {addStep === "existing-role" && (
                     <>
-                      <Button onClick={() => setAddStep("email")} variant="outline" size="sm">Atrás</Button>
-                      <Button
-                        onClick={handleAddExisting}
-                        disabled={saving}
-                        size="sm"
-                        className="bg-brand-800 hover:bg-brand-700 text-white"
-                      >
+                      <button className={btnSecondary} onClick={() => setAddStep("email")}>Atrás</button>
+                      <button className={btnPrimary} onClick={handleAddExisting} disabled={saving} >
                         {saving ? "Agregando..." : "Agregar al equipo"}
-                      </Button>
+                      </button>
                     </>
                   )}
 
                   {addStep === "new-user" && (
                     <>
-                      <Button onClick={() => setAddStep("email")} variant="outline" size="sm">Atrás</Button>
-                      <Button
-                        onClick={handleCreateAndAdd}
-                        disabled={saving || !newName.trim() || !newPassword.trim() || newPassword.length < 6}
-                        size="sm"
-                        className="bg-brand-800 hover:bg-brand-700 text-white"
-                      >
+                      <button className={btnSecondary} onClick={() => setAddStep("email")}>Atrás</button>
+                      <button className={btnPrimary} onClick={handleCreateAndAdd} disabled={saving || !newName.trim() || !newPassword.trim() || newPassword.length < 6} >
                         {saving ? "Creando..." : "Crear y agregar"}
-                      </Button>
+                      </button>
                     </>
                   )}
 
                   {addStep === "done" && (
-                    <Button onClick={closeModal} size="sm" className="bg-accent-600 hover:bg-accent-700 text-white">
+                    <button className={btnPrimary} onClick={closeModal}>
                       Cerrar
-                    </Button>
+                    </button>
                   )}
                 </div>
               </div>
