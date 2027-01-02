@@ -19,6 +19,7 @@ import { TenantsModule } from './tenants/tenants.module';
 import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { PeopleModule } from './people/people.module';
+import { AccountsModule } from './accounts/accounts.module';
 import { ChatsModule } from './chats/chats.module';
 import { FormsModule } from './forms/forms.module';
 import { EtlModule } from './etl/etl.module';
@@ -85,6 +86,7 @@ import { SignupModule } from './signup/signup.module';
     UsersModule,
     AuthModule,
     PeopleModule,
+    AccountsModule,
     ChatsModule,
     FormsModule,
     EtlModule,

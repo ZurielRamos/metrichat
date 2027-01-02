@@ -24,6 +24,10 @@ export class PlatformAccessService {
 
   constructor(@InjectRepository(Tenant) private readonly tenantRepo: Repository<Tenant>) {}
 
+  /** Olvida la lista en caché (al crear, renombrar, inhabilitar o eliminar una cuenta). */
+  invalidate(): void {
+    this.cache = null;
+  }
   /** ¿Entra este usuario a todas las cuentas como `support`? */
   static grantsSupportAccess(user: { isSuperAdmin?: boolean; platformRole?: string | null } | null | undefined): boolean {
     return hasPlatformPermission(user, 'tenants.support');

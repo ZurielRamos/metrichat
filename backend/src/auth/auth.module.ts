@@ -44,6 +44,6 @@ import { TwoFactorAdminController } from './two-factor/two-factor-admin.controll
   ],
   controllers: [AuthController, TwoFactorLoginController, TwoFactorController, TwoFactorAdminController],
   providers: [AuthService, TwoFactorService, TwoFactorMethodsService, OtpChannelsService, PasskeysService, SmsService, JwtStrategy, JwtAuthGuard, SuperAdminGuard, PlatformPermissionGuard, PlatformAccessService, TenantAccessGuard, FirebaseAuthService, PasswordResetService],
-  exports: [AuthService, TwoFactorService, JwtAuthGuard, SuperAdminGuard, PlatformPermissionGuard, TenantAccessGuard],
+  exports: [AuthService, TwoFactorService, JwtAuthGuard, SuperAdminGuard, PlatformPermissionGuard, TenantAccessGuard, PlatformAccessService],
 })
 export class AuthModule {}

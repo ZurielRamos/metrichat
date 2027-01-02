@@ -15,7 +15,7 @@ interface ActivityEntry {
   targetType: string;
   ip: string | null;
   createdAt: string;
-  metadata: { method?: string; route?: string; outcome?: "ok" | "error"; fields?: string[] } | null;
+  metadata: { method?: string; route?: string; outcome?: "ok" | "error"; fields?: string[]; reason?: string } | null;
 }
 
 const PAGE = 20;
@@ -77,9 +77,15 @@ export function ActivityCard() {
                   </Pill>
                 </p>
                 <p className="text-xs text-muted-foreground truncate">
-                  {e.action === "platform.read" ? "Consultó" : "Modificó"} · {e.targetType}
-                  {e.metadata?.route ? ` · ${e.metadata.method} ${e.metadata.route.replace(/^\/api/, "")}` : ""}
-                  {e.metadata?.outcome === "error" ? " · falló" : ""}
+                  {e.action === "platform.support_entered" ? (
+                    <>Entró a la cuenta{e.metadata?.reason ? ` · «${e.metadata.reason}»` : ""}</>
+                  ) : (
+                    <>
+                      {e.action === "platform.read" ? "Consultó" : "Modificó"} · {e.targetType}
+                      {e.metadata?.route ? ` · ${e.metadata.method} ${e.metadata.route.replace(/^\/api/, "")}` : ""}
+                      {e.metadata?.outcome === "error" ? " · falló" : ""}
+                    </>
+                  )}
                 </p>
               </div>
               <time className="text-xs text-muted-foreground shrink-0">{new Date(e.createdAt).toLocaleString("es-CO")}</time>

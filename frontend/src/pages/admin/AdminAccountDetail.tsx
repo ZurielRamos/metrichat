@@ -1,770 +1,166 @@
-import { NumberField } from "@/components/ui/number-field";
-import { useEffect, useState, useRef, useCallback } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import { btnPrimary, btnSecondary, KeyValueList, Pill, SectionCard, StatTile } from "@/components/ui/module-ui";
-import { ArrowLeft, Users, Coins, Calendar, Activity, Loader2, Settings2, Wrench, X, Save, Phone, Mail, Bot, ArrowUpCircle, ArrowDownCircle, Smartphone } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
-import { api } from "@/services/api";
-import { ModelSelector } from "@/components/ModelSelector";
-import { TrialCard } from "@/components/admin/TrialCard";
-import { SubscriptionCard } from "@/components/admin/SubscriptionCard";
-import { CreditsCard } from "@/components/admin/CreditsCard";
-const WhatsAppIcon = ({ className }: { className?: string }) => (
-  <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
-    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
-  </svg>
-);
+import { useCallback, useEffect, useState } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { motion } from "framer-motion";
+import { Activity, ArrowLeft, Coins, LayoutDashboard, Loader2, LogIn, Power, Settings, Users } from "lucide-react";
+import { toast } from "sonner";
+import { useAuth } from "@/context/AuthContext";
+import { ReasonDialog } from "@/components/admin/users/ReasonDialog";
+import { useSupportEntry } from "@/components/admin/accounts/useSupportEntry";
+import { AccountSummaryTab } from "@/components/admin/accounts/AccountSummaryTab";
+import { AccountPeopleTab } from "@/components/admin/accounts/AccountPeopleTab";
+import { AccountPlanTab } from "@/components/admin/accounts/AccountPlanTab";
+import { AccountSettingsTab } from "@/components/admin/accounts/AccountSettingsTab";
+import { AccountActivityTab } from "@/components/admin/accounts/AccountActivityTab";
+import { Pill, TabBar, btnPrimary, btnSecondary, type TabDef } from "@/components/ui/module-ui";
+import { canPlatform } from "@/lib/platform";
+import { accounts, commercialStatus, type AccountOverview } from "@/services/accounts";
+import { apiErrorText } from "@/services/people";
+import { AccountIcon } from "@/components/admin/accounts/AccountIcon";
+import { cn } from "@/lib/utils";
 
-const ACTIONS = [
-  { action: "sms", label: "Envío SMS", icon: Smartphone, color: "text-blue-600 dark:text-blue-400", bg: "bg-blue-50 dark:bg-blue-500/15" },
-  { action: "whatsapp_utility", label: "WhatsApp - Utilidad", icon: WhatsAppIcon, color: "text-green-600 dark:text-green-400", bg: "bg-green-50 dark:bg-green-500/15" },
-  { action: "whatsapp_marketing", label: "WhatsApp - Marketing", icon: WhatsAppIcon, color: "text-green-600 dark:text-green-400", bg: "bg-green-50 dark:bg-green-500/15" },
-  { action: "whatsapp_authentication", label: "WhatsApp - Autenticación", icon: WhatsAppIcon, color: "text-green-600 dark:text-green-400", bg: "bg-green-50 dark:bg-green-500/15" },
-  { action: "call", label: "Llamada", icon: Phone, color: "text-purple-600 dark:text-purple-400", bg: "bg-purple-50 dark:bg-purple-500/15" },
-  { action: "email", label: "Email", icon: Mail, color: "text-orange-600 dark:text-orange-400", bg: "bg-orange-50 dark:bg-orange-500/15" },
-  { action: "ai_input_tokens", label: "1M Tokens Entrada", icon: Bot, color: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-50 dark:bg-emerald-500/15" },
-  { action: "ai_output_tokens", label: "1M Tokens Salida", icon: Bot, color: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-50 dark:bg-emerald-500/15" },
-];
+type TabKey = "resumen" | "personas" | "plan" | "configuracion" | "actividad";
 
-interface TenantDetail {
-  id: string;
-  name: string;
-  slug: string;
-  iconPath: string | null;
-  isActive: boolean;
-  isDev: boolean;
-  maxAgents: number;
-  /** "trial" o "expired": la cuenta está (o estuvo) en prueba gratis. */
-  planStatus?: "active" | "trial" | "expired";
-  createdAt: string;
-  updatedAt: string;
-}
-
-interface TenantBalance { available: number; reserved: number; }
-interface TenantPlan { type: string; monthlyCredits: number; rollover: boolean; }
-interface TenantMember { id: string; userId: string; role: string; user: { id: string; name: string; email: string }; }
-interface TenantCostOverride { action: string; cost: number; }
-
-interface CreditTransaction {
-  id: string;
-  type: "grant" | "purchase" | "consume" | "refund" | "expire" | "adjustment";
-  amount: number;
-  balanceAfter: number;
-  source: string | null;
-  description: string | null;
-  createdAt: string;
-}
-
-const TYPE_LABELS: Record<string, string> = {
-  grant: "Renovación",
-  purchase: "Recarga",
-  consume: "Consumo",
-  refund: "Reembolso",
-  expire: "Expiración",
-  adjustment: "Ajuste",
-};
-
-const TYPE_COLORS: Record<string, { text: string; bg: string; icon: any }> = {
-  grant: { text: "text-green-700 dark:text-green-300", bg: "bg-green-50 dark:bg-green-500/15", icon: ArrowDownCircle },
-  purchase: { text: "text-blue-700 dark:text-blue-300", bg: "bg-blue-50 dark:bg-blue-500/15", icon: ArrowDownCircle },
-  consume: { text: "text-red-700 dark:text-red-300", bg: "bg-red-50 dark:bg-red-500/15", icon: ArrowUpCircle },
-  refund: { text: "text-emerald-700 dark:text-emerald-300", bg: "bg-emerald-50 dark:bg-emerald-500/15", icon: ArrowDownCircle },
-  expire: { text: "text-foreground", bg: "bg-muted", icon: ArrowUpCircle },
-  adjustment: { text: "text-purple-700 dark:text-purple-300", bg: "bg-purple-50 dark:bg-purple-500/15", icon: Activity },
-};
-
+/**
+ * Ficha de una cuenta: resumen de uso, personas, plan y créditos, configuración y actividad.
+ * La pestaña vive en la URL (?tab=...). Quien solo consulta no ve la configuración ni las acciones.
+ */
 export function AdminAccountDetail() {
-  const { tenantId } = useParams<{ tenantId: string }>();
+  const { tenantId = "" } = useParams<{ tenantId: string }>();
   const navigate = useNavigate();
-  const [tenant, setTenant] = useState<TenantDetail | null>(null);
-  const [balance, setBalance] = useState<TenantBalance | null>(null);
-  const [plan, setPlan] = useState<TenantPlan | null>(null);
-  const [members, setMembers] = useState<TenantMember[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
+  const canManage = canPlatform(user, "tenants.manage");
+  const support = useSupportEntry();
+  const [params, setParams] = useSearchParams();
+  const [account, setAccount] = useState<AccountOverview | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [toggle, setToggle] = useState(false);
 
-  // More dropdown
+  const tabs: TabDef[] = [
+    { key: "resumen", label: "Resumen", icon: LayoutDashboard },
+    { key: "personas", label: "Personas", icon: Users },
+    { key: "plan", label: "Plan y créditos", icon: Coins },
+    ...(canManage ? [{ key: "configuracion", label: "Configuración", icon: Settings }] : []),
+    { key: "actividad", label: "Actividad", icon: Activity },
+  ];
+  const requested = params.get("tab") as TabKey | null;
+  const tab: TabKey = requested && tabs.some((t) => t.key === requested) ? requested : "resumen";
+  const changeTab = (key: string) => {
+    const next = new URLSearchParams(params);
+    if (key === "resumen") next.delete("tab");
+    else next.set("tab", key);
+    setParams(next, { replace: true });
+  };
 
-  // Cost config modal
-  const [showCostModal, setShowCostModal] = useState(false);
-  const [costs, setCosts] = useState<Record<string, number | "">>({});
-  const [globalCosts, setGlobalCosts] = useState<Record<string, number>>({});
-  const [savingCosts, setSavingCosts] = useState(false);
-  const [tenantModel, setTenantModel] = useState("");
-
-  // Config modal
-  const [showConfigModal, setShowConfigModal] = useState(false);
-  const [configForm, setConfigForm] = useState({ name: "", maxAgents: 5, isDev: false, monthlyCredits: 0, rollover: false });
-
-  const [configLoading, setConfigLoading] = useState(false);
-
-  // Transactions (infinite scroll)
-  const [transactions, setTransactions] = useState<CreditTransaction[]>([]);
-  const [txTotal, setTxTotal] = useState(0);
-  const [txLoading, setTxLoading] = useState(false);
-  const [txOffset, setTxOffset] = useState(0);
-  const txContainerRef = useRef<HTMLDivElement>(null);
-  const TX_LIMIT = 20;
-
-  // Audit logs
-  const [auditLogs, setAuditLogs] = useState<{ id: string; action: string; adminEmail: string; metadata: any; createdAt: string }[]>([]);
-  const [auditTotal, setAuditTotal] = useState(0);
-  const [auditLoading, setAuditLoading] = useState(false);
-
+  const load = useCallback(
+    () =>
+      accounts
+        .overview(tenantId)
+        .then((a) => {
+          setAccount(a);
+          setError(null);
+        })
+        .catch((err) => setError(apiErrorText(err, "No se pudo cargar la cuenta"))),
+    [tenantId],
+  );
   useEffect(() => {
-    if (!tenantId) return;
-    setLoading(true);
-    Promise.all([
-      api.get<TenantDetail>(`/tenants/${tenantId}`),
-      api.get(`/tenants/${tenantId}/billing`).catch(() => ({ data: { balance: null, plan: null } })),
-      api.get<TenantMember[]>(`/tenants/${tenantId}/members`).catch(() => ({ data: [] })),
-    ])
-      .then(([tenantRes, billingRes, membersRes]) => {
-        setTenant(tenantRes.data);
-        setBalance(billingRes.data.balance ?? null);
-        setPlan(billingRes.data.plan ?? null);
-        setMembers(membersRes.data);
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-    // Load initial transactions
-    fetchTransactions(0, true);
-    // Load audit logs
-    setAuditLoading(true);
-    api.get<{ data: typeof auditLogs; total: number }>(`/audit/target/${tenantId}?limit=20`)
-      .then(({ data }) => { setAuditLogs(data.data); setAuditTotal(data.total); })
-      .catch(() => {})
-      .finally(() => setAuditLoading(false));
-  }, [tenantId]);
+    setAccount(null);
+    load();
+  }, [load]);
 
-  const fetchTransactions = useCallback(async (offset: number, reset = false) => {
-    if (!tenantId) return;
-    setTxLoading(true);
-    try {
-      const { data } = await api.get<{ data: CreditTransaction[]; total: number }>(
-        `/tenants/${tenantId}/billing/transactions?limit=${TX_LIMIT}&offset=${offset}`
-      );
-      setTransactions((prev) => reset ? data.data : [...prev, ...data.data]);
-      setTxTotal(data.total);
-      setTxOffset(offset + data.data.length);
-    } catch {} finally {
-      setTxLoading(false);
-    }
-  }, [tenantId]);
-
-  const handleTxScroll = useCallback(() => {
-    const el = txContainerRef.current;
-    if (!el || txLoading) return;
-    if (transactions.length >= txTotal) return;
-    const { scrollTop, scrollHeight, clientHeight } = el;
-    if (scrollHeight - scrollTop - clientHeight < 100) {
-      fetchTransactions(txOffset);
-    }
-  }, [txLoading, transactions.length, txTotal, txOffset, fetchTransactions]);
-
-  // Al asignar un plan se vuelve a cargar la tarjeta de la prueba (la cuenta sale de la prueba).
-  const [planVersion, setPlanVersion] = useState(0);
-  // Cualquier cambio de créditos (prueba, plan, entrega manual) recarga el detalle por concepto.
-  const [creditsVersion, setCreditsVersion] = useState(0);
-  // La prueba cambió (créditos, plan, límite de usuarios): recarga lo que muestra la ficha.
-  const refreshAfterTrial = useCallback(() => {
-    if (!tenantId) return;
-    setCreditsVersion((v) => v + 1);
-    Promise.all([
-      api.get<TenantDetail>(`/tenants/${tenantId}`),
-      api.get(`/tenants/${tenantId}/billing`).catch(() => ({ data: { balance: null, plan: null } })),
-    ])
-      .then(([tenantRes, billingRes]) => {
-        setTenant(tenantRes.data);
-        setBalance(billingRes.data.balance ?? null);
-        setPlan(billingRes.data.plan ?? null);
-      })
-      .catch(() => {});
-    fetchTransactions(0, true);
-  }, [tenantId, fetchTransactions]);
-
-  const openConfigModal = () => {
-    if (tenant) {
-      setConfigForm({
-        name: tenant.name,
-        maxAgents: tenant.maxAgents,
-        isDev: tenant.isDev,
-        monthlyCredits: plan?.monthlyCredits ?? 0,
-        rollover: plan?.rollover ?? false,
-      });
-    }
-    setShowConfigModal(true);
-  };
-
-  const handleSaveConfig = async () => {
-    if (!tenantId) return;
-    setConfigLoading(true);
-    try {
-      const { data } = await api.patch<TenantDetail>(`/tenants/${tenantId}`, {
-        name: configForm.name,
-        maxAgents: configForm.maxAgents,
-        isDev: configForm.isDev,
-      });
-      setTenant(data);
-      // El plan mensual no aplica en prueba: la prueba usa créditos prepago sin renovación.
-      if (data.planStatus !== "trial" && data.planStatus !== "expired") {
-        await api.patch(`/tenants/${tenantId}/billing/plan`, {
-          type: "monthly",
-          monthlyCredits: configForm.monthlyCredits,
-          rollover: configForm.rollover,
-        });
-        setPlan({ type: "monthly", monthlyCredits: configForm.monthlyCredits, rollover: configForm.rollover });
-      }
-      setShowConfigModal(false);
-    } catch {}
-    setConfigLoading(false);
-  };
-
-  const openCostModal = async () => {
-    try {
-      const [globalRes, tenantRes, modelRes] = await Promise.all([
-        api.get<{ action: string; cost: number }[]>("/billing/config/costs"),
-        api.get<TenantCostOverride[]>(`/billing/config/tenant-costs/${tenantId}`),
-        api.get<{ model: string }>(`/billing/config/tenant-costs/${tenantId}/default-model`),
-      ]);
-      const gMap: Record<string, number> = {};
-      globalRes.data.forEach((c) => { gMap[c.action] = c.cost; });
-      setGlobalCosts(gMap);
-
-      const tMap: Record<string, number | ""> = {};
-      tenantRes.data.forEach((c) => {
-        if (c.action !== "__config_default_model") {
-          tMap[c.action] = c.cost;
-        }
-      });
-      setCosts(tMap);
-      setTenantModel(modelRes.data.model || "");
-    } catch {}
-    setShowCostModal(true);
-  };
-
-  const handleSaveCosts = async () => {
-    setSavingCosts(true);
-    try {
-      for (const a of ACTIONS) {
-        const val = costs[a.action];
-        const cost = (val === "" || val === undefined) ? null : val;
-        await api.post(`/billing/config/tenant-costs/${tenantId}`, { action: a.action, cost });
-      }
-      await api.post(`/billing/config/tenant-costs/${tenantId}/default-model`, { model: tenantModel || "" });
-      setShowCostModal(false);
-    } catch {} finally {
-      setSavingCosts(false);
-    }
-  };
-
-  const getFileUrl = (path: string | null) => {
-    if (!path) return null;
-    if (path.startsWith("http")) return path;
-    return `/${path}`;
-  };
-
-  const formatDate = (iso: string) =>
-    new Date(iso).toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" });
-
-  const formatRelativeDate = (iso: string) => {
-    const diff = Date.now() - new Date(iso).getTime();
-    const mins = Math.floor(diff / 60000);
-    if (mins < 1) return "Ahora";
-    if (mins < 60) return `hace ${mins}m`;
-    const hours = Math.floor(mins / 60);
-    if (hours < 24) return `hace ${hours}h`;
-    const days = Math.floor(hours / 24);
-    if (days < 7) return `hace ${days}d`;
-    return new Date(iso).toLocaleDateString("es-CO", { day: "2-digit", month: "short" });
-  };
-
-  const AUDIT_ACTION_LABELS: Record<string, string> = {
-    'tenant.create': 'creó la cuenta',
-    'tenant.update': 'actualizó la configuración',
-    'tenant.delete': 'eliminó la cuenta',
-    'billing.plan.create': 'creó el plan de créditos',
-    'billing.plan.update': 'actualizó el plan de créditos',
-    'billing.recharge': 'recargó créditos',
-    'billing.costs.update': 'actualizó costos por consumo',
-    'billing.model.update': 'cambió el modelo por defecto',
-    'billing.global_costs.update': 'actualizó costos globales',
-  };
-
-  const formatAuditAction = (action: string) => AUDIT_ACTION_LABELS[action] || action;
-
-  const formatAuditMetadata = (action: string, metadata: any): string => {
-    if (!metadata) return '';
-    if (action === 'tenant.create') {
-      return `Slug: ${metadata.slug}${metadata.ownerEmail ? ` · Owner: ${metadata.ownerEmail}` : ''}`;
-    }
-    if (action === 'tenant.update' && metadata.changes) {
-      return Object.entries(metadata.changes).map(([k, v]) => `${k}: ${v}`).join(', ');
-    }
-    if (action === 'billing.plan.update' && metadata.changes) {
-      return Object.entries(metadata.changes).map(([k, v]) => `${k}: ${v}`).join(', ');
-    }
-    if (action === 'billing.recharge') {
-      return `+${Number(metadata.amount).toLocaleString()} créditos`;
-    }
-    if (action === 'billing.costs.update') {
-      return `${metadata.costAction}: ${metadata.cost ?? 'eliminado'}`;
-    }
-    if (action === 'billing.model.update') {
-      return `Modelo: ${metadata.model}`;
-    }
-    return '';
-  };
-
-  if (loading) {
+  if (error) {
     return (
-      <div className="h-full flex items-center justify-center">
+      <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
+        <p className="text-sm font-bold text-foreground">{error}</p>
+        <button type="button" className={btnSecondary} onClick={() => navigate("/admin/accounts")}>
+          <ArrowLeft className="h-4 w-4" /> Volver a Cuentas
+        </button>
+      </div>
+    );
+  }
+  if (!account) {
+    return (
+      <div className="flex h-full items-center justify-center">
         <Loader2 className="h-6 w-6 animate-spin text-brand-500" />
       </div>
     );
   }
 
-  if (!tenant) {
-    return (
-      <div className="h-full flex items-center justify-center">
-        <p className="text-muted-foreground">Cuenta no encontrada</p>
-      </div>
-    );
-  }
+  const cs = commercialStatus(account);
+  const blocked = support.blockedReason(account);
+  const enterButton = support.visible ? (
+    <button type="button" className={btnPrimary} onClick={() => support.start(account)} disabled={!!blocked} title={blocked ?? undefined}>
+      <LogIn className="h-4 w-4" /> Ir a la cuenta
+    </button>
+  ) : null;
 
   return (
-    <div className="h-full flex flex-col overflow-hidden">
-      <div className="shrink-0 px-1 pt-4 pb-2">
-        <button
-          type="button"
-          onClick={() => navigate("/admin/accounts")}
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground transition hover:text-foreground"
-        >
+    <div className="flex h-full flex-col overflow-hidden">
+      <div className="shrink-0 px-1 pt-4">
+        <Link to="/admin/accounts" className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground transition hover:text-foreground">
           <ArrowLeft className="h-4 w-4" /> Cuentas
-        </button>
-        <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
+        </Link>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-4">
-            {tenant.iconPath ? (
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-brand-800 p-1.5">
-                <img src={getFileUrl(tenant.iconPath)!} alt="" className="h-full w-full rounded-xl object-cover" />
-              </span>
-            ) : (
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-xl font-bold text-brand-700 dark:bg-brand-700/40 dark:text-brand-100">
-                {tenant.name.charAt(0).toUpperCase()}
-              </span>
-            )}
+            <AccountIcon account={account} size="lg" />
             <div className="min-w-0">
-              <h1 className="truncate text-3xl font-extrabold tracking-tight text-foreground">{tenant.name}</h1>
+              <h1 className="truncate text-3xl font-extrabold tracking-tight text-foreground">{account.name}</h1>
               <div className="mt-1 flex flex-wrap items-center gap-2">
-                <p className="text-sm text-muted-foreground">/{tenant.slug}</p>
-                <Pill tone={tenant.isActive ? "success" : "danger"}>{tenant.isActive ? "Activa" : "Inactiva"}</Pill>
-                {tenant.isDev && <Pill tone="warning">Desarrollo</Pill>}
+                <span className="text-sm text-muted-foreground">/{account.slug}</span>
+                <Pill tone={account.isActive ? "success" : "danger"}>{account.isActive ? "Activa" : "Inhabilitada"}</Pill>
+                <Pill tone={cs.tone}>{cs.label}</Pill>
+                {account.isDev && <Pill tone="info">Desarrollo</Pill>}
               </div>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={openConfigModal} className={btnSecondary}>
-              <Wrench className="h-4 w-4" />
-              Configurar cuenta
-            </button>
-            <button type="button" onClick={openCostModal} className={btnSecondary}>
-              <Settings2 className="h-4 w-4" />
-              Configurar consumos
-            </button>
+            {canManage && (
+              <button type="button" onClick={() => setToggle(true)} className={cn(btnSecondary, account.isActive && "text-red-600 hover:text-red-700 dark:text-red-400")}>
+                <Power className="h-4 w-4" /> {account.isActive ? "Inhabilitar" : "Reactivar"}
+              </button>
+            )}
+            {enterButton}
           </div>
         </div>
-      </div>
-
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, delay: 0.1, ease: "easeOut" }}
-        className="min-h-0 flex-1 overflow-auto py-4"
-      >
-      <div className="space-y-5">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <StatTile
-            icon={Coins}
-            label="Créditos disponibles"
-            value={balance ? balance.available.toLocaleString("es-CO", { maximumFractionDigits: 2 }) : "—"}
-            hint={balance && balance.reserved > 0 ? `${balance.reserved.toLocaleString()} reservados` : undefined}
-          />
-          <StatTile icon={Users} label="Miembros" value={members.length} hint={`Máx. ${tenant.maxAgents} agentes`} />
-          <StatTile
-            icon={Activity}
-            label="Plan"
-            value={<span className="capitalize">{plan ? plan.type : "Sin plan"}</span>}
-            hint={plan && plan.type === "monthly" ? `${plan.monthlyCredits.toLocaleString()} créditos/mes` : undefined}
-          />
-        </div>
-
-        {/* Prueba gratis */}
-        {tenantId && <TrialCard key={`trial-${planVersion}`} tenantId={tenantId} onChanged={refreshAfterTrial} />}
-        {/* Plan pagado */}
-        {/* Créditos por concepto */}
-        {tenantId && <CreditsCard tenantId={tenantId} version={creditsVersion} onChanged={refreshAfterTrial} />}
-        {tenantId && (
-          <SubscriptionCard
-            tenantId={tenantId}
-            onChanged={() => {
-              setPlanVersion((v) => v + 1);
-              refreshAfterTrial();
-            }}
-          />
+        {!account.isActive && (
+          <p className="mt-3 rounded-2xl bg-red-50 px-4 py-2.5 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300">
+            La cuenta está inhabilitada: ni su gente ni el soporte pueden entrar hasta que se reactive.
+          </p>
         )}
-        <SectionCard title="Miembros de la cuenta" icon={Users}>
-          {members.length === 0 ? (
-            <p className="py-4 text-center text-sm text-muted-foreground">Sin miembros asignados</p>
-          ) : (
-            <div className="space-y-2">
-              {members.map((m) => (
-                <div key={m.id} className="flex items-center gap-3 rounded-2xl border border-border bg-muted/40 p-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-bold text-brand-700 dark:bg-brand-700/40 dark:text-brand-100">
-                    {m.user.name?.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "U"}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-foreground">{m.user.name}</p>
-                    <p className="truncate text-xs text-muted-foreground">{m.user.email}</p>
-                  </div>
-                  <Pill tone={m.role === "owner" ? "warning" : m.role === "admin" ? "brand" : "neutral"}>
-                    {m.role === "owner" ? "Propietario" : m.role === "admin" ? "Administrador" : "Agente"}
-                  </Pill>
-                </div>
-              ))}
-            </div>
-          )}
-        </SectionCard>
-
-        <SectionCard
-          title={
-            <>
-              Historial de consumos
-              {txTotal > 0 && <span className="ml-1.5 text-xs font-normal text-muted-foreground">({txTotal})</span>}
-            </>
-          }
-          icon={Coins}
-        >
-          <div ref={txContainerRef} onScroll={handleTxScroll} className="max-h-64 space-y-1 overflow-y-auto">
-            {transactions.length === 0 && !txLoading ? (
-              <p className="py-4 text-center text-sm text-muted-foreground">Sin movimientos registrados</p>
-            ) : (
-              transactions.map((tx) => {
-                const typeInfo = TYPE_COLORS[tx.type] || TYPE_COLORS.adjustment;
-                const TypeIcon = typeInfo.icon;
-                return (
-                  <div key={tx.id} className="flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors hover:bg-muted/50">
-                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${typeInfo.bg}`}>
-                      <TypeIcon className={`h-3.5 w-3.5 ${typeInfo.text}`} />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-semibold text-foreground">
-                        {tx.description || tx.source || TYPE_LABELS[tx.type]}
-                      </p>
-                      <p className="text-[10px] text-muted-foreground">
-                        {new Date(tx.createdAt).toLocaleDateString("es-CO", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
-                      </p>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <p className={`text-xs font-bold ${tx.amount >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}>
-                        {tx.amount >= 0 ? "+" : ""}{tx.amount.toLocaleString("es-CO", { maximumFractionDigits: 2 })}
-                      </p>
-                      <p className="text-[10px] text-muted-foreground">{tx.balanceAfter.toLocaleString("es-CO", { maximumFractionDigits: 2 })}</p>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-            {txLoading && (
-              <div className="flex items-center justify-center py-3">
-                <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-              </div>
-            )}
-          </div>
-        </SectionCard>
-
-        <SectionCard title="Información" icon={Calendar}>
-          <KeyValueList
-            items={[
-              { label: "ID", value: tenant.id, mono: true },
-              { label: "Slug", value: `/${tenant.slug}` },
-              { label: "Creada", value: formatDate(tenant.createdAt) },
-              { label: "Última actualización", value: formatDate(tenant.updatedAt) },
-            ]}
-          />
-        </SectionCard>
-
-        <SectionCard
-          title={
-            <>
-              Registro de actividad
-              {auditTotal > 0 && <span className="ml-1.5 text-xs font-normal text-muted-foreground">({auditTotal})</span>}
-            </>
-          }
-          icon={Activity}
-        >
-          {auditLoading ? (
-            <div className="flex justify-center py-6">
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-            </div>
-          ) : auditLogs.length === 0 ? (
-            <p className="py-4 text-center text-sm text-muted-foreground">Sin actividad registrada</p>
-          ) : (
-            <div className="max-h-64 space-y-2 overflow-y-auto">
-              {auditLogs.map((log) => (
-                <div key={log.id} className="flex items-start gap-3 border-b border-border py-2 last:border-0">
-                  <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted">
-                    <Activity className="h-3.5 w-3.5 text-muted-foreground" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm text-foreground">
-                      <span className="font-semibold">{log.adminEmail}</span>{" "}
-                      <span className="text-muted-foreground">{formatAuditAction(log.action)}</span>
-                    </p>
-                    {log.metadata && (
-                      <p className="mt-0.5 truncate text-xs text-muted-foreground">{formatAuditMetadata(log.action, log.metadata)}</p>
-                    )}
-                  </div>
-                  <p className="mt-0.5 shrink-0 text-xs text-muted-foreground">{formatRelativeDate(log.createdAt)}</p>
-                </div>
-              ))}
-            </div>
-          )}
-        </SectionCard>
+        <TabBar className="mt-2 border-b-0 px-0" tabs={tabs} active={tab} onChange={changeTab} />
       </div>
+
+      <motion.div key={tab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: "easeOut" }} className="min-h-0 flex-1 overflow-auto pb-6 pt-2">
+        {tab === "resumen" && <AccountSummaryTab account={account} />}
+        {tab === "personas" && <AccountPeopleTab account={account} supportAction={enterButton} />}
+        {tab === "plan" && <AccountPlanTab account={account} canManage={canManage} onChanged={load} />}
+        {tab === "configuracion" && canManage && <AccountSettingsTab account={account} onChanged={load} onToggleActive={() => setToggle(true)} />}
+        {tab === "actividad" && <AccountActivityTab tenantId={account.id} />}
       </motion.div>
 
-      {/* Config Modal */}
-      <AnimatePresence>
-        {showConfigModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/60 p-4 backdrop-blur-sm"
-            onClick={() => setShowConfigModal(false)}
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 16 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.15, ease: "easeIn" } }}
-              transition={{ type: "spring", stiffness: 380, damping: 30, mass: 0.8 }}
-              className="rounded-3xl w-full max-w-md border border-border bg-popover shadow-2xl"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between p-6 border-b border-border">
-                <div>
-                  <h2 className="text-lg font-extrabold text-foreground tracking-tight">Configurar cuenta</h2>
-                  <p className="text-xs text-muted-foreground mt-0.5">Editar configuración de la cuenta</p>
-                </div>
-                <button onClick={() => setShowConfigModal(false)} className="text-muted-foreground hover:text-muted-foreground">
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-
-              <div className="p-6 space-y-4">
-                {/* Name */}
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-1.5">Nombre de la cuenta</label>
-                  <input
-                    type="text"
-                    value={configForm.name}
-                    onChange={(e) => setConfigForm({ ...configForm, name: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-                  />
-                </div>
-
-                {/* Max agents */}
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-1.5">Máximo de agentes</label>
-                  <NumberField
-                    decimals={0}
-                    min={1}
-                    value={configForm.maxAgents}
-                    onChange={(v) => v != null && setConfigForm({ ...configForm, maxAgents: Math.max(1, v) })}
-                    className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-                  />
-                  <p className="text-xs text-muted-foreground mt-1">Número máximo de usuarios permitidos</p>
-                </div>
-
-                {/* isDev toggle */}
-                <div className="flex items-center justify-between p-3 rounded-2xl border border-border bg-muted/50">
-                  <div>
-                    <p className="text-sm font-medium text-foreground">Cuenta de desarrollo</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">Webhooks al entorno de desarrollo</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setConfigForm({ ...configForm, isDev: !configForm.isDev })}
-                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                      configForm.isDev ? 'bg-brand-600' : 'bg-gray-300 dark:bg-gray-600'
-                    }`}
-                  >
-                    <span
-                      className={`inline-block h-4 w-4 transform rounded-full bg-card transition-transform shadow-sm ${
-                        configForm.isDev ? 'translate-x-6' : 'translate-x-1'
-                      }`}
-                    />
-                  </button>
-                </div>
-
-                {/* Plan de créditos */}
-                <div className="pt-4 border-t border-border">
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Plan de créditos</p>
-                  <div className="space-y-4">
-                    <div>
-                      <label className="block text-sm font-medium text-foreground mb-1.5">Créditos mensuales</label>
-                      <NumberField
-                        decimals={0}
-                        min={0}
-                        value={configForm.monthlyCredits}
-                        onChange={(v) => setConfigForm({ ...configForm, monthlyCredits: v ?? 0 })}
-                        className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-                      />
-                      <p className="text-xs text-muted-foreground mt-1">Créditos otorgados al inicio de cada mes</p>
-                    </div>
-
-                    {/* Rollover toggle */}
-                    <div className="flex items-center justify-between p-3 rounded-2xl border border-border bg-muted/50">
-                      <div>
-                        <p className="text-sm font-medium text-foreground">Acumular créditos</p>
-                        <p className="text-xs text-muted-foreground mt-0.5">Los créditos no usados se acumulan al renovar</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setConfigForm({ ...configForm, rollover: !configForm.rollover })}
-                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                          configForm.rollover ? 'bg-brand-600' : 'bg-gray-300 dark:bg-gray-600'
-                        }`}
-                      >
-                        <span
-                          className={`inline-block h-4 w-4 transform rounded-full bg-card transition-transform shadow-sm ${
-                            configForm.rollover ? 'translate-x-6' : 'translate-x-1'
-                          }`}
-                        />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Actions */}
-                <div className="flex justify-end gap-3 pt-4 border-t border-border">
-                  <button
-                    onClick={() => setShowConfigModal(false)}
-                    className="px-5 py-2.5 rounded-full border border-border text-sm font-semibold text-foreground hover:bg-muted transition-colors"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    onClick={handleSaveConfig}
-                    disabled={configLoading || !configForm.name.trim()}
-                    className={btnPrimary}
-                  >
-                    <span className="absolute inset-0 rounded-full bg-gradient-to-br from-white/20 via-white/5 to-transparent pointer-events-none" />
-                    <span>{configLoading ? "Guardando..." : "Guardar"}</span>
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Cost Config Modal */}
-      <AnimatePresence>
-        {showCostModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/60 p-4 backdrop-blur-sm"
-            onClick={() => setShowCostModal(false)}
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97, y: 6, transition: { duration: 0.15, ease: "easeIn" } }}
-              transition={{ duration: 0.2 }}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-lg rounded-3xl shadow-2xl border border-border bg-popover p-6 max-h-[90vh] overflow-y-auto"
-            >
-              {/* Header */}
-              <div className="flex items-center justify-between mb-6">
-                <div>
-                  <h3 className="text-lg font-extrabold text-foreground tracking-tight">Configurar consumos</h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Override por cuenta · Vacío = usa valor global
-                  </p>
-                </div>
-                <button onClick={() => setShowCostModal(false)} className="p-1 rounded-full hover:bg-muted text-muted-foreground">
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-
-              {/* Actions grid */}
-              <div className="space-y-3">
-                {ACTIONS.map(({ action, label, icon: Icon, color, bg }) => (
-                  <div key={action} className="flex items-center gap-4 p-3 rounded-2xl border border-border bg-muted/50">
-                    <div className={`h-9 w-9 rounded-lg ${bg} flex items-center justify-center shrink-0`}>
-                      <Icon className={`h-4 w-4 ${color}`} />
-                    </div>
-                    <div className="flex-1">
-                      <p className="text-sm font-medium text-foreground">{label}</p>
-                      <p className="text-[10px] text-muted-foreground">
-                        Global: {globalCosts[action] !== undefined ? globalCosts[action] : "—"}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <NumberField
-                        decimals={4}
-                        min={0}
-                        value={costs[action] === "" || costs[action] == null ? null : Number(costs[action])}
-                        placeholder={globalCosts[action]?.toString() ?? "0"}
-                        onChange={(v) =>
-                          setCosts((prev) => ({
-                            ...prev,
-                            [action]: v == null ? "" : v,
-                          }))
-                        }
-                        className="w-20 px-3 py-2 rounded-xl border border-border text-sm text-center font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-                      />
-                      <span className="text-xs text-muted-foreground">créditos</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Model selector */}
-              <div className="mt-4 pt-4 border-t border-border">
-                <label className="block text-xs font-medium text-muted-foreground mb-1.5">
-                  Modelo IA (override por cuenta · vacío = global)
-                </label>
-                <ModelSelector value={tenantModel} onChange={setTenantModel} />
-              </div>
-
-              {/* Actions */}
-              <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-border">
-                <button
-                  type="button"
-                  onClick={() => setShowCostModal(false)}
-                  className="px-5 py-2.5 rounded-full border border-border text-sm font-semibold text-foreground hover:bg-muted transition-colors"
-                >
-                  Cancelar
-                </button>
-                <button
-                  onClick={handleSaveCosts}
-                  disabled={savingCosts}
-                  className={btnPrimary}
-                >
-                  <span className="absolute inset-0 rounded-full bg-gradient-to-br from-white/20 via-white/5 to-transparent pointer-events-none" />
-                  <span className="flex items-center gap-2">
-                    {savingCosts ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                    Guardar
-                  </span>
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <ReasonDialog
+        open={toggle}
+        danger={account.isActive}
+        title={account.isActive ? `Inhabilitar ${account.name}` : `Reactivar ${account.name}`}
+        description={
+          account.isActive
+            ? "Nadie podrá entrar a la cuenta (ni su gente ni soporte) hasta que la reactives. Sus datos, canales y créditos se conservan."
+            : "La gente de la cuenta podrá volver a entrar y sus canales vuelven a estar disponibles."
+        }
+        confirmLabel={account.isActive ? "Inhabilitar" : "Reactivar"}
+        placeholder="Por ejemplo: falta de pago confirmada por finanzas (factura 2026-031)"
+        onClose={() => setToggle(false)}
+        onConfirm={async (reason) => {
+          try {
+            await accounts.setActive(account.id, !account.isActive, reason);
+            toast.success(account.isActive ? "Cuenta inhabilitada" : "Cuenta reactivada");
+            setToggle(false);
+            load();
+          } catch (err) {
+            toast.error(apiErrorText(err, "No se pudo cambiar el estado"));
+          }
+        }}
+      />
+      {support.dialog}
     </div>
   );
 }

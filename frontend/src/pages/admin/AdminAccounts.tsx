@@ -1,733 +1,429 @@
-import { NumberField } from "@/components/ui/number-field";
-import { useEffect, useState, useRef } from "react";
-import { useNavigate } from "react-router-dom";
-import {
-  Building2,
-  Plus,
-  X,
-  Upload,
-  Loader2,
-  CheckCircle2,
-  XCircle,
-  Power,
-  Trash2,
-  Coins,
-} from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
-import { btnPrimary, FilterChips, Pill, SearchInput, StatTile } from "@/components/ui/module-ui";
-import { ConfirmModal } from "@/components/ConfirmModal";
-import { ImageCropper } from "@/components/ImageCropper";
+import { useCallback, useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { motion } from "framer-motion";
+import { Building2, ChevronLeft, ChevronRight, Clock, Coins, Eye, FlaskConical, Loader2, LogIn, MoreHorizontal, Plus, Power, Sparkles, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
-import { api } from "@/services/api";
+import { ReasonDialog } from "@/components/admin/users/ReasonDialog";
+import { CreateAccountModal } from "@/components/admin/accounts/CreateAccountModal";
+import { AccountIcon } from "@/components/admin/accounts/AccountIcon";
+import { useSupportEntry } from "@/components/admin/accounts/useSupportEntry";
+import { DropdownSelect } from "@/components/ui/dropdown-select";
+import { FilterChips, Pill, SearchInput, StatTile, btnPrimary } from "@/components/ui/module-ui";
+import { canPlatform } from "@/lib/platform";
+import { accounts, commercialStatus, fmtCredits, type AccountRow, type AccountSort, type AccountStatusFilter, type AccountsPage, type AccountsStats } from "@/services/accounts";
+import { apiErrorText, relative } from "@/services/people";
+import { cn } from "@/lib/utils";
 
-interface Tenant {
-  id: string;
-  name: string;
-  slug: string;
-  iconPath: string | null;
-  isActive: boolean;
-  isDev: boolean;
-  maxAgents: number;
-  createdAt: string;
-}
+const PAGE_SIZE = 25;
+const STATUS_VALUES: AccountStatusFilter[] = ["all", "active", "inactive", "trial", "expired", "paid", "dev"];
+const SORT_VALUES: AccountSort[] = ["recent", "name", "activity", "credits", "seats"];
 
+/**
+ * Cuentas de la plataforma. Búsqueda, filtros, orden y paginación en el servidor, para que funcione
+ * igual con diez o con diez mil cuentas. La página, los filtros y la búsqueda viven en la URL.
+ */
 export function AdminAccounts() {
-  const { user } = useAuth();
   const navigate = useNavigate();
-  const [tenants, setTenants] = useState<Tenant[]>([]);
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
-  const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({
-    name: "",
-    ownerEmail: "",
-    ownerName: "",
-    maxAgents: 5,
-    isDev: false,
-    monthlyCredits: 0,
-    rollover: false,
-  });
-  const [iconFile, setIconFile] = useState<File | null>(null);
-  const [iconPreview, setIconPreview] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [nameStatus, setNameStatus] = useState<"idle" | "checking" | "available" | "taken">("idle");
-  const [cropperSrc, setCropperSrc] = useState<string | null>(null);
-  const [cropperFileName, setCropperFileName] = useState("");
-  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; tenant: Tenant } | null>(null);
-  const contextMenuRef = useRef<HTMLDivElement>(null);
-  const [rechargeAmount, setRechargeAmount] = useState(0);
-  const [rechargeModalTenant, setRechargeModalTenant] = useState<Tenant | null>(null);
-  const [rechargeLoading, setRechargeLoading] = useState(false);
-  const [rechargeValue, setRechargeValue] = useState(0);
-  const [rechargeBalance, setRechargeBalance] = useState<number | null>(null);
-  const [deleteTenant, setDeleteTenant] = useState<Tenant | null>(null);
-  const [deleteLoading, setDeleteLoading] = useState(false);
+  const { user } = useAuth();
+  const canManage = canPlatform(user, "tenants.manage");
+  const support = useSupportEntry();
+  const [params, setParams] = useSearchParams();
 
-  const fetchTenants = () => {
-    api.get<Tenant[]>("/tenants").then(({ data }) => setTenants(data)).catch(() => {});
-  };
+  const status = (STATUS_VALUES.includes(params.get("estado") as AccountStatusFilter) ? params.get("estado") : "all") as AccountStatusFilter;
+  const sort = (SORT_VALUES.includes(params.get("orden") as AccountSort) ? params.get("orden") : "recent") as AccountSort;
+  const page = Math.max(1, Number(params.get("pagina")) || 1);
+  const search = params.get("q") ?? "";
 
-  useEffect(() => { fetchTenants(); }, []);
+  const [searchInput, setSearchInput] = useState(search);
+  const [stats, setStats] = useState<AccountsStats | null>(null);
+  const [result, setResult] = useState<AccountsPage | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [menu, setMenu] = useState<{ x: number; y: number; a: AccountRow } | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [toggle, setToggle] = useState<AccountRow | null>(null);
 
-  // Close context menu on click outside
+  const setQuery = useCallback(
+    (patch: Record<string, string | number | null>) => {
+      setParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          for (const [k, v] of Object.entries(patch)) {
+            if (v === null || v === "" || v === "all" || (k === "orden" && v === "recent") || (k === "pagina" && Number(v) <= 1)) next.delete(k);
+            else next.set(k, String(v));
+          }
+          // Cualquier cambio de filtro vuelve a la primera página.
+          if (!("pagina" in patch)) next.delete("pagina");
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setParams],
+  );
+
+  // La búsqueda espera a que se deje de escribir.
   useEffect(() => {
-    if (!contextMenu) return;
-    function handleClick(e: MouseEvent) {
-      if (contextMenuRef.current && !contextMenuRef.current.contains(e.target as Node)) {
-        setContextMenu(null);
-      }
-    }
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, [contextMenu]);
+    const t = setTimeout(() => {
+      if (searchInput.trim() !== search) setQuery({ q: searchInput.trim() });
+    }, 300);
+    return () => clearTimeout(t);
+  }, [searchInput, search, setQuery]);
 
-  const handleContextMenu = (e: React.MouseEvent, tenant: Tenant) => {
-    e.preventDefault();
-    setContextMenu({ x: e.clientX, y: e.clientY, tenant });
-  };
+  const loadStats = useCallback(() => accounts.stats().then(setStats).catch(() => {}), []);
+  useEffect(() => {
+    loadStats();
+  }, [loadStats]);
 
-  const handleToggleActive = async (tenant: Tenant) => {
-    setContextMenu(null);
-    try {
-      await api.put(`/tenants/${tenant.id}`, { isActive: !tenant.isActive });
-      fetchTenants();
-    } catch {}
-  };
-
-  const handleDeleteTenant = async (tenant: Tenant) => {
-    setContextMenu(null);
-    setDeleteTenant(tenant);
-  };
-
-  const confirmDeleteTenant = async () => {
-    if (!deleteTenant) return;
-    setDeleteLoading(true);
-    try {
-      await api.delete(`/tenants/${deleteTenant.id}`);
-      fetchTenants();
-      setDeleteTenant(null);
-    } catch {}
-    setDeleteLoading(false);
-  };
-
-  const openRechargeModal = async (tenant: Tenant) => {
-    setContextMenu(null);
-    setRechargeModalTenant(tenant);
-    setRechargeValue(0);
-    setRechargeBalance(null);
-    try {
-      const { data } = await api.get(`/tenants/${tenant.id}/billing/balance`);
-      setRechargeBalance(data.available);
-    } catch {
-      setRechargeBalance(null);
-    }
-  };
-
-  const handleRecharge = async () => {
-    if (!rechargeModalTenant || rechargeValue < 1) return;
-    setRechargeLoading(true);
-    try {
-      await api.post(`/tenants/${rechargeModalTenant.id}/billing/recharge`, {
-        amount: rechargeValue,
-      });
-      setRechargeModalTenant(null);
-    } catch {} finally {
-      setRechargeLoading(false);
-    }
-  };
-
-  const filteredTenants = tenants.filter(
-    (t) =>
-      t.name.toLowerCase().includes(search.toLowerCase()) ||
-      t.slug.toLowerCase().includes(search.toLowerCase())
-  );
-
-  const generateSlug = (name: string) =>
-    name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "");
-
-  const checkNameAvailability = async () => {
-    const slug = generateSlug(form.name);
-    if (!slug) {
-      setNameStatus("idle");
-      return;
-    }
-    setNameStatus("checking");
-    try {
-      const { data } = await api.get<{ available: boolean }>(`/tenants/check-slug/${slug}`);
-      setNameStatus(data.available ? "available" : "taken");
-    } catch {
-      setNameStatus("idle");
-    }
-  };
-
-  const handleIconChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setCropperSrc(URL.createObjectURL(file));
-      setCropperFileName(file.name);
-    }
-    e.target.value = "";
-  };
-
-  const handleCropComplete = (croppedFile: File) => {
-    setIconFile(croppedFile);
-    setIconPreview(URL.createObjectURL(croppedFile));
-    setCropperSrc(null);
-    setCropperFileName("");
-  };
-
-  const handleCropCancel = () => {
-    setCropperSrc(null);
-    setCropperFileName("");
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (nameStatus === "taken") return;
+  const load = useCallback(() => {
+    let alive = true;
     setLoading(true);
-    try {
-      const formData = new FormData();
-      formData.append("name", form.name);
-      formData.append("slug", generateSlug(form.name));
-      if (iconFile) formData.append("icon", iconFile);
-      // Config fields
-      formData.append("maxAgents", String(form.maxAgents));
-      formData.append("isDev", String(form.isDev));
-      // Owner
-      if (form.ownerEmail.trim()) {
-        formData.append("ownerEmail", form.ownerEmail.trim());
-        if (form.ownerName.trim()) formData.append("ownerName", form.ownerName.trim());
-      }
-      // Billing plan
-      formData.append("planType", "monthly");
-      formData.append("monthlyCredits", String(form.monthlyCredits));
-      formData.append("rollover", String(form.rollover));
+    setFailed(false);
+    accounts
+      .list({ search, status, sort, page, limit: PAGE_SIZE })
+      .then((r) => {
+        if (!alive) return;
+        // Si la página quedó fuera de rango (por ejemplo, tras eliminar), se va a la última.
+        const last = Math.max(1, Math.ceil(r.total / PAGE_SIZE));
+        if (page > last) setQuery({ pagina: last });
+        else setResult(r);
+      })
+      .catch(() => alive && setFailed(true))
+      .finally(() => alive && setLoading(false));
+    return () => {
+      alive = false;
+    };
+  }, [search, status, sort, page, setQuery]);
+  useEffect(() => load(), [load]);
 
-      await api.post("/tenants", formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-      setShowForm(false);
-      resetForm();
-      fetchTenants();
-    } catch {
-      // handle error
-    } finally {
-      setLoading(false);
-    }
+  useEffect(() => {
+    if (!menu) return;
+    const close = () => setMenu(null);
+    document.addEventListener("click", close);
+    window.addEventListener("scroll", close, true);
+    return () => {
+      document.removeEventListener("click", close);
+      window.removeEventListener("scroll", close, true);
+    };
+  }, [menu]);
+
+  const openMenu = (e: React.MouseEvent, a: AccountRow) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setMenu({ x: Math.min(e.clientX, window.innerWidth - 250), y: Math.min(e.clientY, window.innerHeight - 260), a });
   };
 
-  const resetForm = () => {
-    setForm({
-      name: "",
-      ownerEmail: "",
-      ownerName: "",
-      maxAgents: 5,
-      isDev: false,
-      monthlyCredits: 0,
-      rollover: false,
-    });
-    setIconFile(null);
-    setIconPreview(null);
-    setNameStatus("idle");
-    setCropperSrc(null);
-    setCropperFileName("");
-  };
-
-  const getFileUrl = (path: string | null) => {
-    if (!path) return null;
-    if (path.startsWith('http')) return path;
-    return `/${path}`;
-  };
-
-  const activeCount = tenants.filter((t) => t.isActive).length;
-  const inactiveCount = tenants.length - activeCount;
-  const visibleTenants = filteredTenants.filter((t) =>
-    statusFilter === "all" ? true : statusFilter === "active" ? t.isActive : !t.isActive,
-  );
+  const total = result?.total ?? 0;
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const from = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const to = Math.min(page * PAGE_SIZE, total);
+  const n = (v: number | undefined) => (v === undefined ? "—" : v.toLocaleString("es-CO"));
 
   return (
-    <div className="h-full flex flex-col overflow-hidden">
-      <div className="shrink-0 px-1 pt-4 pb-2">
+    <div className="flex h-full flex-col overflow-hidden">
+      <div className="shrink-0 px-1 pb-2 pt-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-3xl font-extrabold tracking-tight text-foreground">Cuentas</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Organizaciones de la plataforma, su estado y sus créditos.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Las organizaciones que usan Metri.chat: su plan, su gente, sus créditos y su actividad.</p>
           </div>
-          <button type="button" onClick={() => setShowForm(true)} className={btnPrimary}>
-            <Plus className="h-4 w-4" />
-            Nueva cuenta
-          </button>
+          {canManage && (
+            <button type="button" onClick={() => setCreating(true)} className={btnPrimary}>
+              <Plus className="h-4 w-4" /> Nueva cuenta
+            </button>
+          )}
         </div>
       </div>
 
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.1, ease: 'easeOut' }} className="min-h-0 flex-1 overflow-auto py-4">
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: "easeOut" }} className="min-h-0 flex-1 overflow-auto py-4">
         <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-            <StatTile icon={Building2} label="Cuentas" value={tenants.length.toLocaleString("es-CO")} />
-            <StatTile icon={CheckCircle2} label="Activas" value={activeCount.toLocaleString("es-CO")} tone={activeCount ? "success" : "neutral"} />
-            <StatTile icon={XCircle} label="Inactivas" value={inactiveCount.toLocaleString("es-CO")} tone={inactiveCount ? "danger" : "neutral"} />
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <StatTile icon={Building2} label="Cuentas" value={n(stats?.total)} hint={stats ? `${n(stats.newLast30d)} nuevas en 30 días` : undefined} />
+            <StatTile icon={Sparkles} label="Con plan pagado" value={n(stats?.paid)} tone={stats?.paid ? "success" : "neutral"} />
+            <StatTile icon={FlaskConical} label="En prueba" value={n(stats?.trial)} hint={stats?.expired ? `${n(stats.expired)} con la prueba vencida` : undefined} tone={stats?.expired ? "warning" : "neutral"} />
+            <StatTile icon={Power} label="Inhabilitadas" value={n(stats?.inactive)} tone={stats?.inactive ? "danger" : "neutral"} />
           </div>
 
-          <div className="max-w-md">
-            <SearchInput value={search} onChange={setSearch} placeholder="Buscar por nombre o identificador" />
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="min-w-[260px] flex-1">
+              <SearchInput value={searchInput} onChange={setSearchInput} placeholder="Buscar por nombre, dirección o correo del propietario" />
+            </div>
+            <DropdownSelect
+              className="w-52"
+              aria-label="Ordenar cuentas"
+              value={sort}
+              onChange={(v) => setQuery({ orden: v })}
+              options={[
+                { value: "recent", label: "Más recientes" },
+                { value: "activity", label: "Última actividad" },
+                { value: "name", label: "Nombre (A-Z)" },
+                { value: "credits", label: "Más créditos" },
+                { value: "seats", label: "Más usuarios" },
+              ]}
+            />
           </div>
-
-          <FilterChips<"all" | "active" | "inactive">
-            value={statusFilter}
-            onChange={setStatusFilter}
+          <FilterChips<AccountStatusFilter>
+            value={status}
+            onChange={(v) => setQuery({ estado: v })}
             options={[
               { value: "all", label: "Todas" },
               { value: "active", label: "Activas" },
-              { value: "inactive", label: "Inactivas" },
+              { value: "paid", label: "Con plan pagado" },
+              { value: "trial", label: "En prueba" },
+              { value: "expired", label: "Prueba vencida" },
+              { value: "inactive", label: "Inhabilitadas" },
+              { value: "dev", label: "Desarrollo" },
             ]}
           />
 
           <div className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
-            {visibleTenants.length === 0 ? (
+            {loading && !result ? (
+              <div className="flex justify-center py-14">
+                <Loader2 className="h-6 w-6 animate-spin text-brand-500" />
+              </div>
+            ) : failed ? (
+              <div className="flex flex-col items-center px-6 py-14 text-center">
+                <p className="text-sm font-bold text-foreground">No se pudieron cargar las cuentas</p>
+                <button type="button" onClick={load} className="mt-3 text-sm font-semibold text-brand-700 hover:underline dark:text-brand-200">
+                  Reintentar
+                </button>
+              </div>
+            ) : !result || result.data.length === 0 ? (
               <div className="flex flex-col items-center px-6 py-14 text-center">
                 <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400">
                   <Building2 className="h-5 w-5" />
                 </span>
-                <p className="mt-3 text-sm font-bold text-foreground">
-                  {tenants.length === 0 ? "Sin cuentas registradas" : "Ninguna cuenta coincide"}
-                </p>
-                <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-                  {tenants.length === 0
-                    ? "Aún no hay cuentas creadas. Crea la primera cuenta para comenzar a gestionar organizaciones."
-                    : "Prueba con otra búsqueda o filtro."}
-                </p>
-                {tenants.length === 0 && (
-                  <button type="button" onClick={() => setShowForm(true)} className={`${btnPrimary} mt-5`}>
-                    <Plus className="h-4 w-4" />
-                    Crear primera cuenta
-                  </button>
-                )}
+                <p className="mt-3 text-sm font-bold text-foreground">{search || status !== "all" ? "Ninguna cuenta coincide" : "Aún no hay cuentas"}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{search || status !== "all" ? "Prueba con otra búsqueda o filtro." : "Crea la primera para empezar."}</p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[640px] text-sm">
+              <div className={cn("overflow-x-auto transition-opacity", loading && "opacity-60")}>
+                <table className="w-full min-w-[960px] text-sm">
                   <thead>
                     <tr className="border-b border-border text-left text-xs font-bold uppercase tracking-wide text-muted-foreground">
                       <th className="px-5 py-3">Cuenta</th>
-                      <th className="px-5 py-3">Máx. agentes</th>
-                      <th className="px-5 py-3">Creada</th>
+                      <th className="px-5 py-3">Propietario</th>
+                      <th className="px-5 py-3">Plan</th>
+                      <th className="px-5 py-3">Usuarios</th>
+                      <th className="px-5 py-3 text-right">Créditos</th>
+                      <th className="px-5 py-3">Última actividad</th>
                       <th className="px-5 py-3">Estado</th>
+                      <th className="w-12 px-3 py-3">
+                        <span className="sr-only">Acciones</span>
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
-                    {visibleTenants.map((tenant) => (
-                      <tr
-                        key={tenant.id}
-                        onClick={() => navigate(`/admin/accounts/${tenant.id}`)}
-                        onContextMenu={(e) => handleContextMenu(e, tenant)}
-                        className="cursor-pointer select-none border-b border-border transition-colors last:border-0 hover:bg-muted/40"
-                      >
-                        <td className="px-5 py-3.5">
-                          <div className="flex items-center gap-3">
-                            {tenant.iconPath ? (
-                              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-800 p-1.5">
-                                <img src={getFileUrl(tenant.iconPath)!} alt="" className="h-full w-full rounded-full object-cover" />
-                              </span>
-                            ) : (
-                              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-bold text-brand-700 dark:bg-brand-700/40 dark:text-brand-100">
-                                {tenant.name.charAt(0).toUpperCase()}
-                              </span>
-                            )}
-                            <div className="min-w-0">
-                              <p className="truncate font-semibold text-foreground">{tenant.name}</p>
-                              <p className="truncate text-xs text-muted-foreground">/{tenant.slug}</p>
+                    {result.data.map((a) => {
+                      const cs = commercialStatus(a);
+                      const full = a.seatsUsed >= a.maxAgents;
+                      return (
+                        <tr
+                          key={a.id}
+                          onClick={() => navigate(`/admin/accounts/${a.id}`)}
+                          onContextMenu={(e) => openMenu(e, a)}
+                          className="cursor-pointer border-b border-border align-middle transition-colors last:border-0 hover:bg-muted/40"
+                        >
+                          <td className="px-5 py-3.5">
+                            <div className="flex items-center gap-3">
+                              <AccountIcon account={a} />
+                              <div className="min-w-0">
+                                <p className="truncate font-semibold text-foreground">{a.name}</p>
+                                <p className="truncate text-xs text-muted-foreground">/{a.slug}</p>
+                              </div>
                             </div>
-                          </div>
-                        </td>
-                        <td className="px-5 py-3.5 text-muted-foreground">{tenant.maxAgents}</td>
-                        <td className="px-5 py-3.5 text-xs text-muted-foreground">
-                          {tenant.createdAt ? new Date(tenant.createdAt).toLocaleDateString("es-CO") : "—"}
-                        </td>
-                        <td className="px-5 py-3.5">
-                          <div className="flex flex-wrap items-center gap-1">
-                            <Pill tone={tenant.isActive ? "success" : "danger"}>{tenant.isActive ? "Activa" : "Inactiva"}</Pill>
-                            {tenant.isDev && <Pill tone="info">Desarrollo</Pill>}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
+                          </td>
+                          <td className="max-w-[220px] px-5 py-3.5">
+                            {a.owner ? (
+                              <>
+                                <p className="truncate text-sm text-foreground">{a.owner.name}</p>
+                                <p className="truncate text-xs text-muted-foreground">{a.owner.email}</p>
+                              </>
+                            ) : (
+                              <Pill tone="warning">Sin propietario</Pill>
+                            )}
+                          </td>
+                          <td className="px-5 py-3.5">
+                            <Pill tone={cs.tone}>{cs.label}</Pill>
+                            {cs.hint && <p className="mt-1 text-[11px] text-muted-foreground">{cs.hint}</p>}
+                          </td>
+                          <td className="px-5 py-3.5">
+                            <span className={cn("text-sm font-semibold", full ? "text-amber-700 dark:text-amber-300" : "text-foreground")}>
+                              {a.seatsUsed} <span className="font-normal text-muted-foreground">de {a.maxAgents}</span>
+                            </span>
+                          </td>
+                          <td className="px-5 py-3.5 text-right font-semibold tabular-nums text-foreground">{fmtCredits(a.credits)}</td>
+                          <td className="px-5 py-3.5">
+                            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                              <Clock className="h-3.5 w-3.5" /> {relative(a.lastActivityAt)}
+                            </span>
+                          </td>
+                          <td className="px-5 py-3.5">
+                            <div className="flex flex-wrap gap-1">
+                              <Pill tone={a.isActive ? "success" : "danger"}>{a.isActive ? "Activa" : "Inhabilitada"}</Pill>
+                              {a.isDev && <Pill tone="info">Desarrollo</Pill>}
+                            </div>
+                          </td>
+                          <td className="px-3 py-3.5">
+                            <button
+                              type="button"
+                              aria-label={`Acciones de ${a.name}`}
+                              onClick={(e) => openMenu(e, a)}
+                              className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                            >
+                              <MoreHorizontal className="h-4 w-4" />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
             )}
-          </div>
-        </div>
-
-        {/* Context Menu */}
-        {contextMenu && (
-          <div
-            ref={contextMenuRef}
-            className="fixed z-50 w-48 bg-popover text-popover-foreground rounded-2xl shadow-xl border border-border p-1.5 animate-in fade-in zoom-in-95 duration-100"
-            style={{ top: contextMenu.y, left: contextMenu.x }}
-          >
-            <button
-              onClick={() => openRechargeModal(contextMenu.tenant)}
-              className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors rounded-xl"
-            >
-              <Coins className="h-4 w-4 text-muted-foreground" />
-              Cargar créditos
-            </button>
-            <button
-              onClick={() => handleToggleActive(contextMenu.tenant)}
-              className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors rounded-xl"
-            >
-              <Power className="h-4 w-4 text-muted-foreground" />
-              {contextMenu.tenant.isActive ? "Desactivar" : "Activar"}
-            </button>
-            <div className="border-t border-border my-1.5" />
-            <button
-              onClick={() => handleDeleteTenant(contextMenu.tenant)}
-              className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10 transition-colors rounded-xl"
-            >
-              <Trash2 className="h-4 w-4 text-red-400" />
-              Eliminar
-            </button>
-          </div>
-        )}
-
-        {/* Create Form Modal */}
-        <AnimatePresence>
-          {showForm && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="fixed inset-0 bg-brand-900/60 flex items-center justify-center z-50 p-4 backdrop-blur-sm"
-              onClick={() => { setShowForm(false); resetForm(); }}
-            >
-              <motion.div
-                initial={{ opacity: 0, scale: 0.96, y: 16 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.15, ease: "easeIn" } }}
-                transition={{ type: "spring", stiffness: 380, damping: 30, mass: 0.8 }}
-                className="rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-border bg-popover shadow-2xl"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="flex items-center justify-between p-6 border-b border-border">
-                  <div>
-                    <h2 className="text-lg font-extrabold text-foreground tracking-tight">Nueva Cuenta</h2>
-                    <p className="text-xs text-muted-foreground mt-0.5">Configura una nueva cuenta para una organización</p>
-                  </div>
+            {result && total > 0 && !failed && (
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3 text-sm">
+                <p className="text-muted-foreground">
+                  {from.toLocaleString("es-CO")}–{to.toLocaleString("es-CO")} de {total.toLocaleString("es-CO")}
+                </p>
+                <div className="flex items-center gap-1">
                   <button
-                    onClick={() => { setShowForm(false); resetForm(); }}
-                    className="text-muted-foreground hover:text-muted-foreground"
+                    type="button"
+                    aria-label="Página anterior"
+                    disabled={page <= 1 || loading}
+                    onClick={() => setQuery({ pagina: page - 1 })}
+                    className="flex h-9 w-9 items-center justify-center rounded-full border border-border text-foreground transition hover:bg-muted disabled:opacity-40"
                   >
-                    <X className="h-5 w-5" />
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <span className="px-3 text-xs font-semibold text-muted-foreground">
+                    Página {page} de {pages}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Página siguiente"
+                    disabled={page >= pages || loading}
+                    onClick={() => setQuery({ pagina: page + 1 })}
+                    className="flex h-9 w-9 items-center justify-center rounded-full border border-border text-foreground transition hover:bg-muted disabled:opacity-40"
+                  >
+                    <ChevronRight className="h-4 w-4" />
                   </button>
                 </div>
-
-                <form onSubmit={handleSubmit} className="p-6 space-y-5">
-                  {/* Top row: Nombre + Icono */}
-                  <div className="grid grid-cols-[1fr_auto] gap-4 items-start">
-                    {/* Nombre */}
-                    <div className="relative">
-                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground">
-                        <Building2 size={18} />
-                      </span>
-                      <input
-                        type="text"
-                        id="orgName"
-                        required
-                        autoComplete="off"
-                        autoCorrect="off"
-                        spellCheck={false}
-                        value={form.name}
-                        onChange={(e) => {
-                          setForm({ ...form, name: e.target.value });
-                          setNameStatus("idle");
-                        }}
-                        onBlur={checkNameAvailability}
-                        placeholder=" "
-                        className={`peer w-full pl-11 pr-10 pt-5 pb-2 border rounded-xl text-sm text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all bg-transparent ${
-                          nameStatus === "taken"
-                            ? "border-red-400"
-                            : nameStatus === "available"
-                            ? "border-green-400"
-                            : "border-border"
-                        }`}
-                      />
-                      <label
-                        htmlFor="orgName"
-                        className="absolute left-11 top-1/2 -translate-y-1/2 text-sm text-muted-foreground transition-all duration-200 pointer-events-none peer-focus:top-2 peer-focus:translate-y-0 peer-focus:text-xs peer-focus:text-brand-600 dark:peer-focus:text-brand-300 peer-[:not(:placeholder-shown)]:top-2 peer-[:not(:placeholder-shown)]:translate-y-0 peer-[:not(:placeholder-shown)]:text-xs"
-                      >
-                        Nombre de la organización
-                      </label>
-                      <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                        {nameStatus === "checking" && <Loader2 className="h-4 w-4 text-muted-foreground animate-spin" />}
-                        {nameStatus === "available" && <CheckCircle2 className="h-4 w-4 text-green-500" />}
-                        {nameStatus === "taken" && <XCircle className="h-4 w-4 text-red-500" />}
-                      </div>
-                      {nameStatus === "taken" && (
-                        <p className="text-xs text-red-500 mt-1">Este nombre ya está en uso</p>
-                      )}
-                      {form.name && nameStatus === "available" && (
-                        <p className="text-xs text-muted-foreground mt-1">Identificador: <span className="font-mono">{generateSlug(form.name)}</span></p>
-                      )}
-                    </div>
-
-                    {/* Icono */}
-                    <label className="flex items-center gap-3 p-3 rounded-lg border-2 border-dashed border-border hover:border-brand-400 hover:bg-brand-50/50 dark:hover:bg-brand-500/10 cursor-pointer transition-colors h-full">
-                      {iconPreview ? (
-                        <img src={iconPreview} alt="icon" className="h-10 w-10 rounded-lg object-cover border border-border" />
-                      ) : (
-                        <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center shrink-0">
-                          <Upload className="h-4 w-4 text-muted-foreground" />
-                        </div>
-                      )}
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-brand-600 dark:text-brand-300 truncate">
-                          {iconPreview ? "Cambiar" : "Icono"}
-                        </p>
-                        <p className="text-xs text-muted-foreground">PNG / JPG</p>
-                      </div>
-                      <input type="file" accept="image/*" onChange={handleIconChange} className="hidden" />
-                    </label>
-                  </div>
-
-                  {/* Owner + Config in 2 columns */}
-                  <div className="grid grid-cols-2 gap-6 pt-4 border-t border-border">
-                    {/* Left column: Owner */}
-                    <div>
-                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Propietario de la cuenta</p>
-                      <div className="space-y-3">
-                        <div>
-                          <label className="block text-sm font-medium text-foreground mb-1.5">Email del propietario</label>
-                          <input
-                            type="email"
-                            value={form.ownerEmail}
-                            onChange={(e) => setForm({ ...form, ownerEmail: e.target.value })}
-                            placeholder="owner@empresa.com"
-                            className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-                          />
-                          <p className="text-xs text-muted-foreground mt-1">Se le enviará una invitación como propietario</p>
-                        </div>
-                        <div>
-                          <label className="block text-sm font-medium text-foreground mb-1.5">Nombre del propietario</label>
-                          <input
-                            type="text"
-                            value={form.ownerName}
-                            onChange={(e) => setForm({ ...form, ownerName: e.target.value })}
-                            placeholder="Nombre completo (opcional)"
-                            className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Right column: Config */}
-                    <div>
-                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Configuración</p>
-                      <div className="space-y-3">
-                        <div>
-                          <label className="block text-sm font-medium text-foreground mb-1.5">Máximo de agentes</label>
-                          <NumberField
-                            decimals={0}
-                            min={1}
-                            value={form.maxAgents}
-                            onChange={(v) => v != null && setForm({ ...form, maxAgents: Math.max(1, v) })}
-                            className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-                          />
-                          <p className="text-xs text-muted-foreground mt-1">Número máximo de usuarios permitidos</p>
-                        </div>
-
-                        {/* isDev toggle */}
-                        <div className="flex items-center justify-between p-3 rounded-lg border border-border bg-muted/50">
-                          <div>
-                            <p className="text-sm font-medium text-foreground">Cuenta de desarrollo</p>
-                            <p className="text-xs text-muted-foreground mt-0.5">Webhooks al entorno de desarrollo</p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => setForm({ ...form, isDev: !form.isDev })}
-                            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                              form.isDev ? 'bg-brand-600' : 'bg-gray-300 dark:bg-gray-600'
-                            }`}
-                          >
-                            <span
-                              className={`inline-block h-4 w-4 transform rounded-full bg-card transition-transform shadow-sm ${
-                                form.isDev ? 'translate-x-6' : 'translate-x-1'
-                              }`}
-                            />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Plan de créditos - 2 columns */}
-                  <div className="pt-4 border-t border-border">
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Plan de créditos</p>
-                    <div className="grid grid-cols-2 gap-4">
-                      {/* Monthly credits */}
-                      <div>
-                        <label className="block text-sm font-medium text-foreground mb-1.5">Créditos mensuales</label>
-                        <NumberField
-                          decimals={0}
-                          min={0}
-                          value={form.monthlyCredits}
-                          onChange={(v) => setForm({ ...form, monthlyCredits: v ?? 0 })}
-                          className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-                        />
-                        <p className="text-xs text-muted-foreground mt-1">Créditos otorgados al inicio de cada mes</p>
-                      </div>
-
-                      {/* Rollover toggle */}
-                      <div className="flex items-center justify-between p-3 rounded-lg border border-border bg-muted/50 self-start">
-                        <div>
-                          <p className="text-sm font-medium text-foreground">Acumular créditos</p>
-                          <p className="text-xs text-muted-foreground mt-0.5">Los no usados se acumulan al renovar</p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setForm({ ...form, rollover: !form.rollover })}
-                          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors shrink-0 ml-2 ${
-                            form.rollover ? 'bg-brand-600' : 'bg-gray-300 dark:bg-gray-600'
-                          }`}
-                        >
-                          <span
-                            className={`inline-block h-4 w-4 transform rounded-full bg-card transition-transform shadow-sm ${
-                              form.rollover ? 'translate-x-6' : 'translate-x-1'
-                            }`}
-                          />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Submit */}
-                  <div className="flex justify-end gap-3 pt-4 border-t border-border">
-                    <button
-                      type="button"
-                      onClick={() => { setShowForm(false); resetForm(); }}
-                      className="px-5 py-2.5 rounded-full border border-border text-sm font-semibold text-foreground hover:bg-muted transition-colors"
-                    >
-                      Cancelar
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={loading || nameStatus === "taken" || nameStatus === "checking" || !form.name.trim()}
-                      className={btnPrimary}
-                    >
-                      <span className="absolute inset-0 rounded-full bg-gradient-to-br from-white/20 via-white/5 to-transparent pointer-events-none" />
-                      <span>{loading ? "Creando..." : "Crear Cuenta"}</span>
-                    </button>
-                  </div>
-                </form>
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Image Cropper */}
-        <AnimatePresence>
-          {cropperSrc && (
-            <ImageCropper
-              imageSrc={cropperSrc}
-              fileName={cropperFileName}
-              aspect={1}
-              title="Recortar icono"
-              onCropComplete={handleCropComplete}
-              onCancel={handleCropCancel}
-            />
-          )}
-        </AnimatePresence>
-
-        {/* Delete Confirmation Modal */}
-        <ConfirmModal
-          open={!!deleteTenant}
-          onClose={() => setDeleteTenant(null)}
-          onConfirm={confirmDeleteTenant}
-          title="Eliminar cuenta"
-          description={`Se eliminará la cuenta "${deleteTenant?.name}". Los usuarios perderán acceso inmediatamente. Esta acción se puede revertir desde la base de datos.`}
-          confirmLabel="Eliminar"
-          variant="danger"
-          loading={deleteLoading}
-        />
+              </div>
+            )}
+          </div>
+        </div>
       </motion.div>
 
-      {/* Recharge Modal */}
-      <AnimatePresence>
-        {rechargeModalTenant && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/60 p-4 backdrop-blur-sm"
-            onClick={() => setRechargeModalTenant(null)}
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97, y: 6, transition: { duration: 0.15, ease: "easeIn" } }}
-              transition={{ duration: 0.2 }}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm rounded-3xl shadow-2xl border border-border bg-popover p-6"
-            >
-              {/* Header */}
-              <div className="flex items-center justify-between mb-5">
-                <div>
-                  <h3 className="text-lg font-extrabold text-foreground tracking-tight">Cargar créditos</h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">{rechargeModalTenant.name}</p>
-                </div>
-                <button onClick={() => setRechargeModalTenant(null)} className="p-1 rounded-full hover:bg-muted text-muted-foreground">
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
+      {menu && (
+        <div
+          className="fixed z-50 w-60 rounded-2xl border border-border bg-popover p-1.5 text-popover-foreground shadow-xl animate-in fade-in zoom-in-95 duration-100"
+          style={{ top: menu.y, left: menu.x }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <MenuItem icon={Eye} label="Ver ficha" onClick={() => navigate(`/admin/accounts/${menu.a.id}`)} />
+          {support.visible && (
+            <MenuItem
+              icon={LogIn}
+              label="Ir a la cuenta"
+              disabledReason={support.blockedReason(menu.a)}
+              onClick={() => {
+                setMenu(null);
+                support.start(menu.a);
+              }}
+            />
+          )}
+          {canManage && (
+            <>
+              <MenuItem icon={Coins} label="Plan y créditos" onClick={() => navigate(`/admin/accounts/${menu.a.id}?tab=plan`)} />
+              <div className="my-1.5 border-t border-border" />
+              <MenuItem
+                icon={Power}
+                label={menu.a.isActive ? "Inhabilitar" : "Reactivar"}
+                danger={menu.a.isActive}
+                onClick={() => {
+                  setToggle(menu.a);
+                  setMenu(null);
+                }}
+              />
+              <MenuItem icon={Trash2} label="Eliminar…" danger onClick={() => navigate(`/admin/accounts/${menu.a.id}?tab=configuracion#eliminar`)} />
+            </>
+          )}
+        </div>
+      )}
 
-              {/* Balance actual */}
-              {rechargeBalance !== null && (
-                <div className="p-3 rounded-lg bg-brand-50 dark:bg-brand-500/10 border border-brand-100 dark:border-brand-500/25 mb-4">
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm font-medium text-brand-800 dark:text-brand-200">Balance actual</p>
-                    <p className="text-lg font-bold text-brand-700 dark:text-brand-100">{rechargeBalance.toLocaleString()}</p>
-                  </div>
-                </div>
-              )}
+      {creating && (
+        <CreateAccountModal
+          onClose={() => setCreating(false)}
+          onCreated={(id) => {
+            setCreating(false);
+            loadStats();
+            if (id) navigate(`/admin/accounts/${id}`);
+            else load();
+          }}
+        />
+      )}
 
-              {/* Amount input */}
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-1.5">Créditos a cargar</label>
-                <NumberField
-                  decimals={0}
-                  min={1}
-                  value={rechargeValue || null}
-                  placeholder="0"
-                  onChange={(v) => setRechargeValue(v ?? 0)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-                />
-              </div>
-
-              {/* Actions */}
-              <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-border">
-                <button
-                  type="button"
-                  onClick={() => setRechargeModalTenant(null)}
-                  className="px-5 py-2.5 rounded-full border border-border text-sm font-semibold text-foreground hover:bg-muted transition-colors"
-                >
-                  Cancelar
-                </button>
-                <button
-                  onClick={handleRecharge}
-                  disabled={rechargeLoading || rechargeValue < 1}
-                  className={btnPrimary}
-                >
-                  <span className="absolute inset-0 rounded-full bg-gradient-to-br from-white/20 via-white/5 to-transparent pointer-events-none" />
-                  <span>{rechargeLoading ? 'Cargando...' : 'Cargar créditos'}</span>
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <ReasonDialog
+        open={toggle !== null}
+        danger={!!toggle?.isActive}
+        title={toggle?.isActive ? `Inhabilitar ${toggle?.name}` : `Reactivar ${toggle?.name ?? ""}`}
+        description={
+          toggle?.isActive
+            ? "Nadie podrá entrar a la cuenta (ni su gente ni soporte) hasta que la reactives. Sus datos, canales y créditos se conservan."
+            : "La gente de la cuenta podrá volver a entrar y sus canales vuelven a estar disponibles."
+        }
+        confirmLabel={toggle?.isActive ? "Inhabilitar" : "Reactivar"}
+        placeholder="Por ejemplo: falta de pago confirmada por finanzas (factura 2026-031)"
+        onClose={() => setToggle(null)}
+        onConfirm={async (reason) => {
+          if (!toggle) return;
+          try {
+            await accounts.setActive(toggle.id, !toggle.isActive, reason);
+            toast.success(toggle.isActive ? "Cuenta inhabilitada" : "Cuenta reactivada");
+            setToggle(null);
+            load();
+            loadStats();
+          } catch (err) {
+            toast.error(apiErrorText(err, "No se pudo cambiar el estado"));
+          }
+        }}
+      />
+      {support.dialog}
     </div>
+  );
+}
+
+function MenuItem({
+  icon: Icon,
+  label,
+  onClick,
+  danger,
+  disabledReason,
+}: {
+  icon: React.ElementType;
+  label: string;
+  onClick: () => void;
+  danger?: boolean;
+  disabledReason?: string | null;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={!!disabledReason}
+      title={disabledReason ?? undefined}
+      className={cn(
+        "flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+        danger ? "text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10" : "text-foreground hover:bg-muted",
+      )}
+    >
+      <Icon className={cn("h-4 w-4", danger ? "text-red-500" : "text-muted-foreground")} />
+      <span className="min-w-0 flex-1">
+        {label}
+        {disabledReason && <span className="mt-0.5 block text-[11px] leading-snug text-muted-foreground">{disabledReason}</span>}
+      </span>
+    </button>
   );
 }

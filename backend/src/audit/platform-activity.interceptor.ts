@@ -10,7 +10,8 @@ import { TenantAuditService } from './tenant-audit.service';
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Rutas propias de la sesión de la persona: no son una acción sobre una cuenta. */
-const IGNORED_PREFIXES = ['/api/auth/', '/api/notifications', '/api/devices'];
+// `/api/admin/accounts` registra cada cambio con su motivo en su propio servicio (no se duplica aquí).
+const IGNORED_PREFIXES = ['/api/auth/', '/api/notifications', '/api/devices', '/api/admin/accounts'];
 const MAX_FIELDS = 40;
 
 type Req = {
